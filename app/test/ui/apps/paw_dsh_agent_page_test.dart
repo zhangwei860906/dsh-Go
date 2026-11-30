@@ -41,6 +41,16 @@ class RoleHost {
     },
   };
 
+  /// The host inlines no projection for a cold session; its role is only in
+  /// the projection cache.
+  Map<String, Object?> coldSummary(String id, int seconds) => {
+    'sessionId': id,
+    'updatedAt': DateTime(2026, 11, 30, 12, 0, seconds).millisecondsSinceEpoch,
+    'running': false,
+    'blank': false,
+    'agentAvailable': false,
+  };
+
   late final carrier = FakeRpcCarrier({
     'agentPresets/list': (_) => {
       'presets': [
@@ -54,6 +64,8 @@ class RoleHost {
         summary('ordinary', 'standard', 30),
         summary('trade-old', pawTradingAgentPreset, 1),
         summary('trade-latest', pawTradingAgentPreset, 20),
+        if (roles.containsKey('trade-cold')) coldSummary('trade-cold', 5),
+        if (roles.containsKey('ordinary-cold')) coldSummary('ordinary-cold', 6),
         if (roles.containsKey('new-trading')) summary('new-trading', newRole, 40),
       ],
     },
@@ -257,6 +269,16 @@ void main() {
     expect(host.carrier.argsOf('session/create'), isEmpty);
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump();
+    await host.client.close();
+  });
+
+  test('cold role sessions are kept in history without a list projection', () async {
+    final host = RoleHost();
+    host.roles['trade-cold'] = pawTradingAgentPreset;
+    host.roles['ordinary-cold'] = 'standard';
+    final rows = await host.authority.history();
+    expect(rows.map((row) => row.sessionId), contains('trade-cold'));
+    expect(rows.map((row) => row.sessionId), isNot(contains('ordinary-cold')));
     await host.client.close();
   });
 

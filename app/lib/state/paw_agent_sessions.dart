@@ -57,7 +57,31 @@ class PawAgentAuthority {
     checkCurrent();
     // Never infer role from a conversation title, old mobile page, Tab, or
     // user text. The identity is the original host's projection.
-    return rows.where(isTradingSession).toList()..sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
+    //
+    // A cold session has no projection in `session/list` at all (the host only
+    // inlines it for sessions whose agent is live). Reading the projection
+    // cache per cold, non-subagent row keeps an old role conversation in the
+    // history instead of silently dropping it; it is a read, never a wake.
+    final result = <SessionSummary>[];
+    for (final row in rows) {
+      if (row.sessionId.isEmpty || row.isSubagent) continue;
+      final hint = row.projections.agentPreset;
+      if (hint == pawTradingAgentPreset) {
+        result.add(row);
+        continue;
+      }
+      if (hint != null) continue;
+      try {
+        final projection = await client.projections(row.sessionId);
+        checkCurrent();
+        if (projection?.agentPreset == pawTradingAgentPreset) result.add(row);
+      } catch (_) {
+        // One unreadable cache is not proof the session belongs elsewhere;
+        // keep the rest of the history rather than failing the whole list.
+        if (!isCurrent()) rethrow;
+      }
+    }
+    return result..sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
   }
 
   static bool isTradingSession(SessionSummary row) =>
