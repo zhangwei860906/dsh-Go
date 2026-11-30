@@ -13338,6 +13338,16 @@ class L10nEn extends L10n {
       'Workbench unavailable. Check your existing account access or open in the browser.';
 
   @override
+  String get worldWorkbenchHostRead => 'Open from host (read-only)';
+
+  @override
+  String get worldWorkbenchOriginalSite => 'Return to original site';
+
+  @override
+  String get worldWorkbenchHostUnavailable =>
+      'The selected host has no verified PAW read-only connection, or its authorization has changed. Reconnect and retry explicitly.';
+
+  @override
   String get performanceTitle => 'Performance';
 
   @override

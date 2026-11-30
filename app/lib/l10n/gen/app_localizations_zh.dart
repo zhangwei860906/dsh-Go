@@ -12636,6 +12636,15 @@ class L10nZh extends L10n {
   String get worldWorkbenchLoadFailed => '工作台未能加载。请确认原账号访问权限或在浏览器打开。';
 
   @override
+  String get worldWorkbenchHostRead => '从当前主机打开（只读）';
+
+  @override
+  String get worldWorkbenchOriginalSite => '返回原网站';
+
+  @override
+  String get worldWorkbenchHostUnavailable => '当前主机没有可核实的 PAW 只读连接，或原授权已变化。请连接并授权原主机后手动重试。';
+
+  @override
   String get performanceTitle => '性能';
 
   @override

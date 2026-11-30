@@ -23472,6 +23472,24 @@ abstract class L10n {
   /// **'工作台未能加载。请确认原账号访问权限或在浏览器打开。'**
   String get worldWorkbenchLoadFailed;
 
+  /// No description provided for @worldWorkbenchHostRead.
+  ///
+  /// In zh, this message translates to:
+  /// **'从当前主机打开（只读）'**
+  String get worldWorkbenchHostRead;
+
+  /// No description provided for @worldWorkbenchOriginalSite.
+  ///
+  /// In zh, this message translates to:
+  /// **'返回原网站'**
+  String get worldWorkbenchOriginalSite;
+
+  /// No description provided for @worldWorkbenchHostUnavailable.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前主机没有可核实的 PAW 只读连接，或原授权已变化。请连接并授权原主机后手动重试。'**
+  String get worldWorkbenchHostUnavailable;
+
   /// No description provided for @performanceTitle.
   ///
   /// In zh, this message translates to:

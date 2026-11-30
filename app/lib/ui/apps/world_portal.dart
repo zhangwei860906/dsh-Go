@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../l10n/l10n.dart';
 import '../theme/app_icons.dart';
 import 'paw_app_page.dart';
+import 'paw_workbench_world.dart';
 
 enum AppWorld { home, dsh, trading, workbench }
 
@@ -174,11 +175,7 @@ class _WorldPortalState extends State<WorldPortal> {
               _retained(
                 AppWorld.workbench,
                 _visited.contains(AppWorld.workbench)
-                    ? PawAppPage(
-                        workbench: true,
-                        active: _world == AppWorld.workbench,
-                        onExit: () => _select(AppWorld.home),
-                      )
+                    ? PawWorkbenchWorld(active: _world == AppWorld.workbench, onExit: () => _select(AppWorld.home))
                     : const SizedBox.shrink(),
               ),
             ],
