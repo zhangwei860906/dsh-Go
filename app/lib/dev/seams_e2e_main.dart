@@ -18,6 +18,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../app.dart';
+import '../links/app_links.dart';
 import '../runtime/runtime_bridge.dart';
 import '../runtime/runtime_state.dart';
 
@@ -73,7 +74,17 @@ Future<void> main() async {
   final status = await _readStatus();
   runApp(
     ProviderScope(
-      overrides: [if (status != null) localRuntimeProvider.overrideWith(() => _HostEngine(status))],
+      overrides: [
+        if (status != null) localRuntimeProvider.overrideWith(() => _HostEngine(status)),
+        // Explicit QA-only launch flag, never used by lib/main.dart.
+        if (status != null && const bool.fromEnvironment('PAW_AGENT_QA_OPEN'))
+          appLinksProvider.overrideWith((ref) {
+            final links = AppLinks();
+            links.add(Uri.parse('dshgopaw://paw/agent'));
+            ref.onDispose(links.dispose);
+            return links;
+          }),
+      ],
       child: const DshApp(),
     ),
   );

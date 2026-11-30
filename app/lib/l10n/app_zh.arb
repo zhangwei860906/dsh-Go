@@ -7442,6 +7442,49 @@
   "worldWorkbenchHostRead": "从当前主机打开（只读）",
   "worldWorkbenchOriginalSite": "返回原网站",
   "worldWorkbenchHostUnavailable": "当前主机没有可核实的 PAW 只读连接，或原授权已变化。请连接并授权原主机后手动重试。",
+  "pawIslandToggle": "开启或关闭 PAW 灵动岛",
+  "pawIslandStarted": "PAW 灵动岛已开启，点击进入交易智能体。",
+  "pawIslandEnded": "PAW 灵动岛已关闭。",
+  "pawIslandDisabled": "请在系统设置允许实时活动。",
+  "pawIslandFailed": "灵动岛未能开启，请重试。",
+  "pawIslandOpenFailed": "智能体入口暂不可用，请在 PAW 内处理当前页面后重试。",
+  "pawAgentTitle": "交易智能体",
+  "pawAgentHistory": "历史对话",
+  "pawAgentHistorySearch": "搜索历史对话",
+  "pawAgentNewChat": "新建对话",
+  "pawAgentNoHistory": "暂无历史对话",
+  "pawAgentNow": "刚刚",
+  "pawAgentMinutesAgo": "{count} 分钟前",
+  "@pawAgentMinutesAgo": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "pawAgentHoursAgo": "{count} 小时前",
+  "@pawAgentHoursAgo": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "pawAgentYesterday": "昨天 {time}",
+  "@pawAgentYesterday": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "pawAgentClose": "退出智能体",
+  "pawAgentCall": "语音通话",
+  "pawAgentConnectDsh": "请先连接 DSH 主机。",
+  "pawAgentRoleUnavailable": "当前 DSH 主机尚未登记交易智能体角色。不会自动使用普通助手。",
+  "pawAgentRoleUnverified": "交易智能体身份或会话无法核实，请重试。",
+  "pawAgentRoleLoading": "正在核对交易智能体身份…",
+  "pawAgentRetry": "重新连接检查",
   "performanceTitle": "性能",
   "performanceAuto": "自动",
   "performanceFull": "完整",

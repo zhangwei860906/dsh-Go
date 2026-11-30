@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../l10n/l10n.dart';
 import '../theme/app_icons.dart';
 import 'paw_app_page.dart';
+import 'paw_dsh_agent_page.dart';
 import 'paw_workbench_world.dart';
 
 enum AppWorld { home, dsh, trading, workbench }
@@ -10,8 +12,10 @@ enum AppWorld { home, dsh, trading, workbench }
 /// One native portal, with the visited worlds kept mounted. Switching never
 /// restarts the DSH session or recreates an already opened PAW WebView.
 class WorldPortal extends StatefulWidget {
-  const WorldPortal({super.key, required this.dsh});
+  const WorldPortal({super.key, required this.dsh, this.pawAgentRequested, this.enableAgentIsland = false});
   final Widget dsh;
+  final ValueNotifier<bool>? pawAgentRequested;
+  final bool enableAgentIsland;
 
   static bool showHome(BuildContext context) {
     final portal = context.findAncestorStateOfType<_WorldPortalState>();
@@ -27,6 +31,42 @@ class WorldPortal extends StatefulWidget {
 class _WorldPortalState extends State<WorldPortal> {
   AppWorld _world = AppWorld.home;
   final Set<AppWorld> _visited = {AppWorld.dsh};
+  bool _agentRouteOpen = false;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.pawAgentRequested?.addListener(_openAgent);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _openAgent();
+    });
+  }
+
+  @override
+  void dispose() {
+    widget.pawAgentRequested?.removeListener(_openAgent);
+    super.dispose();
+  }
+
+  Future<void> _openAgent() async {
+    final pending = widget.pawAgentRequested;
+    if (!mounted || pending?.value != true) return;
+    pending!.value = false;
+    if (_agentRouteOpen) return;
+    _agentRouteOpen = true;
+    try {
+      if (widget.enableAgentIsland) {
+        const MethodChannel('dsh/notify')
+            .invokeMethod<void>('pawIslandTrace', 'portal_selected')
+            .catchError((Object _) {});
+      }
+      // A separate, dismissible native route. Never select or navigate a
+      // retained PAW trading world, nor replace its document or trade draft.
+      await Navigator.of(context).push<void>(MaterialPageRoute(builder: (_) => const PawDshAgentPage()));
+    } finally {
+      _agentRouteOpen = false;
+    }
+  }
 
   void _select(AppWorld world) {
     if (_world == world) return;

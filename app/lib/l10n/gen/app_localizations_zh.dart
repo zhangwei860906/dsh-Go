@@ -12645,6 +12645,78 @@ class L10nZh extends L10n {
   String get worldWorkbenchHostUnavailable => '当前主机没有可核实的 PAW 只读连接，或原授权已变化。请连接并授权原主机后手动重试。';
 
   @override
+  String get pawIslandToggle => '开启或关闭 PAW 灵动岛';
+
+  @override
+  String get pawIslandStarted => 'PAW 灵动岛已开启，点击进入交易智能体。';
+
+  @override
+  String get pawIslandEnded => 'PAW 灵动岛已关闭。';
+
+  @override
+  String get pawIslandDisabled => '请在系统设置允许实时活动。';
+
+  @override
+  String get pawIslandFailed => '灵动岛未能开启，请重试。';
+
+  @override
+  String get pawIslandOpenFailed => '智能体入口暂不可用，请在 PAW 内处理当前页面后重试。';
+
+  @override
+  String get pawAgentTitle => '交易智能体';
+
+  @override
+  String get pawAgentHistory => '历史对话';
+
+  @override
+  String get pawAgentHistorySearch => '搜索历史对话';
+
+  @override
+  String get pawAgentNewChat => '新建对话';
+
+  @override
+  String get pawAgentNoHistory => '暂无历史对话';
+
+  @override
+  String get pawAgentNow => '刚刚';
+
+  @override
+  String pawAgentMinutesAgo(int count) {
+    return '$count 分钟前';
+  }
+
+  @override
+  String pawAgentHoursAgo(int count) {
+    return '$count 小时前';
+  }
+
+  @override
+  String pawAgentYesterday(String time) {
+    return '昨天 $time';
+  }
+
+  @override
+  String get pawAgentClose => '退出智能体';
+
+  @override
+  String get pawAgentCall => '语音通话';
+
+  @override
+  String get pawAgentConnectDsh => '请先连接 DSH 主机。';
+
+  @override
+  String get pawAgentRoleUnavailable => '当前 DSH 主机尚未登记交易智能体角色。不会自动使用普通助手。';
+
+  @override
+  String get pawAgentRoleUnverified => '交易智能体身份或会话无法核实，请重试。';
+
+  @override
+  String get pawAgentRoleLoading => '正在核对交易智能体身份…';
+
+  @override
+  String get pawAgentRetry => '重新连接检查';
+
+  @override
   String get performanceTitle => '性能';
 
   @override

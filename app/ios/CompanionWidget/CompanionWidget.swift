@@ -94,6 +94,7 @@ struct DSHWidgetsWithLiveActivity: WidgetBundle {
   var body: some Widget {
     DSHCompanionWidget()
     DSHLiveActivityWidget()
+    PAWAgentLiveWidget()
   }
 }
 

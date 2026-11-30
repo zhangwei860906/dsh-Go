@@ -18,5 +18,48 @@
   "worldWorkbenchLoadFailed": "Workbench unavailable. Check your existing account access or open in the browser.",
   "worldWorkbenchHostRead": "Open from host (read-only)",
   "worldWorkbenchOriginalSite": "Return to original site",
-  "worldWorkbenchHostUnavailable": "The selected host has no verified PAW read-only connection, or its authorization has changed. Reconnect and retry explicitly."
+  "worldWorkbenchHostUnavailable": "The selected host has no verified PAW read-only connection, or its authorization has changed. Reconnect and retry explicitly.",
+  "pawIslandToggle": "Toggle PAW Dynamic Island",
+  "pawIslandStarted": "PAW Live Activity started. Tap to open the trading agent.",
+  "pawIslandEnded": "PAW Live Activity ended.",
+  "pawIslandDisabled": "Allow Live Activities in system settings.",
+  "pawIslandFailed": "Could not start the Live Activity. Try again.",
+  "pawIslandOpenFailed": "Agent entry unavailable. Resolve the current PAW page and try again.",
+  "pawAgentTitle": "Trading Agent",
+  "pawAgentHistory": "Chat history",
+  "pawAgentHistorySearch": "Search conversations",
+  "pawAgentNewChat": "New chat",
+  "pawAgentNoHistory": "No conversations",
+  "pawAgentNow": "Just now",
+  "pawAgentMinutesAgo": "{count} min ago",
+  "pawAgentHoursAgo": "{count} hr ago",
+  "pawAgentYesterday": "Yesterday {time}",
+  "pawAgentClose": "Close agent",
+  "pawAgentCall": "Voice call",
+  "@pawAgentMinutesAgo": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@pawAgentHoursAgo": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@pawAgentYesterday": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "pawAgentConnectDsh": "Connect to a DSH host first.",
+  "pawAgentRoleUnavailable": "The current DSH host has not registered the trading agent role. No general-agent fallback.",
+  "pawAgentRoleUnverified": "Trading agent or session identity could not be verified. Try again.",
+  "pawAgentRoleLoading": "Verifying trading agent identity…",
+  "pawAgentRetry": "Check connection again"
 }

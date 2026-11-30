@@ -1,0 +1,158 @@
+import 'dart:async';
+
+import 'package:dsh_client/dsh_client.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'hosts_state.dart';
+import 'models_state.dart';
+import 'read_list_identity.dart';
+import 'sessions_state.dart';
+
+/// The original PAW professional role identity. A DSH host must explicitly
+/// register this preset; never substitute its general/default agent.
+const pawTradingAgentPreset = 'trading-agent';
+
+class PawAgentAdmissionException implements Exception {
+  const PawAgentAdmissionException(this.code);
+  final String code;
+  @override
+  String toString() => code;
+}
+
+/// Reuses the authenticated DSH client/transport. No alternative LLM, local
+/// conversation database, account selection, or business execution route.
+class PawAgentAuthority {
+  const PawAgentAuthority(this.client, this.isCurrent);
+  final DshClient client;
+  final bool Function() isCurrent;
+
+  void checkCurrent() {
+    if (!isCurrent()) throw const PawAgentAdmissionException('DSH_CONNECTION_CHANGED');
+  }
+
+  Future<void> verifyRole() async {
+    checkCurrent();
+    final presets = await client.listAgentPresets();
+    checkCurrent();
+    final role = presets.where((p) => p.id == pawTradingAgentPreset).toList();
+    if (role.length != 1 || role.single.broken != null) {
+      throw const PawAgentAdmissionException('PAW_TRADING_ROLE_UNAVAILABLE');
+    }
+    final document = await client.readAgentPreset(pawTradingAgentPreset);
+    checkCurrent();
+    if (document.id != pawTradingAgentPreset || document.content.trim().isEmpty) {
+      throw const PawAgentAdmissionException('PAW_TRADING_ROLE_UNVERIFIED');
+    }
+  }
+
+  Future<List<SessionSummary>> history() async {
+    await verifyRole();
+    final rows = await client.listSessions();
+    checkCurrent();
+    // Never infer role from a conversation title, old mobile page, Tab, or
+    // user text. The identity is the original host's projection.
+    return rows.where(isTradingSession).toList()..sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
+  }
+
+  static bool isTradingSession(SessionSummary row) =>
+      row.sessionId.isNotEmpty && !row.isSubagent && row.projections.agentPreset == pawTradingAgentPreset;
+
+  Future<String> verifySession(String id) async {
+    checkCurrent();
+    if (id.isEmpty) throw const PawAgentAdmissionException('PAW_SESSION_REQUIRED');
+    final projection = await client.projections(id);
+    checkCurrent();
+    if (projection?.agentPreset != pawTradingAgentPreset) {
+      throw const PawAgentAdmissionException('PAW_SESSION_ROLE_MISMATCH');
+    }
+    return id;
+  }
+
+  /// Only called by the existing composer after an explicit first send, never
+  /// by waking the island, listing history, or closing the page.
+  Future<String> create(bool Function() ownsDraft) async {
+    void current() {
+      checkCurrent();
+      if (!ownsDraft()) throw const PawAgentAdmissionException('PAW_DRAFT_CHANGED');
+    }
+
+    current();
+    await verifyRole();
+    current();
+    final created = await client.createSession(agentPreset: pawTradingAgentPreset);
+    current();
+    if (created.sessionId.isEmpty || created.agentPreset != pawTradingAgentPreset) {
+      throw const PawAgentAdmissionException('PAW_SESSION_CREATE_ROLE_MISMATCH');
+    }
+    final id = await verifySession(created.sessionId);
+    current();
+    return id;
+  }
+}
+
+/// A new authority is issued when the authenticated host or mux generation
+/// changes, including A -> B -> A. No cached history authorizes sending.
+final pawAgentAuthorityProvider = Provider.autoDispose<PawAgentAuthority?>((ref) {
+  final conn = ref.watch(readListLiveConnectionProvider);
+  final epoch = ref.watch(modelSelectionScopeProvider);
+  if (conn == null) return null;
+  final generation = conn.client.mux.generation;
+  return PawAgentAuthority(
+    conn.client,
+    () =>
+        ref.mounted &&
+        identical(ref.read(modelSelectionScopeProvider), epoch) &&
+        identical(ref.read(readListLiveConnectionProvider)?.client, conn.client) &&
+        identical(conn.client.mux.generation, generation),
+  );
+});
+
+String pawAgentHostKey(HostRef host) => ReadListIdentity.of(['paw-trading-agent', host.kind.name, host.id]).digest;
+
+/// Selection belongs to the role and host, not the ordinary DSH drawer.
+/// The stored pointer is a hint only; it needs a new authoritative readback.
+class PawAgentSelection extends CurrentSessionController {
+  final Set<String> _admitted = {};
+  int _revision = 0;
+  @override
+  int get selectionRevision => _revision;
+
+  @override
+  String? build() {
+    ref.watch(modelSelectionScopeProvider);
+    _admitted.clear();
+    _revision++;
+    return null;
+  }
+
+  static String preferenceKey(HostRef host) => 'paw_agent_selection_v1.${pawAgentHostKey(host)}';
+
+  void admit(String id) => _admitted.add(id);
+
+  @override
+  void select(String? sessionId) {
+    if (sessionId != null && !_admitted.contains(sessionId)) {
+      throw const PawAgentAdmissionException('PAW_SESSION_NOT_ADMITTED');
+    }
+    _revision++;
+    state = sessionId;
+    final key = preferenceKey(ref.read(activeHostProvider));
+    unawaited(_persistRole(key, sessionId));
+  }
+
+  Future<void> _persistRole(String key, String? id) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(key, id ?? '');
+    } catch (_) {
+      // The actual DSH conversation is still durable; this is only a pointer.
+    }
+  }
+}
+
+final pawAgentSelectionProvider = NotifierProvider<PawAgentSelection, String?>(PawAgentSelection.new);
+
+final pawAgentPendingModelProvider = NotifierProvider<PendingModelController, ModelSelection?>(
+  PendingModelController.new,
+);

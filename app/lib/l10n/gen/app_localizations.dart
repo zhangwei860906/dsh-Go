@@ -23490,6 +23490,138 @@ abstract class L10n {
   /// **'当前主机没有可核实的 PAW 只读连接，或原授权已变化。请连接并授权原主机后手动重试。'**
   String get worldWorkbenchHostUnavailable;
 
+  /// No description provided for @pawIslandToggle.
+  ///
+  /// In zh, this message translates to:
+  /// **'开启或关闭 PAW 灵动岛'**
+  String get pawIslandToggle;
+
+  /// No description provided for @pawIslandStarted.
+  ///
+  /// In zh, this message translates to:
+  /// **'PAW 灵动岛已开启，点击进入交易智能体。'**
+  String get pawIslandStarted;
+
+  /// No description provided for @pawIslandEnded.
+  ///
+  /// In zh, this message translates to:
+  /// **'PAW 灵动岛已关闭。'**
+  String get pawIslandEnded;
+
+  /// No description provided for @pawIslandDisabled.
+  ///
+  /// In zh, this message translates to:
+  /// **'请在系统设置允许实时活动。'**
+  String get pawIslandDisabled;
+
+  /// No description provided for @pawIslandFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'灵动岛未能开启，请重试。'**
+  String get pawIslandFailed;
+
+  /// No description provided for @pawIslandOpenFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'智能体入口暂不可用，请在 PAW 内处理当前页面后重试。'**
+  String get pawIslandOpenFailed;
+
+  /// No description provided for @pawAgentTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'交易智能体'**
+  String get pawAgentTitle;
+
+  /// No description provided for @pawAgentHistory.
+  ///
+  /// In zh, this message translates to:
+  /// **'历史对话'**
+  String get pawAgentHistory;
+
+  /// No description provided for @pawAgentHistorySearch.
+  ///
+  /// In zh, this message translates to:
+  /// **'搜索历史对话'**
+  String get pawAgentHistorySearch;
+
+  /// No description provided for @pawAgentNewChat.
+  ///
+  /// In zh, this message translates to:
+  /// **'新建对话'**
+  String get pawAgentNewChat;
+
+  /// No description provided for @pawAgentNoHistory.
+  ///
+  /// In zh, this message translates to:
+  /// **'暂无历史对话'**
+  String get pawAgentNoHistory;
+
+  /// No description provided for @pawAgentNow.
+  ///
+  /// In zh, this message translates to:
+  /// **'刚刚'**
+  String get pawAgentNow;
+
+  /// No description provided for @pawAgentMinutesAgo.
+  ///
+  /// In zh, this message translates to:
+  /// **'{count} 分钟前'**
+  String pawAgentMinutesAgo(int count);
+
+  /// No description provided for @pawAgentHoursAgo.
+  ///
+  /// In zh, this message translates to:
+  /// **'{count} 小时前'**
+  String pawAgentHoursAgo(int count);
+
+  /// No description provided for @pawAgentYesterday.
+  ///
+  /// In zh, this message translates to:
+  /// **'昨天 {time}'**
+  String pawAgentYesterday(String time);
+
+  /// No description provided for @pawAgentClose.
+  ///
+  /// In zh, this message translates to:
+  /// **'退出智能体'**
+  String get pawAgentClose;
+
+  /// No description provided for @pawAgentCall.
+  ///
+  /// In zh, this message translates to:
+  /// **'语音通话'**
+  String get pawAgentCall;
+
+  /// No description provided for @pawAgentConnectDsh.
+  ///
+  /// In zh, this message translates to:
+  /// **'请先连接 DSH 主机。'**
+  String get pawAgentConnectDsh;
+
+  /// No description provided for @pawAgentRoleUnavailable.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前 DSH 主机尚未登记交易智能体角色。不会自动使用普通助手。'**
+  String get pawAgentRoleUnavailable;
+
+  /// No description provided for @pawAgentRoleUnverified.
+  ///
+  /// In zh, this message translates to:
+  /// **'交易智能体身份或会话无法核实，请重试。'**
+  String get pawAgentRoleUnverified;
+
+  /// No description provided for @pawAgentRoleLoading.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在核对交易智能体身份…'**
+  String get pawAgentRoleLoading;
+
+  /// No description provided for @pawAgentRetry.
+  ///
+  /// In zh, this message translates to:
+  /// **'重新连接检查'**
+  String get pawAgentRetry;
+
   /// No description provided for @performanceTitle.
   ///
   /// In zh, this message translates to:

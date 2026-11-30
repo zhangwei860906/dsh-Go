@@ -303,3 +303,75 @@ private final class LiveActivityEngine {
       staleLabel: text(labels["stale"], 60).isEmpty ? "Not updating" : text(labels["stale"], 60))
   }
 }
+
+
+/// Small local-only receipt: never records URLs, prompts, credentials or account data.
+enum PAWIslandTrace {
+  private static let lock = NSLock()
+  static func mark(_ event: String) {
+    lock.lock()
+    defer { lock.unlock() }
+    let dir = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first!
+    let url = dir.appendingPathComponent("paw-island-diagnostics.log")
+    let previous = (try? String(contentsOf: url, encoding: .utf8)) ?? ""
+    let line = "\(ISO8601DateFormatter().string(from: Date())) \(event)"
+    let lines = (previous.split(separator: "\n").map(String.init) + [line]).suffix(40)
+    try? lines.joined(separator: "\n").write(to: url, atomically: true, encoding: .utf8)
+  }
+}
+
+/// Separate from the DSH pet activity. The user explicitly requested PAW
+/// availability; restore it only when the app is active, never by bypassing
+/// iOS lifetime or display rules. The in-app control can turn it off.
+@available(iOS 16.2, *)
+enum PAWAgentLiveActivity {
+  private static let preference = "paw.island.enabled"
+
+  @MainActor
+  static func ensure() -> String {
+    guard UserDefaults.standard.object(forKey: preference) as? Bool ?? true else {
+      PAWIslandTrace.mark("activity_opted_out")
+      return "ended"
+    }
+    guard ActivityAuthorizationInfo().areActivitiesEnabled else {
+      PAWIslandTrace.mark("activity_system_disabled")
+      return "disabled"
+    }
+    if Activity<PAWAgentLiveAttributes>.activities.contains(where: {
+      $0.activityState == .active || $0.activityState == .stale
+    }) {
+      PAWIslandTrace.mark("activity_present")
+      return "started"
+    }
+    do {
+      _ = try Activity.request(
+        attributes: PAWAgentLiveAttributes(),
+        content: ActivityContent(state: .init(startedAt: Date()), staleDate: nil),
+        pushType: nil
+      )
+      PAWIslandTrace.mark("activity_created")
+      return "started"
+    } catch {
+      // The error type is sufficient for diagnosis without capturing user data.
+      PAWIslandTrace.mark("activity_failed_\((error as NSError).code)")
+      return "failed"
+    }
+  }
+
+  @MainActor
+  static func toggle() async -> String {
+    let active = Activity<PAWAgentLiveAttributes>.activities.filter {
+      $0.activityState == .active || $0.activityState == .stale
+    }
+    if !active.isEmpty {
+      UserDefaults.standard.set(false, forKey: preference)
+      for activity in active {
+        await activity.end(nil, dismissalPolicy: .immediate)
+      }
+      PAWIslandTrace.mark("activity_user_ended")
+      return "ended"
+    }
+    UserDefaults.standard.set(true, forKey: preference)
+    return ensure()
+  }
+}

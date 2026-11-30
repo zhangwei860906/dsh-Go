@@ -135,3 +135,14 @@ struct DSHLiveStopIntent: LiveActivityIntent {
     return .result()
   }
 }
+
+
+/// PAW's separate, user-started conversation entry. It carries no account,
+/// conversation or market data and never represents a verified online state.
+@available(iOS 16.2, *)
+struct PAWAgentLiveAttributes: ActivityAttributes {
+  struct ContentState: Codable, Hashable {
+    var startedAt: Date
+  }
+  static let url = URL(string: "dshgopaw://paw/agent")!
+}

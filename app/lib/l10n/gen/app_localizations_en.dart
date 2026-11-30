@@ -13348,6 +13348,79 @@ class L10nEn extends L10n {
       'The selected host has no verified PAW read-only connection, or its authorization has changed. Reconnect and retry explicitly.';
 
   @override
+  String get pawIslandToggle => 'Toggle PAW Dynamic Island';
+
+  @override
+  String get pawIslandStarted => 'PAW Live Activity started. Tap to open the trading agent.';
+
+  @override
+  String get pawIslandEnded => 'PAW Live Activity ended.';
+
+  @override
+  String get pawIslandDisabled => 'Allow Live Activities in system settings.';
+
+  @override
+  String get pawIslandFailed => 'Could not start the Live Activity. Try again.';
+
+  @override
+  String get pawIslandOpenFailed => 'Agent entry unavailable. Resolve the current PAW page and try again.';
+
+  @override
+  String get pawAgentTitle => 'Trading Agent';
+
+  @override
+  String get pawAgentHistory => 'Chat history';
+
+  @override
+  String get pawAgentHistorySearch => 'Search conversations';
+
+  @override
+  String get pawAgentNewChat => 'New chat';
+
+  @override
+  String get pawAgentNoHistory => 'No conversations';
+
+  @override
+  String get pawAgentNow => 'Just now';
+
+  @override
+  String pawAgentMinutesAgo(int count) {
+    return '$count min ago';
+  }
+
+  @override
+  String pawAgentHoursAgo(int count) {
+    return '$count hr ago';
+  }
+
+  @override
+  String pawAgentYesterday(String time) {
+    return 'Yesterday $time';
+  }
+
+  @override
+  String get pawAgentClose => 'Close agent';
+
+  @override
+  String get pawAgentCall => 'Voice call';
+
+  @override
+  String get pawAgentConnectDsh => 'Connect to a DSH host first.';
+
+  @override
+  String get pawAgentRoleUnavailable =>
+      'The current DSH host has not registered the trading agent role. No general-agent fallback.';
+
+  @override
+  String get pawAgentRoleUnverified => 'Trading agent or session identity could not be verified. Try again.';
+
+  @override
+  String get pawAgentRoleLoading => 'Verifying trading agent identity…';
+
+  @override
+  String get pawAgentRetry => 'Check connection again';
+
+  @override
   String get performanceTitle => 'Performance';
 
   @override

@@ -79,6 +79,10 @@ class AppLinks {
   final MethodChannel _channel;
   late final StreamController<Uri> _controller;
   final _held = <Uri>[];
+  // A PAW-only entry is delivered independently of DSH onboarding/connection.
+  final pawAgentRequested = ValueNotifier<bool>(false);
+
+  static bool isPawAgentLink(Uri uri) => uri == Uri.parse('dshgopaw://paw/agent');
   bool _disposed = false;
 
   /// Incoming links, `file://` URIs of opened / shared files (copied into the
@@ -107,6 +111,15 @@ class AppLinks {
   /// Delivers [uri] as if it had come from the platform (tests, in-app scans).
   void add(Uri uri) {
     if (_disposed) return;
+    if (isPawAgentLink(uri)) {
+      unawaited(
+        const MethodChannel('dsh/notify')
+            .invokeMethod<void>('pawIslandTrace', 'dart_link_received')
+            .catchError((Object _) {}),
+      );
+      pawAgentRequested.value = true;
+      return;
+    }
     if (_controller.hasListener) {
       _controller.add(uri);
     } else {
@@ -135,6 +148,7 @@ class AppLinks {
   void dispose() {
     _disposed = true;
     _channel.setMethodCallHandler(null);
+    pawAgentRequested.dispose();
     _held.removeWhere(_finishSharedFile);
     unawaited(_controller.close());
   }

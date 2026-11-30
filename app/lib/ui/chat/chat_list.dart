@@ -102,6 +102,10 @@ class ChatList extends ConsumerStatefulWidget {
     this.onQuote,
     this.onToast,
     this.onSwitchModel,
+    this.onSelectFork,
+    this.scopedRole = false,
+    this.verifyScopedSession,
+    this.scopedCurrent,
     this.toTop,
   });
 
@@ -151,6 +155,10 @@ class ChatList extends ConsumerStatefulWidget {
   /// 「换模型」 on a turn the engine refused for its model; the screen opens
   /// the model sheet for this conversation. Null leaves the action out.
   final VoidCallback? onSwitchModel;
+  final Future<bool> Function(String id)? onSelectFork;
+  final bool scopedRole;
+  final Future<bool> Function(String id)? verifyScopedSession;
+  final bool Function()? scopedCurrent;
 
   @override
   ConsumerState<ChatList> createState() => _ChatListState();
@@ -1262,6 +1270,8 @@ class _ChatListState extends ConsumerState<ChatList> with SingleTickerProviderSt
       }
       // Emptied: as before, nothing to send (the notes alone are not a message).
       final retry = edited.trim().isEmpty ? edited : withAppNotesOf(prompt.text, edited);
+      if (widget.scopedRole && !await _admitScopedAction(sessionId)) return;
+      if (!mounted || widget.sessionId != sessionId) return;
       await ref.read(chatProvider(sessionId).notifier).retryFailed(prompt, retry);
     } finally {
       connection.close();
@@ -1316,8 +1326,8 @@ class _ChatListState extends ConsumerState<ChatList> with SingleTickerProviderSt
               running: s.running,
               pending: [for (final p in s.pending) p.text],
             ),
-      onReply: chat.send,
-      onAskResend: chat.send,
+      onReply: widget.scopedRole ? _sendScopedText : chat.send,
+      onAskResend: widget.scopedRole ? _sendScopedText : chat.send,
       child: message,
     );
   }
@@ -1337,7 +1347,7 @@ class _ChatListState extends ConsumerState<ChatList> with SingleTickerProviderSt
       final messenger = ScaffoldMessenger.maybeOf(context);
       final outcome = await ref.read(chatProvider(widget.sessionId).notifier).branchAfter(item);
       if (outcome == null || !mounted) return;
-      _openFork(outcome, messenger, appL10n.chatContinuedInNewChat);
+      await _openFork(outcome, messenger, appL10n.chatContinuedInNewChat);
     } finally {
       if (mounted) _clearBuiltRows(() => _forkingId = null);
     }
@@ -1382,7 +1392,7 @@ class _ChatListState extends ConsumerState<ChatList> with SingleTickerProviderSt
       if (!current()) return;
       final outcome = await chat.forkBeforePrompt(prompt, action: appL10n.chatRegenerateFailed);
       if (outcome == null || !current()) return;
-      _openFork(outcome, messenger, appL10n.chatRegeneratedInNewChat);
+      if (!await _openFork(outcome, messenger, appL10n.chatRegeneratedInNewChat)) return;
       // This list goes with the switch; the screen stays and sends.
       unawaited(resend(outcome.sessionId, prompt.text, images));
     } finally {
@@ -1397,22 +1407,40 @@ class _ChatListState extends ConsumerState<ChatList> with SingleTickerProviderSt
     final outcome = await ref.read(chatProvider(widget.sessionId).notifier).forkBeforePrompt(item);
     if (outcome == null || !mounted) return;
     final attached = item.images.isNotEmpty || item.files.isNotEmpty;
-    _openFork(outcome, messenger, attached ? appL10n.chatOpenedInNewChatReattach : appL10n.chatOpenedInNewChat);
+    if (!await _openFork(
+      outcome,
+      messenger,
+      attached ? appL10n.chatOpenedInNewChatReattach : appL10n.chatOpenedInNewChat,
+    )) {
+      return;
+    }
     compose?.call(withoutAppNotes(item.text));
   }
 
   /// Switches to the fork; the toast offers the way back.
-  void _openFork(ForkOutcome outcome, ScaffoldMessengerState? messenger, String message) {
+  Future<bool> _openFork(ForkOutcome outcome, ScaffoldMessengerState? messenger, String message) async {
     final source = widget.sessionId;
     final current = ref.read(currentSessionProvider.notifier);
     unawaited(ref.read(sessionsProvider.notifier).refresh());
-    current.select(outcome.sessionId);
+    final scoped = widget.onSelectFork;
+    if (scoped == null) {
+      current.select(outcome.sessionId);
+    } else if (!await scoped(outcome.sessionId) || !mounted) {
+      return false;
+    }
     final left = outcome.leftQueued;
     final text = left == 0 ? message : appL10n.chatForkQueuedLeft(message, left);
-    void back() => current.select(source);
+    void back() {
+      if (scoped == null) {
+        current.select(source);
+      } else {
+        unawaited(scoped(source));
+      }
+    }
+
     if (widget.onToast case final toast?) {
       toast(text, actionLabel: appL10n.chatReturnToOriginal, onAction: back);
-      return;
+      return true;
     }
     messenger?.showSnackBar(
       SnackBar(
@@ -1421,10 +1449,12 @@ class _ChatListState extends ConsumerState<ChatList> with SingleTickerProviderSt
         action: SnackBarAction(label: appL10n.chatReturnToOriginal, onPressed: back),
       ),
     );
+    return true;
   }
 
   /// 「子代理 · …」: that child's conversation, once the host lists it.
   bool _openSubagent(String id) {
+    if (widget.scopedRole) return false; // no generic-world navigation from a role-scoped transcript
     if (!ref.read(hostSessionsProvider).containsKey(id)) return false;
     selectConversation(ref, id);
     return true;
@@ -1485,9 +1515,30 @@ class _ChatListState extends ConsumerState<ChatList> with SingleTickerProviderSt
         prompt.files.isEmpty &&
         prompt.text.trim().isNotEmpty) {
       final text = prompt.text;
-      return (label: appL10n.commonRetry, onPressed: () => chat.send(text));
+      return (label: appL10n.commonRetry, onPressed: () => widget.scopedRole ? _sendScopedText(text) : chat.send(text));
     }
-    return (label: appL10n.commonContinue, onPressed: () => chat.send(appL10n.commonContinue));
+    return (
+      label: appL10n.commonContinue,
+      onPressed: () => widget.scopedRole ? _sendScopedText(appL10n.commonContinue) : chat.send(appL10n.commonContinue),
+    );
+  }
+
+  Future<bool> _admitScopedAction(String id) async {
+    final verify = widget.verifyScopedSession;
+    if (!widget.scopedRole) return true;
+    return verify != null &&
+        await verify(id) &&
+        mounted &&
+        widget.sessionId == id &&
+        widget.scopedCurrent?.call() == true;
+  }
+
+  Future<bool> _sendScopedText(String text) async {
+    final id = widget.sessionId;
+    if (!await _admitScopedAction(id)) return false;
+    return ref
+        .read(chatProvider(id).notifier)
+        .send(text, deliveryAllowed: () => mounted && widget.sessionId == id && widget.scopedCurrent?.call() == true);
   }
 
   Widget _rowWidget(ChatRow row) {
