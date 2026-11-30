@@ -22,6 +22,8 @@ class FixtureConnection extends DshConnection {
   FixtureConnection(this.artifact) : super(Uri.parse('http://127.0.0.1:1'));
   final Uint8List artifact;
   final calls = <String>[];
+  bool scopeChanged = false;
+  final bodies = <Map<String, Object?>>[];
 
   @override
   Future<DshHttpResponse> get(
@@ -35,7 +37,12 @@ class FixtureConnection extends DshConnection {
     calls.add(path);
     expect(followRedirects, false);
     expect(maxResponseBytes, isNotNull);
-    if (path.endsWith('/artifact')) return DshHttpResponse(200, 'application/octet-stream', artifact);
+    if (path.endsWith('/artifact')) {
+      expect(headers?['x-paw-read-scope'], 'a' * 64);
+      return scopeChanged
+          ? _json(403, {'code': 'PAW_SCOPE_CHANGED'})
+          : DshHttpResponse(200, 'application/octet-stream', artifact);
+    }
     expect(path.endsWith('/status'), true);
     return DshHttpResponse(
       200,
@@ -47,6 +54,7 @@ class FixtureConnection extends DshConnection {
             'version': pawExpectedVersion,
             'shared_html_sha256': pawExpectedSiteSha256,
             'transport': 'dsh-existing-http-v1',
+            'scope_binding': 'a' * 64,
             'available_read_actions': ['projects', 'ddc_products'],
             'available_write_actions': [],
           }),
@@ -54,9 +62,69 @@ class FixtureConnection extends DshConnection {
       ),
     );
   }
+
+  DshHttpResponse _json(int status, Map<String, Object?> value) =>
+      DshHttpResponse(status, 'application/json', Uint8List.fromList(utf8.encode(jsonEncode(value))));
+
+  @override
+  Future<DshHttpResponse> postBytes(
+    String path,
+    List<int> bytes, {
+    Map<String, String>? query,
+    String contentType = 'application/octet-stream',
+    Duration? timeout,
+    bool followRedirects = true,
+    int? maxResponseBytes,
+    DshHttpAbort? abort,
+  }) async {
+    expect(path, '/dsh-go/v1/paw-workbench/read');
+    expect(followRedirects, false);
+    expect(maxResponseBytes, 4 * 1024 * 1024);
+    final body = jsonDecode(utf8.decode(bytes)) as Map<String, Object?>;
+    bodies.add(body);
+    expect(body['scope_binding'], 'a' * 64);
+    return scopeChanged
+        ? _json(403, {'code': 'PAW_SCOPE_CHANGED'})
+        : _json(200, {
+            'result': {
+              'structuredContent': {'kind': 'strategy_project_list', 'items': []},
+            },
+          });
+  }
 }
 
 void main() {
+  test('scope continuity stays native and a changed lease retires all reads', () async {
+    final conn = FixtureConnection(Uint8List(0));
+    addTearDown(conn.close);
+    final t = PawReadTransport(conn, expectedVersion: pawExpectedVersion, expectedSha256: pawExpectedSiteSha256);
+    final status = await t.discover();
+    expect(status.containsKey('scope_binding'), false);
+    expect(t.available, contains('projects'));
+    await t.read('projects', {'limit': 1});
+    conn.scopeChanged = true;
+    await expectLater(
+      t.read('projects', {}),
+      throwsA(isA<PawHostException>().having((e) => e.code, 'code', 'PAW_SCOPE_CHANGED')),
+    );
+    expect(t.available, isEmpty);
+    await expectLater(t.read('projects', {}), throwsA(isA<PawHostException>()));
+    expect(conn.bodies, hasLength(2));
+    t.close();
+  });
+  test('scope change after discovery blocks artifact before rendering', () async {
+    final conn = FixtureConnection(Uint8List(0));
+    addTearDown(conn.close);
+    final t = PawReadTransport(conn, expectedVersion: pawExpectedVersion, expectedSha256: pawExpectedSiteSha256);
+    await t.discover();
+    conn.scopeChanged = true;
+    await expectLater(
+      t.loadArtifact(),
+      throwsA(isA<PawHostException>().having((e) => e.code, 'code', 'PAW_SCOPE_CHANGED')),
+    );
+    expect(t.available, isEmpty);
+    t.close();
+  });
   test('reject unverified product bytes and external navigation', () {
     expect(() => PawNativeDocument.verified(Uint8List.fromList([1]), {'projects'}), throwsA(isA<PawHostException>()));
     expect(

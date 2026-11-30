@@ -30,13 +30,19 @@ class PawReadTransport {
   final String expectedVersion;
   final String expectedSha256;
   Set<String>? _available;
+  String? _scopeBinding;
   bool _closed = false;
   int _epoch = 0;
   Set<String> get available => Set.unmodifiable(_available ?? const <String>{});
   void close() {
     _closed = true;
+    _invalidate();
+  }
+
+  void _invalidate() {
     _epoch++;
     _available = null;
+    _scopeBinding = null;
   }
 
   void _check(int epoch) {
@@ -52,7 +58,7 @@ class PawReadTransport {
           code = x['code'] as String;
         }
       } catch (_) {}
-      if ([401, 403, 503].contains(response.statusCode)) _available = null;
+      if ([401, 403, 503].contains(response.statusCode)) _invalidate();
       throw PawHostException(code, response.statusCode);
     }
     final Object? x = jsonDecode(utf8.decode(response.body));
@@ -61,9 +67,9 @@ class PawReadTransport {
   }
 
   Future<Map<String, Object?>> discover() async {
+    _check(_epoch);
+    _invalidate();
     final epoch = _epoch;
-    _check(epoch);
-    _available = null;
     final r = await connection.get('$_root/status', timeout: _timeout, followRedirects: false, maxResponseBytes: 65536);
     _check(epoch);
     final v = _decode(r);
@@ -71,6 +77,8 @@ class PawReadTransport {
         v['version'] != expectedVersion ||
         v['shared_html_sha256'] != expectedSha256 ||
         v['transport'] != 'dsh-existing-http-v1' ||
+        v['scope_binding'] is! String ||
+        !RegExp(r'^[a-f0-9]{64}$').hasMatch(v['scope_binding'] as String) ||
         v['available_write_actions'] is! List ||
         (v['available_write_actions'] as List).isNotEmpty ||
         v['available_read_actions'] is! List ||
@@ -78,15 +86,19 @@ class PawReadTransport {
       throw const PawHostException('PAW_HOST_CONTRACT_MISMATCH');
     }
     _available = Set<String>.from(v['available_read_actions'] as List);
+    _scopeBinding = v.remove('scope_binding') as String;
+    // The continuity marker belongs only to this native connection. It is
+    // not an authorization credential and is never sent to the WebView.
     return v;
   }
 
   Future<Uint8List> loadArtifact() async {
     final epoch = _epoch;
     _check(epoch);
-    if (_available == null) throw const PawHostException('PAW_HOST_DISCOVERY_REQUIRED');
+    if (_available == null || _scopeBinding == null) throw const PawHostException('PAW_HOST_DISCOVERY_REQUIRED');
     final r = await connection.get(
       '$_root/artifact',
+      headers: {'x-paw-read-scope': _scopeBinding!},
       timeout: _timeout,
       followRedirects: false,
       maxResponseBytes: _maxReply,
@@ -97,7 +109,7 @@ class PawReadTransport {
       throw const PawHostException('PAW_ARTIFACT_INVALID');
     }
     if (sha256.convert(r.body).toString() != expectedSha256) {
-      _available = null;
+      _invalidate();
       throw const PawHostException('PAW_ARTIFACT_DIGEST_MISMATCH');
     }
     return r.body;
@@ -106,10 +118,10 @@ class PawReadTransport {
   Future<Map<String, Object?>> read(String action, Map<String, Object?> args) async {
     final epoch = _epoch;
     _check(epoch);
-    if (_available == null || !_available!.contains(action)) {
+    if (_available == null || _scopeBinding == null || !_available!.contains(action)) {
       throw const PawHostException('DSH_READ_CAPABILITY_UNAVAILABLE');
     }
-    final bytes = utf8.encode(jsonEncode({'action': action, 'args': args}));
+    final bytes = utf8.encode(jsonEncode({'action': action, 'args': args, 'scope_binding': _scopeBinding}));
     if (bytes.length > _maxArgs) throw const PawHostException('PAW_ARGUMENTS_TOO_LARGE');
     final r = await connection.postBytes(
       '$_root/read',
