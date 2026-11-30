@@ -145,4 +145,7 @@ struct PAWAgentLiveAttributes: ActivityAttributes {
     var startedAt: Date
   }
   static let url = URL(string: "dshgopaw://paw/agent")!
+  /// Same entry, explicitly starting a new conversation instead of restoring
+  /// the last one. The app treats a missing session as a new draft.
+  static let newChatURL = URL(string: "dshgopaw://paw/agent?new=1")!
 }

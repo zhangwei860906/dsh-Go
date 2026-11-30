@@ -437,7 +437,18 @@ class DartSshTransport implements SshTransport, RemoteBootstrapShell {
   }
 
   @override
-  Future<void> ping({Duration timeout = const Duration(seconds: 10)}) => _client.ping().timeout(timeout);
+  Future<void> ping({Duration timeout = const Duration(seconds: 10)}) async {
+    try {
+      await _client.ping().timeout(timeout);
+    } on TimeoutException {
+      // dartssh2 pairs global-request replies in FIFO order. A reply that never
+      // arrives leaves a waiter at the head of that queue, so every later ping
+      // would time out too, until the client is replaced. Drop it here;
+      // SshHostLink rebuilds the transport when [done] fires.
+      unawaited(Future.sync(_client.close).catchError((Object _) {}));
+      rethrow;
+    }
+  }
 
   @override
   Future<void> get done => _client.done.catchError((_) {});

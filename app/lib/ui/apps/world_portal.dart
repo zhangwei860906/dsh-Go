@@ -12,9 +12,16 @@ enum AppWorld { home, dsh, trading, workbench }
 /// One native portal, with the visited worlds kept mounted. Switching never
 /// restarts the DSH session or recreates an already opened PAW WebView.
 class WorldPortal extends StatefulWidget {
-  const WorldPortal({super.key, required this.dsh, this.pawAgentRequested, this.enableAgentIsland = false});
+  const WorldPortal({
+    super.key,
+    required this.dsh,
+    this.pawAgentRequested,
+    this.pawAgentNewChatRequested,
+    this.enableAgentIsland = false,
+  });
   final Widget dsh;
   final ValueNotifier<bool>? pawAgentRequested;
+  final ValueNotifier<bool>? pawAgentNewChatRequested;
   final bool enableAgentIsland;
 
   static bool showHome(BuildContext context) {
@@ -62,7 +69,9 @@ class _WorldPortalState extends State<WorldPortal> {
       }
       // A separate, dismissible native route. Never select or navigate a
       // retained PAW trading world, nor replace its document or trade draft.
-      await Navigator.of(context).push<void>(MaterialPageRoute(builder: (_) => const PawDshAgentPage()));
+      await Navigator.of(context).push<void>(
+        MaterialPageRoute(builder: (_) => PawDshAgentPage(newChatRequested: widget.pawAgentNewChatRequested)),
+      );
     } finally {
       _agentRouteOpen = false;
     }

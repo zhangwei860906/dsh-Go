@@ -68,15 +68,21 @@ void main() {
       expect(second.single.path, '/auth');
     });
 
-    testWidgets('holds only the exact PAW agent link before DSH is ready', (tester) async {
+    testWidgets('holds the PAW agent entry (restore or new chat) before DSH is ready', (tester) async {
       _fakeNative(tester, []);
       final links = AppLinks();
       addTearDown(links.dispose);
       await _nativeSends(tester, {'uri': 'dshgopaw://paw/agent'});
       expect(links.pawAgentRequested.value, isTrue);
+      expect(links.pawAgentNewChatRequested.value, isFalse);
+      links.pawAgentRequested.value = false;
+      await _nativeSends(tester, {'uri': 'dshgopaw://paw/agent?new=1'});
+      expect(links.pawAgentRequested.value, isTrue);
+      expect(links.pawAgentNewChatRequested.value, isTrue);
       links.pawAgentRequested.value = false;
       final other = <Uri>[];
       links.links.listen(other.add);
+      // Not the agent's own entry: a foreign query must not open it.
       await _nativeSends(tester, {'uri': 'dshgopaw://paw/agent?trade=true'});
       await tester.pump();
       expect(links.pawAgentRequested.value, isFalse);

@@ -19,7 +19,11 @@ import 'paw_agent_mobile_shell.dart';
 /// One global, independent trading assistant route. It does not navigate a
 /// retained PAW WebView, infer a Tab/object, or select a generic DSH session.
 class PawDshAgentPage extends ConsumerStatefulWidget {
-  const PawDshAgentPage({super.key});
+  const PawDshAgentPage({super.key, this.newChatRequested});
+
+  /// Set by the island's 「新建对话」 action. It only clears the selection; no
+  /// session is created until the user sends the first message.
+  final ValueNotifier<bool>? newChatRequested;
 
   @override
   ConsumerState<PawDshAgentPage> createState() => _PawDshAgentPageState();
@@ -33,16 +37,36 @@ class _PawDshAgentPageState extends ConsumerState<PawDshAgentPage> {
   int _selectionAttempt = 0;
   StreamSubscription<HostEvent>? _events;
   Timer? _refreshTimer;
+  bool _startNew = false;
 
   @override
   void initState() {
     super.initState();
+    final requested = widget.newChatRequested;
+    if (requested != null) {
+      _startNew = requested.value;
+      requested.value = false;
+      requested.addListener(_onNewChatRequested);
+    }
     ref.listenManual(pawAgentAuthorityProvider, (_, next) {
       unawaited(_load(next));
     }, fireImmediately: true);
   }
 
-  bool _current(PawAgentAuthority authority) => mounted && identical(_authority, authority) && authority.isCurrent();
+  void _onNewChatRequested() {
+    final requested = widget.newChatRequested;
+    if (requested == null || !requested.value) return;
+    requested.value = false;
+    if (!mounted) return;
+    if (_history == null) {
+      _startNew = true;
+      return;
+    }
+    _new();
+  }
+
+  bool _current(PawAgentAuthority authority) =>
+      mounted && identical(_authority, authority) && authority.isCurrent();
 
   Future<void> _load(PawAgentAuthority? authority) async {
     if (!mounted) return;
@@ -58,34 +82,57 @@ class _PawDshAgentPageState extends ConsumerState<PawDshAgentPage> {
     });
     if (authority == null) return;
     try {
+      final selection = ref.read(pawAgentSelectionProvider.notifier);
+      selection.bindHome(authority.home);
+      // A restore is a read. If the user picks a conversation or sends while
+      // this inventory read is in flight, their choice wins.
+      final revision = selection.selectionRevision;
       final rows = await authority.history();
       if (!_current(authority) || attempt != _attempt) return;
       final host = ref.read(activeHostProvider);
       final prefs = await SharedPreferences.getInstance();
       if (!_current(authority) || attempt != _attempt) return;
-      final stored = prefs.getString(PawAgentSelection.preferenceKey(host));
-      final selection = ref.read(pawAgentSelectionProvider.notifier);
+      final stored = prefs.getString(
+        PawAgentSelection.preferenceKey(host, home: authority.home),
+      );
       final selected = ref.read(pawAgentSelectionProvider);
-      // The first global entry restores the last known role conversation (or
-      // its newest original record). Explicit New chat persists as empty.
-      final id =
-          selected ??
-          (stored == null
-              ? rows.firstOrNull?.sessionId
-              : stored.isEmpty
-              ? null
-              : stored);
+      final newest =
+          rows.where((row) => !row.blank).firstOrNull ?? rows.firstOrNull;
+      // The first global entry restores the last known role conversation, else
+      // the host's newest non-blank one. An explicit New chat stays empty, but
+      // a stored id the host no longer lists falls back instead of blanking.
+      String? id;
+      if (_startNew) {
+        id = null;
+      } else if (selected != null && rows.any((s) => s.sessionId == selected)) {
+        id = selected;
+      } else if (stored == null) {
+        id = newest?.sessionId;
+      } else if (stored.isEmpty) {
+        id = null;
+      } else {
+        id = rows.any((s) => s.sessionId == stored)
+            ? stored
+            : newest?.sessionId;
+      }
+      _startNew = false;
       String? verified;
-      if (id != null && rows.any((s) => s.sessionId == id)) {
+      if (id != null) {
         try {
           verified = await authority.verifySession(id);
         } on PawAgentAdmissionException {
-          if (!_current(authority) || attempt != _attempt) return;
+          // A projection read that fails is not proof the conversation is gone;
+          // fall back to the newest listed one rather than persisting empty.
+          verified = newest?.sessionId == id ? null : newest?.sessionId;
         }
       }
       if (!_current(authority) || attempt != _attempt) return;
+      if (selection.selectionRevision != revision) {
+        setState(() => _history = rows);
+        return;
+      }
       if (verified != null) selection.admit(verified);
-      selection.select(verified);
+      selection.restore(verified);
       setState(() => _history = rows);
       // The original DSH host owns status/time changes. Poll-free when idle;
       // coalesce host activity into a single inventory refresh.
@@ -95,15 +142,20 @@ class _PawDshAgentPageState extends ConsumerState<PawDshAgentPage> {
         if (rows == null) return;
         switch (event) {
           case SessionAddedEvent(:final summary):
-            if (PawAgentAuthority.isTradingSession(summary)) _queueRefresh(authority);
+            if (PawAgentAuthority.isTradingSession(summary))
+              _queueRefresh(authority);
           case SessionRemovedEvent(:final sessionId):
-            if (rows.any((row) => row.sessionId == sessionId)) _queueRefresh(authority);
+            if (rows.any((row) => row.sessionId == sessionId))
+              _queueRefresh(authority);
           case SessionStatusEvent(:final sessionId, :final running):
             if (rows.any((row) => row.sessionId == sessionId)) {
               setState(
                 () => _history = [
                   for (final row in rows)
-                    if (row.sessionId == sessionId) row.copyWith(running: running) else row,
+                    if (row.sessionId == sessionId)
+                      row.copyWith(running: running)
+                    else
+                      row,
                 ],
               );
             }
@@ -112,7 +164,10 @@ class _PawDshAgentPageState extends ConsumerState<PawDshAgentPage> {
               setState(
                 () => _history = [
                   for (final row in rows)
-                    if (row.sessionId == sessionId) row.copyWith(updatedAt: updatedAt) else row,
+                    if (row.sessionId == sessionId)
+                      row.copyWith(updatedAt: updatedAt)
+                    else
+                      row,
                 ],
               );
             }
@@ -121,7 +176,8 @@ class _PawDshAgentPageState extends ConsumerState<PawDshAgentPage> {
         }
       });
     } catch (e) {
-      if (_current(authority) && attempt == _attempt) setState(() => _error = e);
+      if (_current(authority) && attempt == _attempt)
+        setState(() => _error = e);
     }
   }
 
@@ -137,7 +193,8 @@ class _PawDshAgentPageState extends ConsumerState<PawDshAgentPage> {
     final attempt = _attempt;
     try {
       final rows = await authority.history();
-      if (_current(authority) && attempt == _attempt) setState(() => _history = rows);
+      if (_current(authority) && attempt == _attempt)
+        setState(() => _history = rows);
     } catch (e) {
       if (_current(authority) && attempt == _attempt) {
         setState(() {
@@ -155,7 +212,9 @@ class _PawDshAgentPageState extends ConsumerState<PawDshAgentPage> {
       return _current(authority);
     } catch (e) {
       if (mounted && _current(authority)) {
-        ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text(context.l10n.pawAgentRoleUnverified)));
+        ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+          SnackBar(content: Text(context.l10n.pawAgentRoleUnverified)),
+        );
       }
       return false;
     }
@@ -163,7 +222,10 @@ class _PawDshAgentPageState extends ConsumerState<PawDshAgentPage> {
 
   Future<bool> _select(PawAgentAuthority authority, String id) async {
     final attempt = ++_selectionAttempt;
-    if (!await _verify(authority, id) || !_current(authority) || attempt != _selectionAttempt) return false;
+    if (!await _verify(authority, id) ||
+        !_current(authority) ||
+        attempt != _selectionAttempt)
+      return false;
     final selection = ref.read(pawAgentSelectionProvider.notifier);
     selection.admit(id);
     selection.select(id);
@@ -184,6 +246,7 @@ class _PawDshAgentPageState extends ConsumerState<PawDshAgentPage> {
 
   @override
   void dispose() {
+    widget.newChatRequested?.removeListener(_onNewChatRequested);
     _attempt++;
     _selectionAttempt++;
     _refreshTimer?.cancel();
@@ -205,7 +268,8 @@ class _PawDshAgentPageState extends ConsumerState<PawDshAgentPage> {
           ? l10n.pawAgentConnectDsh
           : error == null
           ? l10n.pawAgentRoleLoading
-          : error is PawAgentAdmissionException && error.code == 'PAW_TRADING_ROLE_UNAVAILABLE'
+          : error is PawAgentAdmissionException &&
+                error.code == 'PAW_TRADING_ROLE_UNAVAILABLE'
           ? l10n.pawAgentRoleUnavailable
           : l10n.pawAgentRoleUnverified;
       return Theme(
@@ -234,7 +298,9 @@ class _PawDshAgentPageState extends ConsumerState<PawDshAgentPage> {
                         if (error != null) ...[
                           const SizedBox(height: 18),
                           FilledButton(
-                            onPressed: () => unawaited(_load(ref.read(pawAgentAuthorityProvider))),
+                            onPressed: () => unawaited(
+                              _load(ref.read(pawAgentAuthorityProvider)),
+                            ),
                             child: Text(l10n.pawAgentRetry),
                           ),
                         ],
@@ -248,9 +314,12 @@ class _PawDshAgentPageState extends ConsumerState<PawDshAgentPage> {
     final scope = ChatSessionScope(
       selection: pawAgentSelectionProvider,
       pendingModel: pawAgentPendingModelProvider,
-      newDraftKey: 'paw-trading-new-${pawAgentHostKey(host)}',
+      newDraftKey:
+          'paw-trading-new-${pawAgentHostKey(host, home: authority.home)}',
       create: (ownsDraft) async {
-        final id = await authority.create(() => _current(authority) && ownsDraft());
+        final id = await authority.create(
+          () => _current(authority) && ownsDraft(),
+        );
         authority.checkCurrent();
         if (!_current(authority) || !ownsDraft()) {
           throw const PawAgentAdmissionException('PAW_DRAFT_CHANGED');
@@ -270,7 +339,11 @@ class _PawDshAgentPageState extends ConsumerState<PawDshAgentPage> {
       onSelect: (id) => unawaited(_select(authority, id)),
       onNew: _new,
       onClose: _close,
-      chatBuilder: (header) => ChatScreen(backdrop: false, headerBuilder: header, sessionScope: scope),
+      chatBuilder: (header) => ChatScreen(
+        backdrop: false,
+        headerBuilder: header,
+        sessionScope: scope,
+      ),
     );
   }
 }
@@ -286,7 +359,9 @@ class _PawAgentConnectionState extends ConsumerWidget {
     final host = ref.watch(activeHostProvider);
     final connection = ref.watch(activeConnectionProvider);
     final name = ref.watch(hostNameProvider(host)) ?? l10n.commonRemoteHost;
-    final status = host.isLocal ? null : ref.watch(hostLinkStatusProvider(host)).value;
+    final status = host.isLocal
+        ? null
+        : ref.watch(hostLinkStatusProvider(host)).value;
     final busy =
         connection.isLoading && !connection.hasError ||
         status?.phase == HostLinkPhase.connecting ||
@@ -307,7 +382,11 @@ class _PawAgentConnectionState extends ConsumerWidget {
           children: [
             if (busy) const CircularProgressIndicator(),
             const SizedBox(height: 16),
-            Text(message, key: const ValueKey('paw-agent-connection-status'), textAlign: TextAlign.center),
+            Text(
+              message,
+              key: const ValueKey('paw-agent-connection-status'),
+              textAlign: TextAlign.center,
+            ),
             if (status?.error?.message case final reason?) ...[
               const SizedBox(height: 12),
               Text(reason, textAlign: TextAlign.center),
@@ -329,8 +408,9 @@ class _PawAgentConnectionState extends ConsumerWidget {
               key: const ValueKey('paw-agent-hosts'),
               icon: const Icon(Icons.computer_rounded),
               label: Text(l10n.commonRemoteHost),
-              onPressed: () =>
-                  Navigator.of(context).push<void>(MaterialPageRoute(builder: (_) => const RemoteScreen())),
+              onPressed: () => Navigator.of(context).push<void>(
+                MaterialPageRoute(builder: (_) => const RemoteScreen()),
+              ),
             ),
           ],
         ),

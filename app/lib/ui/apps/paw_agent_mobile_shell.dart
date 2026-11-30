@@ -181,70 +181,91 @@ class _AgentHeader extends StatelessWidget {
     final l10n = context.l10n;
     final colors = Theme.of(context).colorScheme;
     final top = MediaQuery.paddingOf(context).top;
-    return Padding(
-      padding: EdgeInsets.fromLTRB(6, top, 8, 0),
-      child: SizedBox(
-        height: ChatHeader.barHeightOf(context),
-        child: Row(
-          children: [
-            IconButton(
-              key: const ValueKey('paw-agent-close'),
-              tooltip: l10n.pawAgentClose,
-              onPressed: onClose,
-              icon: const Icon(Icons.close_rounded, size: 24),
+    final barHeight = ChatHeader.barHeightOf(context);
+    // The native header owns a page-coloured fade that appears once content
+    // scrolls under it. Replacing the header here must keep it, or the title
+    // and status draw straight over the conversation.
+    final scrolledUnder = original.scrolledUnder;
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        if (scrolledUnder != null)
+          Positioned(
+            left: 0,
+            right: 0,
+            top: 0,
+            child: ValueListenableBuilder<double>(
+              valueListenable: scrolledUnder,
+              builder: (context, t, child) => Opacity(opacity: t, child: child),
+              child: TopFade(height: top + barHeight + 12),
             ),
-            IconButton(
-              key: const ValueKey('paw-agent-history'),
-              tooltip: l10n.pawAgentHistory,
-              onPressed: onHistory,
-              icon: Icon(historyOpen ? Icons.view_sidebar : Icons.menu_open_rounded, size: 22),
-            ),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Text(
-                    l10n.pawAgentTitle,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
-                  ),
-                  const SizedBox(height: 3),
-                  Row(
+          ),
+        Padding(
+          padding: EdgeInsets.fromLTRB(6, top, 8, 0),
+          child: SizedBox(
+            height: barHeight,
+            child: Row(
+              children: [
+                IconButton(
+                  key: const ValueKey('paw-agent-close'),
+                  tooltip: l10n.pawAgentClose,
+                  onPressed: onClose,
+                  icon: const Icon(Icons.close_rounded, size: 24),
+                ),
+                IconButton(
+                  key: const ValueKey('paw-agent-history'),
+                  tooltip: l10n.pawAgentHistory,
+                  onPressed: onHistory,
+                  icon: Icon(historyOpen ? Icons.view_sidebar : Icons.menu_open_rounded, size: 22),
+                ),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      StatusDot(tone: original.status.tone, size: 6),
-                      const SizedBox(width: 5),
-                      Expanded(
-                        child: Text(
-                          'DSH · ${original.status.label}',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(fontSize: 10, color: colors.onSurfaceVariant),
-                        ),
+                      Text(
+                        l10n.pawAgentTitle,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+                      ),
+                      const SizedBox(height: 3),
+                      Row(
+                        children: [
+                          StatusDot(tone: original.status.tone, size: 6),
+                          const SizedBox(width: 5),
+                          Expanded(
+                            child: Text(
+                              'DSH · ${original.status.label}',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(fontSize: 10, color: colors.onSurfaceVariant),
+                            ),
+                          ),
+                        ],
                       ),
                     ],
                   ),
-                ],
-              ),
+                ),
+                if (original.onCall != null && MediaQuery.sizeOf(context).width >= 360)
+                  IconButton(
+                    key: const ValueKey('paw-agent-voice-call'),
+                    tooltip: l10n.pawAgentCall,
+                    onPressed: original.onCall,
+                    constraints: const BoxConstraints.tightFor(width: 36, height: 44),
+                    padding: EdgeInsets.zero,
+                    icon: const Icon(Icons.graphic_eq_rounded, size: 20),
+                  ),
+                if (original.trailing != null)
+                  ConstrainedBox(
+                    constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width < 360 ? 110 : 142),
+                    child: original.trailing!,
+                  ),
+              ],
             ),
-            if (original.onCall != null && MediaQuery.sizeOf(context).width >= 360)
-              IconButton(
-                key: const ValueKey('paw-agent-voice-call'),
-                tooltip: l10n.pawAgentCall,
-                onPressed: original.onCall,
-                constraints: const BoxConstraints.tightFor(width: 36, height: 44),
-                padding: EdgeInsets.zero,
-                icon: const Icon(Icons.graphic_eq_rounded, size: 20),
-              ),
-            if (original.trailing != null)
-              ConstrainedBox(
-                constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width < 360 ? 110 : 142),
-                child: original.trailing!,
-              ),
-          ],
+          ),
         ),
-      ),
+      ],
     );
   }
 }

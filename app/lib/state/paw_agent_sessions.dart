@@ -27,6 +27,11 @@ class PawAgentAuthority {
   final DshClient client;
   final bool Function() isCurrent;
 
+  /// The DSH home this connection serves. Two entry points (relay, SSH) that
+  /// reach the same home own the same conversations and must share one
+  /// selection; different homes must never inherit each other's pointer.
+  String get home => client.mux.generation?.home ?? '';
+
   void checkCurrent() {
     if (!isCurrent()) throw const PawAgentAdmissionException('DSH_CONNECTION_CHANGED');
   }
@@ -108,13 +113,19 @@ final pawAgentAuthorityProvider = Provider.autoDispose<PawAgentAuthority?>((ref)
   );
 });
 
-String pawAgentHostKey(HostRef host) => ReadListIdentity.of(['paw-trading-agent', host.kind.name, host.id]).digest;
+String pawAgentHostKey(HostRef host, {String? home}) => ReadListIdentity.of(
+  home == null || home.isEmpty ? ['paw-trading-agent', host.kind.name, host.id] : ['paw-trading-agent', 'home', home],
+).digest;
 
 /// Selection belongs to the role and host, not the ordinary DSH drawer.
 /// The stored pointer is a hint only; it needs a new authoritative readback.
 class PawAgentSelection extends CurrentSessionController {
   final Set<String> _admitted = {};
   int _revision = 0;
+  String? _home;
+
+  /// Called with the verified connection's home before restoring or saving.
+  void bindHome(String? home) => _home = home;
   @override
   int get selectionRevision => _revision;
 
@@ -122,13 +133,23 @@ class PawAgentSelection extends CurrentSessionController {
   String? build() {
     ref.watch(modelSelectionScopeProvider);
     _admitted.clear();
+    _home = null;
     _revision++;
     return null;
   }
 
-  static String preferenceKey(HostRef host) => 'paw_agent_selection_v1.${pawAgentHostKey(host)}';
+  static String preferenceKey(HostRef host, {String? home}) =>
+      'paw_agent_selection_v1.${pawAgentHostKey(host, home: home)}';
 
   void admit(String id) => _admitted.add(id);
+
+  /// Shows a conversation without writing the pointer. Restoring is a read of
+  /// the host's inventory, not a user choice: a failed or stale read must not
+  /// turn into a persisted "new chat" that hides the history for good.
+  void restore(String? id) {
+    _revision++;
+    state = id;
+  }
 
   @override
   void select(String? sessionId) {
@@ -137,7 +158,7 @@ class PawAgentSelection extends CurrentSessionController {
     }
     _revision++;
     state = sessionId;
-    final key = preferenceKey(ref.read(activeHostProvider));
+    final key = preferenceKey(ref.read(activeHostProvider), home: _home);
     unawaited(_persistRole(key, sessionId));
   }
 

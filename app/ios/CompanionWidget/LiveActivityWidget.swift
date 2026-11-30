@@ -265,6 +265,7 @@ struct PAWAgentLiveWidget: Widget {
   private var chinese: Bool { Locale.preferredLanguages.first?.hasPrefix("zh") == true }
   private var name: String { chinese ? "PAW 交易智能体" : "PAW Trading Agent" }
   private var action: String { chinese ? "打开智能体" : "Open agent" }
+  private var newChat: String { chinese ? "新建对话" : "New chat" }
 
   private var mark: some View {
     Image(systemName: "waveform.path.ecg")
@@ -293,13 +294,23 @@ struct PAWAgentLiveWidget: Widget {
           Text(name).font(.subheadline.weight(.semibold)).lineLimit(1)
         }
         DynamicIslandExpandedRegion(.bottom) {
-          Link(destination: PAWAgentLiveAttributes.url) {
-            Label(action, systemImage: "arrow.up.forward.app")
-              .font(.subheadline.weight(.semibold))
-              .foregroundStyle(accent)
-              .frame(maxWidth: .infinity)
-              .padding(8)
-              .background(Capsule().fill(accent.opacity(0.13)))
+          HStack(spacing: 8) {
+            Link(destination: PAWAgentLiveAttributes.url) {
+              Label(action, systemImage: "arrow.up.forward.app")
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(accent)
+                .frame(maxWidth: .infinity)
+                .padding(8)
+                .background(Capsule().fill(accent.opacity(0.13)))
+            }
+            Link(destination: PAWAgentLiveAttributes.newChatURL) {
+              Label(newChat, systemImage: "square.and.pencil")
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(accent)
+                .frame(maxWidth: .infinity)
+                .padding(8)
+                .background(Capsule().stroke(accent.opacity(0.5), lineWidth: 1))
+            }
           }
         }
       } compactLeading: {

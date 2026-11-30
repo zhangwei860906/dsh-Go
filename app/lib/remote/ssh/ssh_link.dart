@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:io';
 
 import 'package:dsh_client/dsh_client.dart';
 
@@ -67,8 +66,8 @@ class SshHostLink implements HostLink {
     Stream<void>? kicks,
     Backoff? backoff,
     this.remoteEnvironment = const {},
-    this.keepAliveInterval = const Duration(seconds: 5),
-    this.keepAliveTimeout = const Duration(seconds: 4),
+    this.keepAliveInterval = const Duration(seconds: 10),
+    this.keepAliveTimeout = const Duration(seconds: 8),
     this.tunnelProbeTimeout = const Duration(seconds: 10),
     this.retryFirstOpen = true,
   }) : _transportFactory = transportFactory ?? DartSshTransport.connect,
@@ -257,15 +256,16 @@ class SshHostLink implements HostLink {
         // Attach-only never executes a remote command or touches managed state.
         endpoint = RemoteDshEndpoint(port: _config.remotePort, token: token, reused: true);
       } else {
-        endpoint = await RemoteDshBootstrap(
-          transport,
-          launchCommand: _config.launchCommand,
-          workingDirectory: _config.workingDirectory,
-          environment: remoteEnvironment,
-        ).ensureRunning(
-          forceRestart: restart,
-          onDetail: (d) => at(HostLinkStep.startDsh, detail: d),
-        );
+        endpoint =
+            await RemoteDshBootstrap(
+              transport,
+              launchCommand: _config.launchCommand,
+              workingDirectory: _config.workingDirectory,
+              environment: remoteEnvironment,
+            ).ensureRunning(
+              forceRestart: restart,
+              onDetail: (d) => at(HostLinkStep.startDsh, detail: d),
+            );
       }
       _checkOpen();
 
@@ -313,7 +313,9 @@ class SshHostLink implements HostLink {
           completed: HostLinkStep.values.toSet(),
           detail: _config.dshMode == SshDshMode.attachOnly
               ? appL10n.remoteDshAttached
-              : endpoint.reused ? appL10n.remoteDshReused : appL10n.remoteDshStarted,
+              : endpoint.reused
+              ? appL10n.remoteDshReused
+              : appL10n.remoteDshStarted,
         ),
       );
       _startKeepAlive();
@@ -354,7 +356,9 @@ class SshHostLink implements HostLink {
       );
     } on DshException catch (e) {
       throw HostLinkError(
-        HostLinkErrorKind.tunnelFailed, appL10n.remoteErrDshTunnel, detail: '$e',
+        HostLinkErrorKind.tunnelFailed,
+        appL10n.remoteErrDshTunnel,
+        detail: '$e',
         retryable: _config.dshMode == SshDshMode.managed,
       );
     }
@@ -491,11 +495,11 @@ class SshHostLink implements HostLink {
       return true;
     } catch (_) {
       _missedPings++;
-      // A session that stops answering while the host still accepts a new TCP
-      // connection is dead, not away. Waiting for a second missed ping would
-      // leave a screen that says "connected" for another interval while
-      // nothing gets through.
-      final lost = _missedPings >= 2 || await _hostReachable();
+      // A timed-out ping has already closed its transport in DartSshTransport
+      // (the reply queue can no longer be trusted), so [done] reports the loss.
+      // Any other error is confirmed by a second miss before we tear down the
+      // whole SSH link: one mobile-network hiccup must not cost the session.
+      final lost = _missedPings >= 2;
       if (lost && identical(transport, _transport)) {
         _lost(
           HostLinkError(
@@ -506,17 +510,6 @@ class SshHostLink implements HostLink {
           ),
         );
       }
-      return false;
-    }
-  }
-
-  /// Whether a fresh TCP connection to the configured host would succeed.
-  Future<bool> _hostReachable() async {
-    try {
-      final socket = await Socket.connect(_config.host.trim(), _config.port, timeout: const Duration(seconds: 3));
-      socket.destroy();
-      return true;
-    } catch (_) {
       return false;
     }
   }
@@ -605,7 +598,6 @@ class SshHostLink implements HostLink {
         unawaited(() async {
           final alive = await _ping(const Duration(seconds: 5));
           if (!alive) {
-            _backoff.reset();
             _lost(
               HostLinkError(
                 HostLinkErrorKind.unreachable,
