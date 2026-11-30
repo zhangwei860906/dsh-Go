@@ -1,6 +1,7 @@
 import 'package:dsh_app/runtime/runtime_bridge.dart';
 import 'package:dsh_app/runtime/runtime_state.dart';
 import 'package:dsh_app/state/settings_state.dart';
+import 'package:dsh_app/state/android_features.dart';
 import 'package:dsh_app/ui/onboarding/runtime_setup_page.dart';
 import 'package:dsh_app/ui/shell/root_gate.dart';
 import 'package:flutter/material.dart';
@@ -46,6 +47,7 @@ void main() {
         home: const RootGate(home: Scaffold(body: Text('home'))),
         brightness: Brightness.light,
         overrides: [
+          operatingSystemProvider.overrideWithValue('ios'),
           localRuntimeProvider.overrideWith(() => runtime),
           localRuntimeLogsProvider.overrideWith(() => logs),
           settingsProvider.overrideWith(
@@ -54,6 +56,8 @@ void main() {
         ],
       ),
     );
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('world-card-dsh')));
     await tester.pump();
     ProviderScope.containerOf(tester.element(find.byType(RootGate))).read(localRuntimeLogsProvider);
     return runtime;

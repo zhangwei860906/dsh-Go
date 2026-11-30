@@ -2,6 +2,7 @@
 import 'package:dsh_app/runtime/runtime_state.dart';
 import 'package:dsh_app/state/onboarding_state.dart';
 import 'package:dsh_app/state/settings_state.dart';
+import 'package:dsh_app/state/android_features.dart';
 import 'package:dsh_app/ui/apps/paw_app_page.dart';
 import 'package:dsh_app/ui/onboarding/connect_page.dart';
 import 'package:dsh_app/ui/onboarding/welcome_page.dart';
@@ -37,6 +38,7 @@ void main() {
           brightness: Brightness.light,
           prefs: prefs,
           overrides: [
+            operatingSystemProvider.overrideWithValue('ios'),
             localRuntimeProvider.overrideWith(() => runtime),
             settingsProvider.overrideWith(() => FakeSettings(const AppSettings(loaded: true, autoStartLocal: false))),
             footprint(roomyPhone),
@@ -50,14 +52,18 @@ void main() {
         'setup without a key' => find.byType(ConnectPage),
         _ => find.text('DSH home'),
       };
+      expect(find.byKey(const ValueKey('world-card-dsh')), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('world-card-dsh')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
       expect(original, findsOneWidget);
       // ConnectPage already starts the installed local engine to support its own sign-in.
       final callsBeforePaw = List<String>.of(runtime.calls);
       if (status == missingStatus) expect(callsBeforePaw, isEmpty);
       final container = ProviderScope.containerOf(tester.element(find.byType(RootGate)));
-      final entry = find.text('进入 PAW');
-      expect(entry.hitTestable(), findsOneWidget);
-      await tester.tap(entry);
+      await tester.tap(find.byKey(const ValueKey('world-switch')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('PAW 交易').last);
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 500));
       expect(find.byType(PawAppPage), findsOneWidget);
@@ -65,12 +71,14 @@ void main() {
       expect(original, findsNothing);
       web.controller.finish();
       await tester.pump();
-      // Exit the pushed route. Web history and system back are tested on PawAppPage.
-      Navigator.of(tester.element(find.byType(PawAppPage))).pop();
+      // Switch without discarding DSH or the WebView.
+      await tester.tap(find.byKey(const ValueKey('world-switch')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('DSH Go').last);
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 500));
       expect(original, findsOneWidget);
-      expect(entry.hitTestable(), findsOneWidget);
+      expect(find.byKey(const ValueKey('world-switch')).hitTestable(), findsOneWidget);
       expect(container.read(onboardingPrefsProvider), same(prefs));
       expect(runtime.calls, callsBeforePaw);
       expect(tester.takeException(), isNull);

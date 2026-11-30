@@ -12612,6 +12612,30 @@ class L10nZh extends L10n {
   String get pawOpenBrowser => '在浏览器打开';
 
   @override
+  String get worldHome => '系统首页';
+
+  @override
+  String get worldChoose => '选择你的工作世界';
+
+  @override
+  String get worldSwitch => '切换系统';
+
+  @override
+  String get worldDshDescription => '智能体 · 本机引擎 · SSH · 远程主机';
+
+  @override
+  String get worldTradingDescription => '行情 · 交易 · 订单 · 持仓';
+
+  @override
+  String get worldWorkbench => 'PAW 插件工作台';
+
+  @override
+  String get worldWorkbenchDescription => '策略工厂 · 专家 · 信息研究 · 策略评价';
+
+  @override
+  String get worldWorkbenchLoadFailed => '工作台未能加载。请确认原账号访问权限或在浏览器打开。';
+
+  @override
   String get performanceTitle => '性能';
 
   @override

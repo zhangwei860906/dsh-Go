@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:webview_flutter/webview_flutter.dart';
+// ignore: depend_on_referenced_packages
+import 'package:webview_flutter_platform_interface/webview_flutter_platform_interface.dart' as platform_api;
 
 import '../../web/support/fake_webview.dart';
 
@@ -65,6 +67,45 @@ void main() {
       await tester.pump();
       await tester.pumpAndSettle();
     }
+
+    testWidgets('HTTP resource errors do not replace PAW, main document errors require explicit retry', (tester) async {
+      final web = await open(tester);
+      web.start();
+      await tester.pump();
+      web.delegate!.onHttpError!.call(
+        platform_api.HttpResponseError(
+          request: platform_api.WebResourceRequest(uri: PawAppPage.entry.resolve('/assets/missing.png')),
+          response: const platform_api.WebResourceResponse(uri: null, statusCode: 404),
+        ),
+      );
+      await tester.pump();
+      expect(find.byKey(fakeWebViewKey), findsOneWidget);
+      web.delegate!.onHttpError!.call(
+        platform_api.HttpResponseError(response: const platform_api.WebResourceResponse(uri: null, statusCode: 503)),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byKey(fakeWebViewKey), findsNothing);
+      expect(web.loads, [PawAppPage.entry]);
+      await tester.tap(find.byType(FilledButton));
+      await tester.pump();
+      expect(web.loads, [PawAppPage.entry, PawAppPage.entry]);
+      web.start();
+      web.finish();
+      await tester.pumpAndSettle();
+      expect(find.byKey(fakeWebViewKey), findsOneWidget);
+    });
+
+    testWidgets('main-frame renderer loss never automatically replays navigation', (tester) async {
+      final web = await open(tester);
+      web.delegate!.onWebResourceError!.call(
+        const WebResourceError(errorCode: 2, description: 'Web content process terminated', isForMainFrame: true),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byKey(fakeWebViewKey), findsNothing);
+      expect(web.loads, [PawAppPage.entry]);
+      expect(web.reloads, 0);
+      expect(find.byType(FilledButton), findsOneWidget);
+    });
 
     testWidgets('edge swipe returns from the trading agent in the same WebView', (tester) async {
       final web = await open(tester);

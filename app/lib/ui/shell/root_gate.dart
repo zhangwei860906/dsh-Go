@@ -26,6 +26,7 @@ import '../../state/settings_state.dart';
 import '../../ui_config/ui_skill.dart';
 import '../../usage/usage_stats.dart';
 import '../apps/paw_app_page.dart';
+import '../apps/world_portal.dart';
 import '../onboarding/onboarding_flow.dart';
 import '../onboarding/setup_progress.dart';
 import '../remote/remote_screen.dart';
@@ -422,7 +423,11 @@ class _RootGateState extends ConsumerState<RootGate> {
         launch.ready(waitsForEngine: ref.read(activeHostProvider).isLocal);
       });
     }
+    // The three-world PAW container is the iOS-specific product. Preserve
+    // the existing startup and PAW route on every other platform.
+    final showWorlds = child is! _Splash && ref.watch(operatingSystemProvider) == 'ios';
     final showPawEntry =
+        !showWorlds &&
         child is! _Splash &&
         (_step != null || ref.watch(activeConnectionProvider.select((connection) => connection.asData?.value == null)));
     final landing = AnimatedSwitcher(
@@ -434,37 +439,37 @@ class _RootGateState extends ConsumerState<RootGate> {
         child: child,
       ),
     );
-    // Keep the same landing subtree when a host connects or disconnects. Opening
-    // PAW only pushes a route, so returning resumes setup or the same DSH home.
     return ColoredBox(
       color: Theme.of(context).scaffoldBackgroundColor,
       child: SafeArea(
-        top: showPawEntry,
+        top: showWorlds || showPawEntry,
         bottom: false,
         left: false,
         right: false,
-        child: Column(
-          children: [
-            if (showPawEntry)
-              SafeArea(
-                top: false,
-                bottom: false,
-                child: Align(
-                  alignment: AlignmentDirectional.centerEnd,
-                  child: Padding(
-                    padding: const EdgeInsetsDirectional.only(end: 12),
-                    child: FilledButton.tonalIcon(
-                      onPressed: () =>
-                          Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const PawAppPage())),
-                      icon: const Icon(AppIcons.chart, size: 18),
-                      label: Text(context.l10n.pawEnter),
+        child: showWorlds
+            ? WorldPortal(dsh: landing)
+            : Column(
+                children: [
+                  if (showPawEntry)
+                    SafeArea(
+                      top: false,
+                      bottom: false,
+                      child: Align(
+                        alignment: AlignmentDirectional.centerEnd,
+                        child: Padding(
+                          padding: const EdgeInsetsDirectional.only(end: 12),
+                          child: FilledButton.tonalIcon(
+                            onPressed: () =>
+                                Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const PawAppPage())),
+                            icon: const Icon(AppIcons.chart, size: 18),
+                            label: Text(context.l10n.pawEnter),
+                          ),
+                        ),
+                      ),
                     ),
-                  ),
-                ),
+                  Expanded(child: landing),
+                ],
               ),
-            Expanded(child: landing),
-          ],
-        ),
       ),
     );
   }

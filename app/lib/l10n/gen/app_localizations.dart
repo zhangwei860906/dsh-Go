@@ -23424,6 +23424,54 @@ abstract class L10n {
   /// **'在浏览器打开'**
   String get pawOpenBrowser;
 
+  /// No description provided for @worldHome.
+  ///
+  /// In zh, this message translates to:
+  /// **'系统首页'**
+  String get worldHome;
+
+  /// No description provided for @worldChoose.
+  ///
+  /// In zh, this message translates to:
+  /// **'选择你的工作世界'**
+  String get worldChoose;
+
+  /// No description provided for @worldSwitch.
+  ///
+  /// In zh, this message translates to:
+  /// **'切换系统'**
+  String get worldSwitch;
+
+  /// No description provided for @worldDshDescription.
+  ///
+  /// In zh, this message translates to:
+  /// **'智能体 · 本机引擎 · SSH · 远程主机'**
+  String get worldDshDescription;
+
+  /// No description provided for @worldTradingDescription.
+  ///
+  /// In zh, this message translates to:
+  /// **'行情 · 交易 · 订单 · 持仓'**
+  String get worldTradingDescription;
+
+  /// No description provided for @worldWorkbench.
+  ///
+  /// In zh, this message translates to:
+  /// **'PAW 插件工作台'**
+  String get worldWorkbench;
+
+  /// No description provided for @worldWorkbenchDescription.
+  ///
+  /// In zh, this message translates to:
+  /// **'策略工厂 · 专家 · 信息研究 · 策略评价'**
+  String get worldWorkbenchDescription;
+
+  /// No description provided for @worldWorkbenchLoadFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'工作台未能加载。请确认原账号访问权限或在浏览器打开。'**
+  String get worldWorkbenchLoadFailed;
+
   /// No description provided for @performanceTitle.
   ///
   /// In zh, this message translates to:

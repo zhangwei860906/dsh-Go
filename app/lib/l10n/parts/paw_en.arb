@@ -7,5 +7,13 @@
   "pawBackToApps": "Back to apps",
   "pawLoadFailed": "PAW could not load",
   "pawExternalLink": "This link leaves PAW",
-  "pawOpenBrowser": "Open in browser"
+  "pawOpenBrowser": "Open in browser",
+  "worldHome": "Worlds home",
+  "worldChoose": "Choose your workspace",
+  "worldSwitch": "Switch world",
+  "worldDshDescription": "Agents · local engine · SSH · remote hosts",
+  "worldTradingDescription": "Markets · trading · orders · positions",
+  "worldWorkbench": "PAW Plugin Workbench",
+  "worldWorkbenchDescription": "Strategy factory · experts · research · evaluation",
+  "worldWorkbenchLoadFailed": "Workbench unavailable. Check your existing account access or open in the browser."
 }

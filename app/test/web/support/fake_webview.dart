@@ -129,6 +129,7 @@ class FakeNavigationDelegate extends PlatformNavigationDelegate {
   PageEventCallback? onPageFinished;
   ProgressCallback? onProgress;
   WebResourceErrorCallback? onWebResourceError;
+  HttpResponseErrorCallback? onHttpError;
 
   @override
   Future<void> setOnNavigationRequest(NavigationRequestCallback onNavigationRequest) async {}
@@ -153,7 +154,7 @@ class FakeNavigationDelegate extends PlatformNavigationDelegate {
   Future<void> setOnHttpAuthRequest(HttpAuthRequestCallback onHttpAuthRequest) async {}
 
   @override
-  Future<void> setOnHttpError(HttpResponseErrorCallback onHttpError) async {}
+  Future<void> setOnHttpError(HttpResponseErrorCallback onHttpError) async => this.onHttpError = onHttpError;
 
   @override
   Future<void> setOnSSlAuthError(SslAuthErrorCallback onSslAuthError) async {}

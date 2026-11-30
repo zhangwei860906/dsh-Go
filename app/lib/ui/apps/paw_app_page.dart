@@ -10,7 +10,14 @@ import '../web/web_file_chooser.dart';
 /// An isolated app surface: no DSH Web layout CSS, toolbar overlay or timed
 /// reload is injected into PAW's trading UI.
 class PawAppPage extends StatefulWidget {
-  const PawAppPage({super.key});
+  const PawAppPage({super.key, this.workbench = false, this.active = true, this.onExit});
+
+  final bool workbench;
+  final bool active;
+  final VoidCallback? onExit;
+
+  static final Uri workbenchEntry = Uri.parse('https://paw-workbench-mobile-20261114.zw259577304.chatgpt.site/');
+  Uri get startUri => workbench ? workbenchEntry : entry;
 
   static final Uri entry = Uri.parse('https://paw-43-106-15-201.sslip.io/paw/mobile');
 
@@ -22,6 +29,14 @@ class PawAppPage extends StatefulWidget {
     return _isPawUri(uri) ? NavigationDecision.navigate : NavigationDecision.prevent;
   }
 
+  static NavigationDecision workbenchNavigationPolicy(NavigationRequest request) {
+    if (!request.isMainFrame) return NavigationDecision.navigate;
+    final uri = Uri.tryParse(request.url);
+    return uri != null && uri.scheme == 'https' && uri.host == workbenchEntry.host && uri.port == 443
+        ? NavigationDecision.navigate
+        : NavigationDecision.prevent;
+  }
+
   @override
   State<PawAppPage> createState() => _PawAppPageState();
 }
@@ -31,6 +46,7 @@ enum _BackTarget { shellHistory, documentHistory, host }
 class _PawAppPageState extends State<PawAppPage> {
   final _chooser = WebFileChooser();
   late final WebViewController _web = WebViewController();
+  Uri? _mainUri;
   bool _loading = true;
   bool _failed = false;
   int _progress = 0;
@@ -51,14 +67,17 @@ class _PawAppPageState extends State<PawAppPage> {
       await _web.setNavigationDelegate(
         NavigationDelegate(
           onNavigationRequest: (request) {
-            final decision = PawAppPage.navigationPolicy(request);
+            final decision = widget.workbench
+                ? PawAppPage.workbenchNavigationPolicy(request)
+                : PawAppPage.navigationPolicy(request);
             if (decision == NavigationDecision.prevent && request.isMainFrame) {
               _offerExternal(request.url);
             }
             return decision;
           },
-          onPageStarted: (_) {
+          onPageStarted: (url) {
             if (!mounted) return;
+            _mainUri = Uri.tryParse(url);
             _chooser.invalidate();
             setState(() {
               _loading = true;
@@ -76,7 +95,25 @@ class _PawAppPageState extends State<PawAppPage> {
               setState(() => _loading = false);
             }
           },
+          onHttpError: (error) {
+            if (!mounted) return;
+            // WKWebView reports navigation-response HTTP errors without a URI.
+            // Other implementations provide the request/response URI, so
+            // unrelated resource failures must not replace the current page.
+            final failedUri = error.request?.uri ?? error.response?.uri;
+            if (failedUri != null && failedUri != (_mainUri ?? widget.startUri)) return;
+            if (failedUri == null && !_loading) return;
+            final code = error.response?.statusCode;
+            if (code == null || code < 400) return;
+            setState(() {
+              _loading = false;
+              _failed = true;
+            });
+          },
           onWebResourceError: (error) {
+            // The iOS WebKit delegate forwards content-process termination
+            // here as a main-frame error. Recovery is explicit, never an
+            // automatic replay of the last order or request.
             if (!mounted || error.isForMainFrame == false) return;
             setState(() {
               _loading = false;
@@ -85,7 +122,7 @@ class _PawAppPageState extends State<PawAppPage> {
           },
         ),
       );
-      await _web.loadRequest(PawAppPage.entry);
+      await _web.loadRequest(widget.startUri);
     } on Object {
       if (mounted) {
         setState(() {
@@ -98,6 +135,10 @@ class _PawAppPageState extends State<PawAppPage> {
 
   Future<_BackTarget> _backTarget() async {
     final uri = Uri.tryParse(await _web.currentUrl() ?? '');
+    if (widget.workbench) {
+      if (uri == null || uri.host != PawAppPage.workbenchEntry.host) return _BackTarget.host;
+      return await _web.canGoBack() ? _BackTarget.documentHistory : _BackTarget.host;
+    }
     if (uri == null || !PawAppPage._isPawUri(uri)) return _BackTarget.host;
     final path = uri.path.endsWith('/') ? uri.path.substring(0, uri.path.length - 1) : uri.path;
     if (path == '/v2/agent-ui/login') return _BackTarget.host;
@@ -111,7 +152,15 @@ class _PawAppPageState extends State<PawAppPage> {
     return await _web.canGoBack() ? _BackTarget.documentHistory : _BackTarget.host;
   }
 
-  bool get _isCurrent => mounted && ModalRoute.of(context)?.isCurrent == true;
+  bool get _isCurrent => mounted && widget.active && ModalRoute.of(context)?.isCurrent == true;
+
+  void _exit() {
+    if (widget.onExit case final exit?) {
+      exit();
+    } else {
+      Navigator.of(context).pop();
+    }
+  }
 
   Future<void> _back() async {
     if (_handlingBack || !_isCurrent) return;
@@ -123,7 +172,7 @@ class _PawAppPageState extends State<PawAppPage> {
     try {
       const timeout = Duration(seconds: 2);
       final target = await _backTarget().timeout(timeout);
-      if (!mounted || ModalRoute.of(context)?.isCurrent != true) return;
+      if (!_isCurrent) return;
       switch (target) {
         case _BackTarget.shellHistory:
           // Use the same History API as PAW's in-page back button: its
@@ -132,12 +181,12 @@ class _PawAppPageState extends State<PawAppPage> {
         case _BackTarget.documentHistory:
           await _web.goBack().timeout(timeout);
         case _BackTarget.host:
-          Navigator.of(context).pop();
+          _exit();
       }
     } on Object {
       // A busy WebView may still hold a trade draft. Closing the container
       // after a failed history query must be an explicit user choice.
-      if (mounted && ModalRoute.of(context)?.isCurrent == true) {
+      if (mounted && _isCurrent) {
         final messenger = ScaffoldMessenger.of(context);
         messenger.hideCurrentSnackBar();
         messenger.showSnackBar(
@@ -147,7 +196,7 @@ class _PawAppPageState extends State<PawAppPage> {
             action: SnackBarAction(
               label: context.l10n.commonClose,
               onPressed: () {
-                if (_isCurrent) Navigator.of(context).pop();
+                if (_isCurrent) _exit();
               },
             ),
           ),
@@ -160,7 +209,7 @@ class _PawAppPageState extends State<PawAppPage> {
 
   void _offerExternal(String raw) {
     final uri = Uri.tryParse(raw);
-    if (!mounted || uri == null || uri.scheme != 'https') return;
+    if (!mounted || !widget.active || uri == null || uri.scheme != 'https') return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -186,9 +235,9 @@ class _PawAppPageState extends State<PawAppPage> {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     return PopScope<void>(
-      canPop: false,
+      canPop: !widget.active,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) unawaited(_back());
+        if (!didPop && widget.active) unawaited(_back());
       },
       child: Scaffold(
         // PAW owns the entire visible page. Do not add a DSH toolbar above
@@ -203,9 +252,17 @@ class _PawAppPageState extends State<PawAppPage> {
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Text(l10n.pawLoadFailed),
+                      Text(
+                        widget.workbench ? l10n.worldWorkbenchLoadFailed : l10n.pawLoadFailed,
+                        textAlign: TextAlign.center,
+                      ),
                       const SizedBox(height: 12),
-                      FilledButton(onPressed: () => _web.loadRequest(PawAppPage.entry), child: Text(l10n.commonRetry)),
+                      FilledButton(onPressed: () => _web.loadRequest(widget.startUri), child: Text(l10n.commonRetry)),
+                      if (widget.workbench)
+                        TextButton(
+                          onPressed: () => unawaited(launchUrl(widget.startUri, mode: LaunchMode.externalApplication)),
+                          child: Text(l10n.pawOpenBrowser),
+                        ),
                     ],
                   ),
                 ),

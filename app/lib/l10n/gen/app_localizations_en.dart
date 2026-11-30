@@ -13313,6 +13313,31 @@ class L10nEn extends L10n {
   String get pawOpenBrowser => 'Open in browser';
 
   @override
+  String get worldHome => 'Worlds home';
+
+  @override
+  String get worldChoose => 'Choose your workspace';
+
+  @override
+  String get worldSwitch => 'Switch world';
+
+  @override
+  String get worldDshDescription => 'Agents · local engine · SSH · remote hosts';
+
+  @override
+  String get worldTradingDescription => 'Markets · trading · orders · positions';
+
+  @override
+  String get worldWorkbench => 'PAW Plugin Workbench';
+
+  @override
+  String get worldWorkbenchDescription => 'Strategy factory · experts · research · evaluation';
+
+  @override
+  String get worldWorkbenchLoadFailed =>
+      'Workbench unavailable. Check your existing account access or open in the browser.';
+
+  @override
   String get performanceTitle => 'Performance';
 
   @override
