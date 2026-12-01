@@ -17,6 +17,9 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 FLUTTER="${FLUTTER:-flutter}"
 TEAM="${DEVELOPMENT_TEAM:-G7SD32B8B5}"
 DEVICE="${DEVICE_UDID:-00008140-00010D503647801C}"
+# Xcode test installs a runner and can relaunch the user's app on a physical device.
+python3 "$ROOT/tooling/paw_release_guard.py" guard --operation ios.device-test \
+  --subject "PhoneRunner:$(git -C "$ROOT" rev-parse HEAD)" --target "$DEVICE"
 DERIVED_DATA="${DERIVED_DATA:-$ROOT/app/ios/build/uitest-device}"
 RESULT_BUNDLE="${RESULT_BUNDLE:-${TMPDIR:-/tmp}/paw-uitest-$(date +%Y%m%d-%H%M%S).xcresult}"
 

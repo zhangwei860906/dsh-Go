@@ -92,6 +92,13 @@ if pathlib.Path(sys.argv[0]).name == 'xcodebuild':
             log = base / 'commands.jsonl'
             env = {**os.environ, 'PATH': str(binaries) + os.pathsep + os.environ['PATH'],
                    'PHONE_SETUP_LOG': str(log), 'TMPDIR': str(base / 'temporary builds')}
+            env.pop('PAW_RELEASE_MANIFEST', None)
+            env.pop('PAW_RELEASE_APPROVAL', None)
+            if not valid:
+                # Reach input validation with named files; these are NOT valid grants.
+                # The actual install guard still verifies trust/signature before install.
+                env['PAW_RELEASE_MANIFEST'] = str(base / 'unapproved-manifest.json')
+                env['PAW_RELEASE_APPROVAL'] = str(base / 'unapproved-approval.json')
             result = subprocess.run(['bash', str(ROOT / 'tooling/ios/prepare-phone-self-runner.sh'),
                                      '--device', 'synthetic-device', '--pairing', str(pairing),
                                      '--team', 'synthetic-team', '--app-bundle-id', 'example.dsh'],
@@ -99,16 +106,11 @@ if pathlib.Path(sys.argv[0]).name == 'xcodebuild':
             calls = [json.loads(line) for line in log.read_text().splitlines()] if log.exists() else []
             return result, calls
 
-    def test_explicit_setup_builds_and_installs_without_issuing_phone_actions(self):
+    def test_setup_command_alone_cannot_build_or_install_on_phone(self):
         result, calls = self.run_setup(valid=True)
-        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-        self.assertEqual(len(calls), 2)
-        self.assertEqual(calls[0][0:2], ['xcodebuild', 'build-for-testing'])
-        self.assertIn('CODE_SIGN_ENTITLEMENTS=PhoneRunner/PhoneRunnerSelf.entitlements', calls[0])
-        self.assertIn('PRODUCT_BUNDLE_IDENTIFIER=example.dsh.PhoneRunner', calls[0])
-        self.assertEqual(calls[1][0:5], ['xcrun', 'devicectl', 'device', 'install', 'app'])
-        self.assertFalse(any('copy' in call for call in calls))
-        self.assertIn('choose how to store it', result.stdout)
+        self.assertEqual(result.returncode, 78, result.stdout + result.stderr)
+        self.assertIn('PAW_USER_UPGRADE_REQUIRED', result.stderr)
+        self.assertEqual(calls, [])
         self.assertNotIn('private_key', result.stdout + result.stderr)
 
     def test_lockdown_record_is_rejected_before_any_device_command(self):

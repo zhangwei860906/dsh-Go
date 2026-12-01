@@ -1,3 +1,11 @@
+## DSH Go PAW 统一升级最高规则（2026-12-01最新用户裁决）
+
+- 所有智能体通用：当前App只运行一套正式权威组合；开发与测试不得改变当前稳定基线。DSH Go三通道（本机/SSH/网络）、各主机历史、会话、配置及原有稳定功能必须保留。
+- 正式手机安装、写手机配置，以及会影响App的网页/后端/远程配置升级，均须先验收并取得用户对该具体版本的批准。目标交互是App提示后用户点升级；禁止伪造批准、以笼统施工授权或旧自动发布字符串代替。
+- 共用代码检查器为Studio paw/scripts/paw_mobile_release_authority.py；无合法批准默认拒绝。完整规则：paw/docs/governance/DSH_GO_PAW_RELEASE_AUTHORITY.md。研发、只读检查和候选准备可以继续，不自行改现用版本。
+- 本条取代与其冲突的旧自动发布/源代码保存即正式更新规则。它不授予真实交易或业务操作权限，也不允许停止现有业务来实现隔离。
+- 禁止把规则文件或已接入脚本的检查夸大成所有工具已被系统隔离：裸装机工具、同账号权限、可信Owner登记和App升级按钮须分别实证；本轮这些系统级收权尚未完成。
+
 # AGENTS.md
 
 dsh-Go 是 DeepSeek Harness 的手机应用：Flutter 原生界面 + 纯 Dart 客户端 + 打过补丁的 DSH 引擎运行时。Android 版在 PRoot 里运行 `dsh web`；鸿蒙版共用同一套 Dart，宿主是 ArkTS（`app/ohos/`），引擎跑在 App 进程内的 Node 里（`runtime/ohos/`，见 [docs/architecture.md §3B](docs/architecture.md)）。改动前先读 [CONTRIBUTING.md](CONTRIBUTING.md)（贡献与验证契约）与 [docs/architecture.md](docs/architecture.md)。
