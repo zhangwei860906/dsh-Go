@@ -9,7 +9,7 @@
 - 原生 `ios/paw-app-container@a0c22af2`；App `1.3.1 (15)`，IPA SHA `27ef033c1c24aea9b5501d3e7fbbed6c44659eaafda3555c7089be5efd455556`，Ad Hoc（G7SD32B8B5），deep verify PASS。
 - 工作台：契约 v2（74 读/13 写）、artifact/adapter SHA、宿主存储、原确认、DSH 会话交接、深链、断线保留、原网站入口。
 - 真实宿主验证：无 cookie 401；有 cookie 200；真实读 projects/assets/ddc；草稿 rev 50→51 回读；`create_project` 保留 `NEXUS_OBJECT_NOT_FOUND` 不重试。
-- 路由审计 12 页 PASS（18 读/0 写/0 溢出）；原生测试 32 项通过。
+- 路由审计 33 个移动路由 PASS（64 读/0 写/0 溢出/0 console error）；原生测试 32 项通过。
 - 宿主插件已从 `~/.dsh-beta/profiles/web` 移除，候选宿主已停止；站点 23.1.2 未发布。
 
 ## 手机
