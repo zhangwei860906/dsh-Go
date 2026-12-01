@@ -5,6 +5,9 @@
 // It proves connection + history evidence only. It does not prove that anyone
 // typed a request, and it never turns a loading or cached state into a PASS.
 //
+// A receipt carries only the channels this release touched. Every candidate
+// still needs the install-time channel smoke when its change reaches the
+// channel layer; a release that does not touch it exports nothing at all.
 // The receipt is needed after the install as well: the desk then returns only
 // an `approved` offer (notice: null), whose five identity fields are enough to
 // bind the same receipt. The full notice is used when it is still offered.
@@ -246,11 +249,13 @@ class _ChannelAcceptancePageState extends ConsumerState<ChannelAcceptancePage> {
     }
   }
 
-  bool get _complete => acceptanceCheckKinds.every(_checks.containsKey);
+  /// One recorded channel is enough to export; the release gate decides how
+  /// many the change actually needs, and an unrelated release needs none.
+  bool get _hasChecks => _checks.isNotEmpty;
 
   Future<void> _export() async {
     final identity = _identity;
-    if (identity == null || !_complete || _busy) return;
+    if (identity == null || !_hasChecks || _busy) return;
     final l10n = context.l10n;
     setState(() {
       _busy = true;
@@ -377,7 +382,7 @@ class _ChannelAcceptancePageState extends ConsumerState<ChannelAcceptancePage> {
             const SizedBox(height: 8),
             OutlinedButton(
               key: const ValueKey('acceptance-export'),
-              onPressed: _complete && !_busy ? _export : null,
+              onPressed: _hasChecks && !_busy ? _export : null,
               child: Text(l10n.releaseAcceptanceExport),
             ),
             if (_reason case final reason?) ...[

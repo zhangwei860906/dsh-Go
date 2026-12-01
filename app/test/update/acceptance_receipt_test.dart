@@ -92,9 +92,25 @@ void main() {
       expect(RegExp(r'^[0-9a-f]{64}$').hasMatch(forward.digestSha256), isTrue);
     });
 
-    test('refuses a missing check', () {
+    test('exports only the checks this release recorded', () {
+      final partial = _receipt(checks: _checks(kinds: const ['local', 'history']));
+      expect(partial.toJson()['checks'], hasLength(2));
+      expect((partial.toJson()['checks']! as Map).keys, ['local', 'history']);
+      // The bytes stay stable when the same subset is built in another order.
+      final reversed = _receipt(checks: _checks(kinds: const ['history', 'local']));
+      expect(partial.canonicalJson, reversed.canonicalJson);
+    });
+
+    test('refuses an empty check set', () {
       expect(
-        () => _receipt(checks: _checks(kinds: const ['local', 'ssh', 'relay'])),
+        () => _receipt(checks: {}),
+        throwsA(isA<AcceptanceReceiptError>()),
+      );
+    });
+
+    test('refuses a check that is not a channel', () {
+      expect(
+        () => _receipt(checks: {'bogus': _check('bogus')}),
         throwsA(isA<AcceptanceReceiptError>()),
       );
     });

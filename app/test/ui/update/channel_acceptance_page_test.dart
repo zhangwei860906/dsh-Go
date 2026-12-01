@@ -195,7 +195,10 @@ void main() {
     expect(_status('ssh', '待检测'), findsOneWidget);
     expect(_status('relay', '待检测'), findsOneWidget);
     expect(find.text('已记录 本机 的通道与会话历史'), findsOneWidget);
-    expect(_exportButton(tester).onPressed, isNull, reason: 'two of four checks are still missing');
+    // Two recorded channels are enough: the release gate, not this page,
+    // decides how many the change needs.
+    expect(_exportButton(tester).onPressed, isNotNull,
+        reason: 'one recorded channel is enough to export');
 
     final checks = await AcceptanceCheckStore().read(_ticket);
     expect(checks.keys.toSet(), {'local', 'history'});

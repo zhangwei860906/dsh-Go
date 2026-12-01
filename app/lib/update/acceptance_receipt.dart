@@ -14,7 +14,11 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 const acceptanceReceiptSchema = 'paw.mobile.release.device-receipt.v1';
 
-/// The four checks the executor requires, in display order.
+/// The channel checks a receipt can carry, in display order.
+///
+/// A receipt names only the channels this release actually touched: the old
+/// contract demanded all four on every version, which measured the installed
+/// build rather than the candidate.
 const acceptanceCheckKinds = ['local', 'ssh', 'relay', 'history'];
 
 const _hex64Pattern = r'^[0-9a-f]{64}$';
@@ -236,8 +240,11 @@ class AcceptanceReceipt {
       throw const AcceptanceReceiptError('observed_at is not ISO-8601');
     }
     final expected = acceptanceCheckKinds.toSet();
-    if (checks.keys.toSet().length != expected.length || !checks.keys.every(expected.contains)) {
-      throw const AcceptanceReceiptError('checks must be exactly local, ssh, relay and history');
+    if (checks.isEmpty) {
+      throw const AcceptanceReceiptError('checks must record at least one channel');
+    }
+    if (!checks.keys.every(expected.contains)) {
+      throw const AcceptanceReceiptError('checks must name local, ssh, relay or history');
     }
     for (final entry in checks.entries) {
       final check = entry.value;
@@ -271,8 +278,10 @@ class AcceptanceReceipt {
     'observed_at': observedAt,
     'manifest_sha256': manifestSha256,
     'checks': {
+      // Only recorded channels appear; display order keeps the bytes stable.
       for (final kind in acceptanceCheckKinds)
-        kind: {'result': 'PASS', 'evidence_sha256': checks[kind]!.evidenceSha256},
+        if (checks[kind] case final check?)
+          kind: {'result': 'PASS', 'evidence_sha256': check.evidenceSha256},
     },
   };
 
