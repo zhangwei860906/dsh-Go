@@ -6,6 +6,8 @@
   "pawDescription": "Markets, trading, strategies and paper",
   "pawBackToApps": "Back to apps",
   "pawLoadFailed": "PAW could not load",
+  "pawTradingHandoffUnavailable": "Automatic sign-in did not complete; you can still use the original PAW Owner account.",
+  "pawTradingLogin": "Use the PAW account",
   "pawExternalLink": "This link leaves PAW",
   "pawOpenBrowser": "Open in browser",
   "worldHome": "Worlds home",

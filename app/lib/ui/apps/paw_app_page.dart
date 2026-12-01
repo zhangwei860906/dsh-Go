@@ -1,20 +1,29 @@
 import 'dart:async';
 
+import 'package:dsh_client/dsh_client.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
 import '../../l10n/l10n.dart';
+import '../../state/read_list_identity.dart';
 import '../web/web_file_chooser.dart';
+import 'paw_trading_entry.dart';
 
 /// An isolated app surface: no DSH Web layout CSS, toolbar overlay or timed
 /// reload is injected into PAW's trading UI.
-class PawAppPage extends StatefulWidget {
-  const PawAppPage({super.key, this.workbench = false, this.active = true, this.onExit});
+/// Test seam for the one-time DSH handoff. Production uses the live DSH
+/// connection selected by the app; `null` keeps the existing direct entry.
+typedef PawTradingHandoffResolver = Future<Uri?> Function(DshConnection? connection);
+
+class PawAppPage extends ConsumerStatefulWidget {
+  const PawAppPage({super.key, this.workbench = false, this.active = true, this.onExit, this.handoffResolver});
 
   final bool workbench;
   final bool active;
   final VoidCallback? onExit;
+  final PawTradingHandoffResolver? handoffResolver;
 
   static final Uri workbenchEntry = Uri.parse('https://paw-workbench-mobile-20261114.zw259577304.chatgpt.site/');
   Uri get startUri => workbench ? workbenchEntry : entry;
@@ -51,12 +60,12 @@ class PawAppPage extends StatefulWidget {
   }
 
   @override
-  State<PawAppPage> createState() => _PawAppPageState();
+  ConsumerState<PawAppPage> createState() => _PawAppPageState();
 }
 
 enum _BackTarget { shellHistory, documentHistory, host }
 
-class _PawAppPageState extends State<PawAppPage> {
+class _PawAppPageState extends ConsumerState<PawAppPage> {
   final _chooser = WebFileChooser();
   late final WebViewController _web = WebViewController();
   Uri? _mainUri;
@@ -64,6 +73,7 @@ class _PawAppPageState extends State<PawAppPage> {
   bool _failed = false;
   bool _loginMode = false;
   bool _authRequired = false;
+  String? _handoffFailure;
   int _progress = 0;
   bool _handlingBack = false;
   DateTime? _lastBackAt;
@@ -73,6 +83,56 @@ class _PawAppPageState extends State<PawAppPage> {
   void initState() {
     super.initState();
     unawaited(_start());
+  }
+
+  DshConnection? _liveConnection() {
+    final carrier = ref.read(readListLiveConnectionProvider)?.client.carrier;
+    return carrier is DshHttpCarrier ? carrier.connection : null;
+  }
+
+  /// One handoff attempt. Any failure is a fallback, never a new login UI: the
+  /// existing PAW entry still opens and shows PAW's own Owner sign-in.
+  Future<Uri> _resolveEntry() async {
+    if (widget.workbench) return widget.startUri;
+    _handoffFailure = null;
+    try {
+      final resolver = widget.handoffResolver;
+      final Uri? resolved;
+      if (resolver != null) {
+        resolved = await resolver(_liveConnection());
+      } else {
+        resolved = (await PawTradingEntry(entry: PawAppPage.entry, connection: _liveConnection()).resolve()).uri;
+      }
+      if (resolved != null) return resolved;
+    } on PawTradingEntryException catch (error) {
+      _handoffFailure = error.code.name;
+    } on Object {
+      _handoffFailure = PawTradingEntryCode.invalid.name;
+    }
+    if (mounted) setState(() => _loading = false);
+    return widget.startUri;
+  }
+
+  Future<void> _retry() async {
+    if (!mounted) return;
+    setState(() {
+      _failed = false;
+      _loading = true;
+      _authRequired = false;
+      _handoffFailure = null;
+    });
+    await _start();
+  }
+
+  Future<void> _useDirectEntry() async {
+    if (!mounted) return;
+    setState(() {
+      _failed = false;
+      _loading = true;
+      _authRequired = false;
+      _handoffFailure = null;
+    });
+    await _web.loadRequest(widget.startUri);
   }
 
   Future<void> _start() async {
@@ -105,7 +165,11 @@ class _PawAppPageState extends State<PawAppPage> {
           },
           onPageStarted: (url) {
             if (!mounted) return;
-            _mainUri = Uri.tryParse(url);
+            var uri = Uri.tryParse(url);
+            // A one-time ticket lives only in the navigation URL. Drop its
+            // query from retained state; the PAW server already consumed it.
+            if (uri != null && uri.path == '/paw/sso/enter') uri = uri.replace(query: '');
+            _mainUri = uri;
             _chooser.invalidate();
             setState(() {
               _loading = true;
@@ -143,7 +207,7 @@ class _PawAppPageState extends State<PawAppPage> {
             setState(() {
               _loading = false;
               _failed = true;
-              _authRequired = widget.workbench && (code == 401 || code == 403);
+              _authRequired = code == 401 || code == 403;
             });
           },
           onWebResourceError: (error) {
@@ -158,7 +222,7 @@ class _PawAppPageState extends State<PawAppPage> {
           },
         ),
       );
-      await _web.loadRequest(widget.startUri);
+      await _web.loadRequest(await _resolveEntry());
     } on Object {
       if (mounted) {
         setState(() {
@@ -292,11 +356,13 @@ class _PawAppPageState extends State<PawAppPage> {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Text(
-                        _authRequired ? l10n.worldWorkbenchLoginRequired : (widget.workbench ? l10n.worldWorkbenchLoadFailed : l10n.pawLoadFailed),
+                        _authRequired
+                            ? (widget.workbench ? l10n.worldWorkbenchLoginRequired : l10n.pawTradingHandoffUnavailable)
+                            : (widget.workbench ? l10n.worldWorkbenchLoadFailed : l10n.pawLoadFailed),
                         textAlign: TextAlign.center,
                       ),
                       const SizedBox(height: 12),
-                      if (widget.workbench)
+                      if (widget.workbench) ...<Widget>[
                         FilledButton(
                           onPressed: () {
                             setState(() {
@@ -307,23 +373,35 @@ class _PawAppPageState extends State<PawAppPage> {
                           },
                           child: Text(l10n.worldWorkbenchLogin),
                         ),
-                      const SizedBox(height: 8),
-                      FilledButton.tonal(
-                        onPressed: () {
-                          setState(() {
-                            _failed = false;
-                            _loginMode = false;
-                            _authRequired = false;
-                          });
-                          unawaited(_web.loadRequest(widget.startUri));
-                        },
-                        child: Text(l10n.commonRetry),
-                      ),
-                      if (widget.workbench)
+                        const SizedBox(height: 8),
+                        FilledButton.tonal(
+                          onPressed: () {
+                            setState(() {
+                              _failed = false;
+                              _loginMode = false;
+                              _authRequired = false;
+                            });
+                            unawaited(_web.loadRequest(widget.startUri));
+                          },
+                          child: Text(l10n.commonRetry),
+                        ),
                         TextButton(
                           onPressed: () => unawaited(launchUrl(widget.startUri, mode: LaunchMode.externalApplication)),
                           child: Text(l10n.pawOpenBrowser),
                         ),
+                      ] else ...<Widget>[
+                        // Trading: retry a fresh one-time handoff, or continue
+                        // with PAW's own Owner sign-in. Both are explicit.
+                        FilledButton(
+                          onPressed: () => unawaited(_retry()),
+                          child: Text(l10n.commonRetry),
+                        ),
+                        const SizedBox(height: 8),
+                        FilledButton.tonal(
+                          onPressed: () => unawaited(_useDirectEntry()),
+                          child: Text(l10n.pawTradingLogin),
+                        ),
+                      ],
                     ],
                   ),
                 ),
@@ -331,6 +409,28 @@ class _PawAppPageState extends State<PawAppPage> {
                 Align(
                   alignment: Alignment.topCenter,
                   child: LinearProgressIndicator(value: _progress == 0 ? null : _progress / 100, minHeight: 2),
+                ),
+              if (!widget.workbench && _handoffFailure != null && !_failed)
+                Positioned(
+                  top: 8,
+                  left: 12,
+                  right: 12,
+                  child: Material(
+                    color: Theme.of(context).colorScheme.secondaryContainer,
+                    borderRadius: BorderRadius.circular(10),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                      child: Row(
+                        children: [
+                          Expanded(child: Text(l10n.pawTradingHandoffUnavailable, style: Theme.of(context).textTheme.bodySmall)),
+                          TextButton(
+                            onPressed: () => unawaited(_retry()),
+                            child: Text(l10n.commonRetry),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
                 ),
               if (widget.workbench && _loginMode && !_failed)
                 Positioned(
