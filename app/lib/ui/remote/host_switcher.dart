@@ -84,8 +84,25 @@ class HostSheet extends ConsumerWidget {
     final l10n = context.l10n;
     final active = ref.watch(activeHostProvider);
     final ssh = ref.watch(hostsProvider.select((s) => s.ssh));
-    final account = ref.watch(relayAccountProvider).value;
+    final relayAsync = ref.watch(relayAccountProvider);
+    final account = relayAsync.value;
     final relayHosts = account?.signedIn == true ? account!.hosts : const <RelayHost>[];
+    final networkHint = relayAsync.isLoading && account == null
+        ? l10n.remoteLoading
+        : relayAsync.hasError
+        ? l10n.remoteAccountReadFailed
+        : account?.available == false
+        ? l10n.remoteUnavailable
+        : account?.hostsFailed == true
+        ? l10n.remoteErrHostsRetry
+        : account?.signedIn == true
+        ? l10n.remoteNoHosts
+        : l10n.remoteRelaySignInTitle;
+
+    void manageHosts() {
+      Navigator.of(context).pop();
+      onManage();
+    }
 
     Future<void> pick(HostRef host) async {
       if (host == active) {
@@ -137,6 +154,18 @@ class HostSheet extends ConsumerWidget {
                       active: active == HostRef.ssh(h.id),
                       onTap: () => pick(HostRef.ssh(h.id)),
                     ),
+                  // Network access remains reachable even before a directory
+                  // exists: loading, signed out and failures are states, not
+                  // reasons to remove a connection method.
+                  if (relayHosts.isEmpty)
+                    SettingsTile(
+                      key: const ValueKey('network-connection-entry'),
+                      icon: hostKindIcon(HostKind.relay),
+                      tinted: false,
+                      title: l10n.remoteNetworkConnection,
+                      subtitle: networkHint,
+                      onTap: manageHosts,
+                    ),
                   for (final h in relayHosts)
                     _HostRow(
                       host: HostRef.relay(h.id, name: h.name),
@@ -177,10 +206,7 @@ class HostSheet extends ConsumerWidget {
                     tinted: false,
                     title: ssh.isEmpty && relayHosts.isEmpty ? l10n.remoteConnectComputer : l10n.remoteManageHosts,
                     subtitle: ssh.isEmpty && relayHosts.isEmpty ? l10n.remoteConnectionMethods : null,
-                    onTap: () {
-                      Navigator.of(context).pop();
-                      onManage();
-                    },
+                    onTap: manageHosts,
                   ),
                 ],
               ),

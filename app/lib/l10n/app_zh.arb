@@ -7448,6 +7448,67 @@
   "pawIslandDisabled": "请在系统设置允许实时活动。",
   "pawIslandFailed": "灵动岛未能开启，请重试。",
   "pawIslandOpenFailed": "智能体入口暂不可用，请在 PAW 内处理当前页面后重试。",
+  "pawAgentTitle": "交易智能体",
+  "pawAgentHistory": "历史对话",
+  "pawAgentHistorySearch": "搜索历史对话",
+  "pawAgentNewChat": "新建对话",
+  "pawAgentNoHistory": "暂无历史对话",
+  "pawAgentNow": "刚刚",
+  "pawAgentMinutesAgo": "{count} 分钟前",
+  "@pawAgentMinutesAgo": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "pawAgentHoursAgo": "{count} 小时前",
+  "@pawAgentHoursAgo": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "pawAgentYesterday": "昨天 {time}",
+  "@pawAgentYesterday": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "pawAgentClose": "退出智能体",
+  "pawAgentCall": "语音通话",
+  "pawAgentConnectDsh": "请先连接 DSH 主机。",
+  "pawAgentRoleUnavailable": "当前 DSH 主机尚未登记交易智能体角色。不会自动使用普通助手。",
+  "pawAgentRoleUnverified": "交易智能体身份或会话无法核实，请重试。",
+  "pawAgentRoleLoading": "正在核对交易智能体身份…",
+  "pawAgentRetry": "重新连接检查",
+  "pawMarketReadOnly": "只读行情",
+  "pawMarketReadOnlyHint": "当前 DSH 主机尚未登记交易智能体角色：行情可只读查看，交易、下单与智能体对话不可用。",
+  "pawMarketProvidersChecking": "正在核对行情源发现（/v1/market/providers）…",
+  "pawMarketProvidersFound": "行情源发现 {count} 个（{ids}）",
+  "@pawMarketProvidersFound": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "ids": {
+        "type": "String"
+      }
+    }
+  },
+  "pawMarketProvidersUnavailable": "行情源发现未完成（{code}）",
+  "@pawMarketProvidersUnavailable": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "pawMarketLoginRequired": "需要 Owner 登录后才能读取行情；本页不会绕过登录。",
+  "pawMarketRecheckRole": "重新检查交易智能体角色",
   "performanceTitle": "性能",
   "performanceAuto": "自动",
   "performanceFull": "完整",
@@ -11144,6 +11205,8 @@
   "remoteErrHistoryModeChanged": "主机已不支持精简历史，请切换到其他主机后再连回来，或重启 App，重新加载历史",
   "remoteCompactHistoryHint": "支持的 DSH Remote 主机会精简历史工具详情，实时回复和审批不变。切换主机或重启 App 后生效；旧主机仍传输完整历史。",
   "searchKwRemoteCompactHistory": "精简 简洁 历史 工具 传输 流量 远程 compact slim lite",
+  "remoteNetworkConnection": "网络连接",
+  "remoteAccountReadFailed": "暂时无法读取网络连接账号，请重试",
   "remotePairEntry": "扫码配对电脑",
   "remotePairEntryHint": "扫电脑上 Remote 插件显示的二维码，不用注册 Remote 账号（需要先登录 DeepSeek）",
   "remotePairAddComputer": "扫码添加电脑",

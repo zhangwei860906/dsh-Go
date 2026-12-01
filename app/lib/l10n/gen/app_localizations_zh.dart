@@ -12663,6 +12663,85 @@ class L10nZh extends L10n {
   String get pawIslandOpenFailed => '智能体入口暂不可用，请在 PAW 内处理当前页面后重试。';
 
   @override
+  String get pawAgentTitle => '交易智能体';
+
+  @override
+  String get pawAgentHistory => '历史对话';
+
+  @override
+  String get pawAgentHistorySearch => '搜索历史对话';
+
+  @override
+  String get pawAgentNewChat => '新建对话';
+
+  @override
+  String get pawAgentNoHistory => '暂无历史对话';
+
+  @override
+  String get pawAgentNow => '刚刚';
+
+  @override
+  String pawAgentMinutesAgo(int count) {
+    return '$count 分钟前';
+  }
+
+  @override
+  String pawAgentHoursAgo(int count) {
+    return '$count 小时前';
+  }
+
+  @override
+  String pawAgentYesterday(String time) {
+    return '昨天 $time';
+  }
+
+  @override
+  String get pawAgentClose => '退出智能体';
+
+  @override
+  String get pawAgentCall => '语音通话';
+
+  @override
+  String get pawAgentConnectDsh => '请先连接 DSH 主机。';
+
+  @override
+  String get pawAgentRoleUnavailable => '当前 DSH 主机尚未登记交易智能体角色。不会自动使用普通助手。';
+
+  @override
+  String get pawAgentRoleUnverified => '交易智能体身份或会话无法核实，请重试。';
+
+  @override
+  String get pawAgentRoleLoading => '正在核对交易智能体身份…';
+
+  @override
+  String get pawAgentRetry => '重新连接检查';
+
+  @override
+  String get pawMarketReadOnly => '只读行情';
+
+  @override
+  String get pawMarketReadOnlyHint => '当前 DSH 主机尚未登记交易智能体角色：行情可只读查看，交易、下单与智能体对话不可用。';
+
+  @override
+  String get pawMarketProvidersChecking => '正在核对行情源发现（/v1/market/providers）…';
+
+  @override
+  String pawMarketProvidersFound(int count, String ids) {
+    return '行情源发现 $count 个（$ids）';
+  }
+
+  @override
+  String pawMarketProvidersUnavailable(String code) {
+    return '行情源发现未完成（$code）';
+  }
+
+  @override
+  String get pawMarketLoginRequired => '需要 Owner 登录后才能读取行情；本页不会绕过登录。';
+
+  @override
+  String get pawMarketRecheckRole => '重新检查交易智能体角色';
+
+  @override
   String get performanceTitle => '性能';
 
   @override
@@ -18616,6 +18695,12 @@ class L10nZh extends L10n {
 
   @override
   String get searchKwRemoteCompactHistory => '精简 简洁 历史 工具 传输 流量 远程 compact slim lite';
+
+  @override
+  String get remoteNetworkConnection => '网络连接';
+
+  @override
+  String get remoteAccountReadFailed => '暂时无法读取网络连接账号，请重试';
 
   @override
   String get remotePairEntry => '扫码配对电脑';

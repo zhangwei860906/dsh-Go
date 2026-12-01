@@ -80,9 +80,20 @@ class AppLinks {
   late final StreamController<Uri> _controller;
   final _held = <Uri>[];
   // A PAW-only entry is delivered independently of DSH onboarding/connection.
+  // Two flags: open the agent, and whether it should start a new conversation
+  // instead of restoring the last one.
   final pawAgentRequested = ValueNotifier<bool>(false);
+  final pawAgentNewChatRequested = ValueNotifier<bool>(false);
 
-  static bool isPawAgentLink(Uri uri) => uri == Uri.parse('dshgopaw://paw/agent');
+  static bool isPawAgentLink(Uri uri) {
+    if (uri.scheme != appLinkScheme || uri.host.toLowerCase() != 'paw' || uri.path != '/agent') return false;
+    if (uri.hasFragment) return false;
+    // No query means "restore"; exactly new=1 means "start a new conversation".
+    // Anything else (an older or foreign entry) stays a normal link.
+    final query = uri.queryParameters;
+    return query.isEmpty || (query.length == 1 && (query['new'] == '1' || query['new'] == '0'));
+  }
+
   bool _disposed = false;
 
   /// Incoming links, `file://` URIs of opened / shared files (copied into the
@@ -117,6 +128,7 @@ class AppLinks {
             .invokeMethod<void>('pawIslandTrace', 'dart_link_received')
             .catchError((Object _) {}),
       );
+      pawAgentNewChatRequested.value = uri.queryParameters['new'] == '1';
       pawAgentRequested.value = true;
       return;
     }
@@ -149,6 +161,7 @@ class AppLinks {
     _disposed = true;
     _channel.setMethodCallHandler(null);
     pawAgentRequested.dispose();
+    pawAgentNewChatRequested.dispose();
     _held.removeWhere(_finishSharedFile);
     unawaited(_controller.close());
   }

@@ -1,4 +1,6 @@
 import 'package:dsh_app/ui/apps/paw_app_page.dart';
+import 'package:dsh_app/ui/apps/paw_dsh_agent_page.dart';
+import 'package:dsh_app/state/paw_agent_sessions.dart';
 import 'package:dsh_app/ui/apps/world_portal.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -62,7 +64,7 @@ void main() {
     await tester.pump();
   });
 
-  testWidgets('island opens an independent original mobile orb and never navigates the trading world', (tester) async {
+  testWidgets('island opens the global native role entry without navigating the trading world', (tester) async {
     final web = FakeWebViewPlatform();
     WebViewPlatform.instance = web;
     final request = ValueNotifier<bool>(false);
@@ -73,6 +75,7 @@ void main() {
           body: WorldPortal(dsh: const SizedBox(), pawAgentRequested: request),
         ),
         brightness: Brightness.light,
+        overrides: [pawAgentAuthorityProvider.overrideWithValue(null)],
       ),
     );
     await tester.pump();
@@ -85,24 +88,20 @@ void main() {
     request.value = true;
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 350));
-    expect(web.controllers, hasLength(2));
-    final island = web.controllers.last;
-    expect(island.loads, [PawAppPage.entry]);
-    final scripts = <String>[];
-    island.results = (script) {
-      scripts.add(script);
-      return 'opened';
-    };
-    island.finish();
-    await tester.pumpAndSettle();
-    expect(scripts.single, contains("getElementById('paw-orb-trigger')"));
-    expect(scripts.single, isNot(contains('openFormalAgent')));
+    expect(find.byType(PawDshAgentPage), findsOneWidget);
+    expect(find.text('请先连接 DSH 主机。'), findsOneWidget);
+    expect(web.controllers, hasLength(1));
     expect(trading.loads, [PawAppPage.entry]);
     expect(trading.scripts, isEmpty);
-    await tester.tap(find.byKey(const ValueKey('close-paw-island-agent')));
+    // Repeated island taps do not stack a second route.
+    request.value = true;
+    await tester.pump();
+    expect(find.byType(PawDshAgentPage), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('paw-agent-close')));
     await tester.pumpAndSettle();
+    expect(find.byType(PawDshAgentPage), findsNothing);
     expect(find.byKey(const ValueKey('world-home')), findsOneWidget);
-    expect(web.controllers, hasLength(2));
+    expect(web.controllers, hasLength(1));
     expect(trading.loads, [PawAppPage.entry]);
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox.shrink());

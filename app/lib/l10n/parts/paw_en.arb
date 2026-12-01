@@ -24,5 +24,66 @@
   "pawIslandEnded": "PAW Live Activity ended.",
   "pawIslandDisabled": "Allow Live Activities in system settings.",
   "pawIslandFailed": "Could not start the Live Activity. Try again.",
-  "pawIslandOpenFailed": "Agent entry unavailable. Resolve the current PAW page and try again."
+  "pawIslandOpenFailed": "Agent entry unavailable. Resolve the current PAW page and try again.",
+  "pawAgentTitle": "Trading Agent",
+  "pawAgentHistory": "Chat history",
+  "pawAgentHistorySearch": "Search conversations",
+  "pawAgentNewChat": "New chat",
+  "pawAgentNoHistory": "No conversations",
+  "pawAgentNow": "Just now",
+  "pawAgentMinutesAgo": "{count} min ago",
+  "pawAgentHoursAgo": "{count} hr ago",
+  "pawAgentYesterday": "Yesterday {time}",
+  "pawAgentClose": "Close agent",
+  "pawAgentCall": "Voice call",
+  "@pawAgentMinutesAgo": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@pawAgentHoursAgo": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@pawAgentYesterday": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "pawAgentConnectDsh": "Connect to a DSH host first.",
+  "pawAgentRoleUnavailable": "The current DSH host has not registered the trading agent role. No general-agent fallback.",
+  "pawAgentRoleUnverified": "Trading agent or session identity could not be verified. Try again.",
+  "pawAgentRoleLoading": "Verifying trading agent identity…",
+  "pawAgentRetry": "Check connection again",
+  "pawMarketReadOnly": "Read-only market",
+  "pawMarketReadOnlyHint": "This DSH host has not registered the trading-agent role: quotes stay readable, while trading, order entry and agent conversations are unavailable.",
+  "pawMarketProvidersChecking": "Checking provider discovery (/v1/market/providers)…",
+  "pawMarketProvidersFound": "Market providers discovered: {count} ({ids})",
+  "@pawMarketProvidersFound": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "ids": {
+        "type": "String"
+      }
+    }
+  },
+  "pawMarketProvidersUnavailable": "Provider discovery did not complete ({code})",
+  "@pawMarketProvidersUnavailable": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "pawMarketLoginRequired": "Owner sign-in is required before quotes can be read; this page does not bypass it.",
+  "pawMarketRecheckRole": "Re-check trading-agent role"
 }

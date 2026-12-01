@@ -229,6 +229,21 @@ class _AccountCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
     final async = ref.watch(relayAccountProvider);
+    if (async.hasError) {
+      return SettingsSection(
+        title: 'DSH Remote',
+        children: [
+          SettingsTile(
+            key: const ValueKey('remote-account-retry'),
+            icon: AppIcons.refresh,
+            tinted: false,
+            title: l10n.remoteAccountReadFailed,
+            subtitle: l10n.commonRetry,
+            onTap: () => ref.invalidate(relayAccountProvider),
+          ),
+        ],
+      );
+    }
     final account = async.value ?? const RelayAccountState();
     final user = account.user;
     if (user == null) {

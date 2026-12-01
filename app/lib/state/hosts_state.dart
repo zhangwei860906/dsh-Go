@@ -601,13 +601,9 @@ class RelayAccountController extends AsyncNotifier<RelayAccountState> {
     ref.onDispose(_cancelPendingLogin);
     final base = RelayAccountState(available: backend.available, server: backend.serverLabel);
     if (!backend.available) return base;
-    final RelayUser? user;
-    try {
-      user = await backend.currentUser();
-    } catch (_) {
-      // Unreadable credentials (or no Keystore, in tests): signed out.
-      return base;
-    }
+    // A temporarily unreadable account is an error, not evidence of logout.
+    // Keep it retryable without discarding credentials or changing the host.
+    final user = await backend.currentUser();
     if (user == null) return base.copyWith(providers: await _loginProviders(backend));
     try {
       return base.copyWith(user: () => user, hosts: await backend.listHosts());

@@ -13366,6 +13366,88 @@ class L10nEn extends L10n {
   String get pawIslandOpenFailed => 'Agent entry unavailable. Resolve the current PAW page and try again.';
 
   @override
+  String get pawAgentTitle => 'Trading Agent';
+
+  @override
+  String get pawAgentHistory => 'Chat history';
+
+  @override
+  String get pawAgentHistorySearch => 'Search conversations';
+
+  @override
+  String get pawAgentNewChat => 'New chat';
+
+  @override
+  String get pawAgentNoHistory => 'No conversations';
+
+  @override
+  String get pawAgentNow => 'Just now';
+
+  @override
+  String pawAgentMinutesAgo(int count) {
+    return '$count min ago';
+  }
+
+  @override
+  String pawAgentHoursAgo(int count) {
+    return '$count hr ago';
+  }
+
+  @override
+  String pawAgentYesterday(String time) {
+    return 'Yesterday $time';
+  }
+
+  @override
+  String get pawAgentClose => 'Close agent';
+
+  @override
+  String get pawAgentCall => 'Voice call';
+
+  @override
+  String get pawAgentConnectDsh => 'Connect to a DSH host first.';
+
+  @override
+  String get pawAgentRoleUnavailable =>
+      'The current DSH host has not registered the trading agent role. No general-agent fallback.';
+
+  @override
+  String get pawAgentRoleUnverified => 'Trading agent or session identity could not be verified. Try again.';
+
+  @override
+  String get pawAgentRoleLoading => 'Verifying trading agent identity…';
+
+  @override
+  String get pawAgentRetry => 'Check connection again';
+
+  @override
+  String get pawMarketReadOnly => 'Read-only market';
+
+  @override
+  String get pawMarketReadOnlyHint =>
+      'This DSH host has not registered the trading-agent role: quotes stay readable, while trading, order entry and agent conversations are unavailable.';
+
+  @override
+  String get pawMarketProvidersChecking => 'Checking provider discovery (/v1/market/providers)…';
+
+  @override
+  String pawMarketProvidersFound(int count, String ids) {
+    return 'Market providers discovered: $count ($ids)';
+  }
+
+  @override
+  String pawMarketProvidersUnavailable(String code) {
+    return 'Provider discovery did not complete ($code)';
+  }
+
+  @override
+  String get pawMarketLoginRequired =>
+      'Owner sign-in is required before quotes can be read; this page does not bypass it.';
+
+  @override
+  String get pawMarketRecheckRole => 'Re-check trading-agent role';
+
+  @override
   String get performanceTitle => 'Performance';
 
   @override
@@ -19631,6 +19713,12 @@ class L10nEn extends L10n {
 
   @override
   String get searchKwRemoteCompactHistory => 'compact slim lite history tools transfer bandwidth remote';
+
+  @override
+  String get remoteNetworkConnection => 'Network connection';
+
+  @override
+  String get remoteAccountReadFailed => 'Couldn’t read the network account. Please retry.';
 
   @override
   String get remotePairEntry => 'Pair a computer by scanning';

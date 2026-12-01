@@ -23526,6 +23526,144 @@ abstract class L10n {
   /// **'智能体入口暂不可用，请在 PAW 内处理当前页面后重试。'**
   String get pawIslandOpenFailed;
 
+  /// No description provided for @pawAgentTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'交易智能体'**
+  String get pawAgentTitle;
+
+  /// No description provided for @pawAgentHistory.
+  ///
+  /// In zh, this message translates to:
+  /// **'历史对话'**
+  String get pawAgentHistory;
+
+  /// No description provided for @pawAgentHistorySearch.
+  ///
+  /// In zh, this message translates to:
+  /// **'搜索历史对话'**
+  String get pawAgentHistorySearch;
+
+  /// No description provided for @pawAgentNewChat.
+  ///
+  /// In zh, this message translates to:
+  /// **'新建对话'**
+  String get pawAgentNewChat;
+
+  /// No description provided for @pawAgentNoHistory.
+  ///
+  /// In zh, this message translates to:
+  /// **'暂无历史对话'**
+  String get pawAgentNoHistory;
+
+  /// No description provided for @pawAgentNow.
+  ///
+  /// In zh, this message translates to:
+  /// **'刚刚'**
+  String get pawAgentNow;
+
+  /// No description provided for @pawAgentMinutesAgo.
+  ///
+  /// In zh, this message translates to:
+  /// **'{count} 分钟前'**
+  String pawAgentMinutesAgo(int count);
+
+  /// No description provided for @pawAgentHoursAgo.
+  ///
+  /// In zh, this message translates to:
+  /// **'{count} 小时前'**
+  String pawAgentHoursAgo(int count);
+
+  /// No description provided for @pawAgentYesterday.
+  ///
+  /// In zh, this message translates to:
+  /// **'昨天 {time}'**
+  String pawAgentYesterday(String time);
+
+  /// No description provided for @pawAgentClose.
+  ///
+  /// In zh, this message translates to:
+  /// **'退出智能体'**
+  String get pawAgentClose;
+
+  /// No description provided for @pawAgentCall.
+  ///
+  /// In zh, this message translates to:
+  /// **'语音通话'**
+  String get pawAgentCall;
+
+  /// No description provided for @pawAgentConnectDsh.
+  ///
+  /// In zh, this message translates to:
+  /// **'请先连接 DSH 主机。'**
+  String get pawAgentConnectDsh;
+
+  /// No description provided for @pawAgentRoleUnavailable.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前 DSH 主机尚未登记交易智能体角色。不会自动使用普通助手。'**
+  String get pawAgentRoleUnavailable;
+
+  /// No description provided for @pawAgentRoleUnverified.
+  ///
+  /// In zh, this message translates to:
+  /// **'交易智能体身份或会话无法核实，请重试。'**
+  String get pawAgentRoleUnverified;
+
+  /// No description provided for @pawAgentRoleLoading.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在核对交易智能体身份…'**
+  String get pawAgentRoleLoading;
+
+  /// No description provided for @pawAgentRetry.
+  ///
+  /// In zh, this message translates to:
+  /// **'重新连接检查'**
+  String get pawAgentRetry;
+
+  /// No description provided for @pawMarketReadOnly.
+  ///
+  /// In zh, this message translates to:
+  /// **'只读行情'**
+  String get pawMarketReadOnly;
+
+  /// No description provided for @pawMarketReadOnlyHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前 DSH 主机尚未登记交易智能体角色：行情可只读查看，交易、下单与智能体对话不可用。'**
+  String get pawMarketReadOnlyHint;
+
+  /// No description provided for @pawMarketProvidersChecking.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在核对行情源发现（/v1/market/providers）…'**
+  String get pawMarketProvidersChecking;
+
+  /// No description provided for @pawMarketProvidersFound.
+  ///
+  /// In zh, this message translates to:
+  /// **'行情源发现 {count} 个（{ids}）'**
+  String pawMarketProvidersFound(int count, String ids);
+
+  /// No description provided for @pawMarketProvidersUnavailable.
+  ///
+  /// In zh, this message translates to:
+  /// **'行情源发现未完成（{code}）'**
+  String pawMarketProvidersUnavailable(String code);
+
+  /// No description provided for @pawMarketLoginRequired.
+  ///
+  /// In zh, this message translates to:
+  /// **'需要 Owner 登录后才能读取行情；本页不会绕过登录。'**
+  String get pawMarketLoginRequired;
+
+  /// No description provided for @pawMarketRecheckRole.
+  ///
+  /// In zh, this message translates to:
+  /// **'重新检查交易智能体角色'**
+  String get pawMarketRecheckRole;
+
   /// No description provided for @performanceTitle.
   ///
   /// In zh, this message translates to:
@@ -34199,6 +34337,18 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'精简 简洁 历史 工具 传输 流量 远程 compact slim lite'**
   String get searchKwRemoteCompactHistory;
+
+  /// No description provided for @remoteNetworkConnection.
+  ///
+  /// In zh, this message translates to:
+  /// **'网络连接'**
+  String get remoteNetworkConnection;
+
+  /// No description provided for @remoteAccountReadFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'暂时无法读取网络连接账号，请重试'**
+  String get remoteAccountReadFailed;
 
   /// No description provided for @remotePairEntry.
   ///
