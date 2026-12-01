@@ -19,7 +19,8 @@ import '../remote/ssh/ssh_transport.dart';
 import 'sessions_state.dart';
 import 'read_list_epoch.dart';
 
-export '../remote/link_status.dart' show HostLinkStatus, HostLinkPhase, HostLinkStep, HostLinkError, HostLinkErrorKind;
+export '../remote/link_status.dart'
+    show HostLinkStatus, HostLinkPhase, HostLinkStep, HostLinkError, HostLinkErrorKind, RelayPath;
 export '../remote/ssh/ssh_transport.dart' show PresentedHostKey;
 export '../remote/relay/relay_backend.dart' show RelayHost, RelayTrust, RelayUser;
 export '../remote/ssh/ssh_host_config.dart';
@@ -315,10 +316,72 @@ final remoteCompactHistoryProvider = NotifierProvider<RemoteCompactHistoryContro
   RemoteCompactHistoryController.new,
 );
 
+/// The last transport each DSH Remote host was actually reached through (LAN,
+/// P2P, direct, TURN, relay). Kept per host so the host row can still say how
+/// the connection travelled after an app restart, when the live link has no
+/// measurement yet.
+class RelayPathStore extends Notifier<Map<String, RelayPath>> {
+  static const prefsKey = 'remote_relay_paths';
+  late Future<void> _loaded;
+
+  @override
+  Map<String, RelayPath> build() {
+    _loaded = _load();
+    return const {};
+  }
+
+  Future<void> get ready => _loaded;
+
+  Future<void> _load() async {
+    final paths = <String, RelayPath>{};
+    try {
+      final raw = (await SharedPreferences.getInstance()).getString(prefsKey);
+      if (raw != null) {
+        final decoded = jsonDecode(raw);
+        if (decoded is Map) {
+          decoded.forEach((key, value) {
+            if (key is! String || value is! String) return;
+            final path = RelayPath.values.asNameMap()[value];
+            if (path != null) paths[key] = path;
+          });
+        }
+      }
+    } catch (_) {
+      // No preferences backend (tests) or a corrupt entry: nothing recorded.
+    }
+    // A connection may have recorded a path while the stored map was read;
+    // the live one is newer.
+    if (ref.mounted) state = Map.unmodifiable({...paths, ...state});
+  }
+
+  RelayPath? pathFor(String hostId) => state[hostId];
+
+  /// Records [path] for [hostId]; the in-memory map updates before the write.
+  Future<void> record(String hostId, RelayPath path) async {
+    if (state[hostId] == path) return;
+    state = Map.unmodifiable({...state, hostId: path});
+    // Writes wait for the stored map, so an early connection can't clobber
+    // the paths of hosts it has not met this launch.
+    await _loaded;
+    if (!ref.mounted) return;
+    final next = state;
+    try {
+      await (await SharedPreferences.getInstance()).setString(
+        prefsKey,
+        jsonEncode({for (final entry in next.entries) entry.key: entry.value.name}),
+      );
+    } catch (_) {}
+  }
+}
+
+final relayPathProvider = NotifierProvider<RelayPathStore, Map<String, RelayPath>>(RelayPathStore.new);
+
 /// Which host the chat, session list and new chats use. Persisted.
 class ActiveHostController extends Notifier<HostRef> {
   static const prefsKey = 'active_host';
   bool _touched = false;
+  HostRef? _startupHost;
+  bool _startupTaken = false;
   late Future<void> _loaded;
 
   @override
@@ -334,13 +397,24 @@ class ActiveHostController extends Notifier<HostRef> {
   /// preference or an earlier explicit selection.
   Future<void> get ready => _loaded;
 
+  /// The remote host this launch restored, once; null when the launch started
+  /// on 本机 or auto-connect was off.
+  HostRef? takeStartupHost() {
+    if (_startupTaken) return null;
+    _startupTaken = true;
+    return _startupHost;
+  }
+
   Future<void> _restore() async {
     final owner = ref;
     try {
       final prefs = await SharedPreferences.getInstance();
       final restored = HostRef.decode(prefs.getString(prefsKey));
       final autoConnect = prefs.getBool(RemoteAutoConnectController.prefsKey) ?? true;
-      if (!_touched && owner.mounted && autoConnect) state = restored;
+      if (!_touched && owner.mounted && autoConnect) {
+        _startupHost = restored.isLocal ? null : restored;
+        state = restored;
+      }
     } catch (_) {
       // No preferences backend (tests): stay on 本机.
     }
@@ -359,6 +433,16 @@ class ActiveHostController extends Notifier<HostRef> {
           .then((prefs) => prefs.setString(prefsKey, host.encode()))
           .catchError((_) => false),
     );
+  }
+
+  /// Cold-start reconciliation: enter 本机 once without writing it as the saved
+  /// host. The restored remote host stays in the list and in [prefsKey], so
+  /// the next launch tries it again and picking it now still works.
+  void fallbackToLocal() {
+    _touched = true;
+    if (state.isLocal) return;
+    state = HostRef.local;
+    ref.read(currentSessionProvider.notifier).select(null);
   }
 
   /// Hosts matching [gone] no longer exist (a deleted SSH host, a signed-out

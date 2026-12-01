@@ -31830,6 +31830,12 @@ abstract class L10n {
   /// **'关闭后从本机开始'**
   String get remoteAutoConnectOnStartupHint;
 
+  /// No description provided for @remoteStartupFallback.
+  ///
+  /// In zh, this message translates to:
+  /// **'没能连上「{name}」，已回到本机'**
+  String remoteStartupFallback(String name);
+
   /// No description provided for @remoteStepConnect.
   ///
   /// In zh, this message translates to:
@@ -31865,6 +31871,12 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'已连接'**
   String get remoteConnected;
+
+  /// No description provided for @remoteConnectedPath.
+  ///
+  /// In zh, this message translates to:
+  /// **'已连接 · {path}'**
+  String remoteConnectedPath(String path);
 
   /// No description provided for @remoteReconnecting.
   ///
@@ -32004,11 +32016,23 @@ abstract class L10n {
   /// **'在线'**
   String get remoteOnline;
 
+  /// No description provided for @remoteOnlinePath.
+  ///
+  /// In zh, this message translates to:
+  /// **'在线 · {path}'**
+  String remoteOnlinePath(String path);
+
   /// No description provided for @remoteOffline.
   ///
   /// In zh, this message translates to:
   /// **'离线'**
   String get remoteOffline;
+
+  /// No description provided for @remoteOfflinePath.
+  ///
+  /// In zh, this message translates to:
+  /// **'离线 · 上次 {path}'**
+  String remoteOfflinePath(String path);
 
   /// No description provided for @remoteUnavailable.
   ///

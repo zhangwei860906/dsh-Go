@@ -5,6 +5,7 @@ import 'package:dsh_app/runtime/runtime_state.dart';
 import 'package:dsh_app/state/android_features.dart';
 import 'package:dsh_app/state/settings_state.dart';
 import 'package:dsh_app/state/update_state.dart';
+import 'package:dsh_app/ui/update/release_upgrade_page.dart';
 import 'package:dsh_app/ui/update/update_sheet.dart';
 import 'package:dsh_app/update/paw_ios_release.dart';
 import 'package:flutter/material.dart';
@@ -104,7 +105,7 @@ void main() {
     expect(http.urls, [feedUrl, feedUrl]);
   });
   for (final keepOffer in [true, false]) {
-    testWidgets('only a user tap launches the still-current install URL: $keepOffer', (tester) async {
+    testWidgets('the old install button routes to the unified upgrade page: $keepOffer', (tester) async {
       const channel = MethodChannel('plugins.flutter.io/url_launcher');
       final calls = <MethodCall>[];
       tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, (call) async {
@@ -130,20 +131,14 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(calls, isEmpty);
-      expect(controller.checks, 0);
       final button = find.text(lookupL10n(AppLocale.zhCN).pawIosUpdateInstall);
       await tester.ensureVisible(button);
       await tester.tap(button);
       await tester.pumpAndSettle();
-      expect(controller.checks, 1);
-      if (!keepOffer) {
-        expect(calls, isEmpty);
-        return;
-      }
-      expect(calls, hasLength(1));
-      final target = Uri.parse((calls.single.arguments as Map)['url'] as String);
-      expect(target.scheme, 'itms-services');
-      expect(target.queryParameters['url'], 'https://private.example:9443/paw-ios/14/$digest/manifest.plist');
+      // The legacy itms-services URL is never launched: the tap lands on the
+      // one page that reads the formal ticket and signs that exact manifest.
+      expect(calls, isEmpty);
+      expect(find.byType(ReleaseUpgradePage), findsOneWidget);
     });
   }
 }

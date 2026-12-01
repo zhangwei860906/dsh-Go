@@ -96,11 +96,18 @@ void main() {
       ..body = {
         'channel': 'dsh-go-paw-release',
         'notice': null,
-        'offer': {'ticket': 'a' * 64, 'state': 'approved'},
+        'offer': {
+          'ticket': 'a' * 64, 'state': 'approved',
+          'release_id': 'dsh-go-paw-1.3.1-16', 'version': '1.3.1+16',
+          'manifest_sha256': 'b' * 64,
+        },
       };
     final state = await ReleaseDeskTransport(connection).read();
     expect(state.notice, isNull);
     expect(state.offer!.state, 'approved');
+    expect(state.offer!.releaseId, 'dsh-go-paw-1.3.1-16');
+    expect(state.offer!.version, '1.3.1+16');
+    expect(state.offer!.manifestSha256, 'b' * 64);
   });
 
   test('approve signs exactly the notice the desk published', () async {

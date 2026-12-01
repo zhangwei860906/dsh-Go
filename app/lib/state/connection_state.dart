@@ -12,6 +12,7 @@ import '../remote/ssh/ssh_link.dart';
 import '../remote/ssh/ssh_transport.dart';
 import '../runtime/runtime_bridge.dart';
 import '../runtime/container_paths.dart';
+import '../runtime/local_footprint.dart';
 import 'workspaces_state.dart';
 import '../runtime/runtime_state.dart';
 import '../usage/usage_stats.dart';
@@ -237,6 +238,8 @@ final hostLinkProvider = Provider.autoDispose.family<HostLink?, HostRef>((ref, h
       );
       _observeRemoteLink(ref, link, host.kind);
       final statuses = link.statuses.listen((status) {
+        final path = status.path ?? status.network?.path;
+        if (path != null) unawaited(ref.read(relayPathProvider.notifier).record(host.id, path));
         if (status.phase == HostLinkPhase.failed && status.error?.kind == HostLinkErrorKind.notLoggedIn) {
           unawaited(ref.read(relayAccountProvider.notifier).recheck());
         }
@@ -594,12 +597,137 @@ AsyncValue<HostConnection?> _connectionForHost(Ref ref, HostRef host) {
     case HostKind.local:
       return ref.watch(localConnectionProvider);
     case HostKind.ssh:
-      final known = ref.watch(hostsProvider.select((s) => !s.loaded || s.sshById(host.id) != null));
-      if (!known) return ref.watch(localConnectionProvider);
       final loaded = ref.watch(hostsProvider.select((s) => s.loaded));
       if (!loaded) return const AsyncLoading();
+      final known = ref.watch(hostsProvider.select((s) => s.sshById(host.id) != null));
+      // The saved host is gone (deleted here, or a partial restore): never
+      // hand back 本机 under the remote host's label. The switcher shows the
+      // removed state with 本机 and 管理远程主机 next to it.
+      if (!known) {
+        return AsyncError(
+          HostLinkError(HostLinkErrorKind.unavailable, appL10n.remoteErrHostNotFound),
+          StackTrace.current,
+        );
+      }
       return ref.watch(remoteConnectionProvider(host));
     case HostKind.relay:
       return ref.watch(remoteConnectionProvider(host));
   }
 }
+
+/// A cold start that restored a remote host but could not reach it: 本机 was
+/// entered once, with the saved host kept for the next launch and for picking
+/// it again from the host list.
+class StartupHostFallback {
+  const StartupHostFallback({required this.savedHost, this.reason});
+
+  final HostRef savedHost;
+  final HostLinkError? reason;
+}
+
+class StartupHostFallbackController extends Notifier<StartupHostFallback?> {
+  @override
+  StartupHostFallback? build() => null;
+
+  void report(StartupHostFallback fallback) => state = fallback;
+}
+
+final startupHostFallbackProvider = NotifierProvider<StartupHostFallbackController, StartupHostFallback?>(
+  StartupHostFallbackController.new,
+);
+
+/// How long a restored remote host gets to connect before a cold start enters
+/// 本机 instead (tests shorten this).
+final startupHostGraceProvider = Provider<Duration>((ref) => const Duration(seconds: 6));
+
+/// One-shot cold-start reconciliation: a restored remote host that never
+/// connects must not hide 本机 and its history. It switches to 本机 in memory
+/// only (the saved host and [ActiveHostController.prefsKey] stay untouched),
+/// once per launch, and only while the person has not picked another host.
+///
+/// Kept alive and started by `RootGate`; reading it starts it.
+class StartupHostGuard {
+  StartupHostGuard(this._ref);
+
+  final Ref _ref;
+  final _settled = Completer<void>();
+  Timer? _grace;
+  ProviderSubscription<AsyncValue<HostConnection?>>? _connection;
+  bool _done = false;
+
+  /// Completes when this launch's restored host has connected, been given up
+  /// on, or turned out not to need the reconciliation.
+  Future<void> get settled => _settled.future;
+
+  Future<void> start() async {
+    try {
+      final controller = _ref.read(activeHostProvider.notifier);
+      await controller.ready;
+      if (!_ref.mounted || _done) return _complete();
+      final restored = controller.takeStartupHost();
+      if (restored == null || restored.isLocal) return _complete();
+      if (_ref.read(activeHostProvider) != restored) return _complete();
+      final runtime = _ref.read(localRuntimeProvider);
+      // Nothing on this phone to fall back to: the switcher explains 本机.
+      if (!runtime.available || runtime.status.runtimeMissing) return _complete();
+      if (restored.kind == HostKind.ssh) {
+        await _ref.read(hostsProvider.notifier).ready;
+        if (!_ref.mounted || _done) return _complete();
+        // A host no longer in the saved list keeps its removed state; the
+        // switcher offers 本机 and 管理远程主机 for it.
+        if (_ref.read(hostsProvider).sshById(restored.id) == null) return _complete();
+      }
+      if (_ref.read(activeHostProvider) != restored) return _complete();
+      _grace = Timer(_ref.read(startupHostGraceProvider), () => _fallback(restored, null));
+      _connection = _ref.listen<AsyncValue<HostConnection?>>(remoteConnectionProvider(restored), (_, next) {
+        if (next.hasError) {
+          final error = next.error;
+          _fallback(restored, error is HostLinkError ? error : null);
+        } else if (next.value != null) {
+          _complete();
+        }
+      });
+      // A connection that already failed (or succeeded) before the listen
+      // above reports nothing further.
+      final current = _ref.read(remoteConnectionProvider(restored));
+      if (current.hasError) {
+        final error = current.error;
+        _fallback(restored, error is HostLinkError ? error : null);
+      } else if (current.value != null) {
+        _complete();
+      }
+    } catch (_) {
+      _complete();
+    }
+  }
+
+  void _fallback(HostRef restored, HostLinkError? reason) {
+    if (_done) return;
+    if (!_ref.mounted || _ref.read(activeHostProvider) != restored) return _complete();
+    // The runtime may have reported "not here" while the grace ran.
+    final runtime = _ref.read(localRuntimeProvider);
+    if (!runtime.available || runtime.status.runtimeMissing) return _complete();
+    _ref.read(activeHostProvider.notifier).fallbackToLocal();
+    _ref.read(startupHostFallbackProvider.notifier).report(StartupHostFallback(savedHost: restored, reason: reason));
+    _complete();
+  }
+
+  void _complete() {
+    if (_done) return;
+    _done = true;
+    _grace?.cancel();
+    _grace = null;
+    _connection?.close();
+    _connection = null;
+    if (!_settled.isCompleted) _settled.complete();
+  }
+
+  void dispose() => _complete();
+}
+
+final startupHostGuardProvider = Provider<StartupHostGuard>((ref) {
+  final guard = StartupHostGuard(ref);
+  ref.onDispose(guard.dispose);
+  unawaited(guard.start());
+  return guard;
+});

@@ -27,12 +27,24 @@ class ReleaseDeskException implements Exception {
 
 /// The single offer the desk is currently showing, whatever its state.
 class ReleaseOffer {
-  const ReleaseOffer({required this.ticket, required this.state});
+  const ReleaseOffer({
+    required this.ticket,
+    required this.state,
+    this.releaseId,
+    this.version,
+    this.manifestSha256,
+  });
 
   final String ticket;
 
   /// `ready` (the app may offer the upgrade) or `approved` (already signed).
   final String state;
+
+  /// The same release identity the notice/chat show, also for `approved`
+  /// offers so the App never displays a bare "approved" without a version.
+  final String? releaseId;
+  final String? version;
+  final String? manifestSha256;
 
   factory ReleaseOffer.fromJson(Map<String, Object?> value) {
     final ticket = value['ticket'];
@@ -43,7 +55,26 @@ class ReleaseOffer {
         !const {'ready', 'approved', 'released'}.contains(state)) {
       throw const ReleaseDeskException('PAW_RELEASE_OFFER_INVALID');
     }
-    return ReleaseOffer(ticket: ticket, state: state);
+    String? optional(String name, int max) {
+      final field = value[name];
+      if (field == null) return null;
+      if (field is! String || field.isEmpty || field.length > max || (max == 64 && !_hex64.hasMatch(field))) {
+        throw const ReleaseDeskException('PAW_RELEASE_OFFER_INVALID');
+      }
+      return field;
+    }
+
+    final version = optional('version', 32);
+    if (version != null && !RegExp(r'^\d+\.\d+\.\d+\+\d+$').hasMatch(version)) {
+      throw const ReleaseDeskException('PAW_RELEASE_OFFER_INVALID');
+    }
+    return ReleaseOffer(
+      ticket: ticket,
+      state: state,
+      releaseId: optional('release_id', 128),
+      version: version,
+      manifestSha256: optional('manifest_sha256', 64),
+    );
   }
 }
 

@@ -17281,6 +17281,11 @@ class L10nZh extends L10n {
   String get remoteAutoConnectOnStartupHint => '关闭后从本机开始';
 
   @override
+  String remoteStartupFallback(String name) {
+    return '没能连上「$name」，已回到本机';
+  }
+
+  @override
   String get remoteStepConnect => '连接服务器';
 
   @override
@@ -17297,6 +17302,11 @@ class L10nZh extends L10n {
 
   @override
   String get remoteConnected => '已连接';
+
+  @override
+  String remoteConnectedPath(String path) {
+    return '已连接 · $path';
+  }
 
   @override
   String get remoteReconnecting => '重新连接中';
@@ -17372,7 +17382,17 @@ class L10nZh extends L10n {
   String get remoteOnline => '在线';
 
   @override
+  String remoteOnlinePath(String path) {
+    return '在线 · $path';
+  }
+
+  @override
   String get remoteOffline => '离线';
+
+  @override
+  String remoteOfflinePath(String path) {
+    return '离线 · 上次 $path';
+  }
 
   @override
   String get remoteUnavailable => '暂不可用';

@@ -18201,6 +18201,11 @@ class L10nEn extends L10n {
   String get remoteAutoConnectOnStartupHint => 'When off, start on this phone';
 
   @override
+  String remoteStartupFallback(String name) {
+    return 'Couldn’t reach “$name”; using this phone';
+  }
+
+  @override
   String get remoteStepConnect => 'Connect to server';
 
   @override
@@ -18217,6 +18222,11 @@ class L10nEn extends L10n {
 
   @override
   String get remoteConnected => 'Connected';
+
+  @override
+  String remoteConnectedPath(String path) {
+    return 'Connected · $path';
+  }
 
   @override
   String get remoteReconnecting => 'Reconnecting';
@@ -18292,7 +18302,17 @@ class L10nEn extends L10n {
   String get remoteOnline => 'Online';
 
   @override
+  String remoteOnlinePath(String path) {
+    return 'Online · $path';
+  }
+
+  @override
   String get remoteOffline => 'Offline';
+
+  @override
+  String remoteOfflinePath(String path) {
+    return 'Offline · Last $path';
+  }
 
   @override
   String get remoteUnavailable => 'Unavailable';

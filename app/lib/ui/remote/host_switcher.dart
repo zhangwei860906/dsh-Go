@@ -18,6 +18,7 @@ import '../theme/app_icons.dart';
 import '../theme/theme.dart';
 import 'host_key_dialog.dart';
 import 'host_status.dart';
+import 'remote_screen.dart';
 
 /// Drawer-header chip: `● 本机 · 运行中 ⌄` / `● 电脑 · 已连接 ⌄`. Opens the
 /// host sheet.
@@ -114,15 +115,25 @@ class HostSheet extends ConsumerWidget {
       if (ok && navigator.mounted) navigator.pop();
     }
 
-    // 本机 without its runtime: the row installs it, and switches to it once
-    // installed (leaving the install page keeps the current host). A build
-    // without the runtime has no 本机 row at all.
-    final localMissing = ref.watch(localRuntimeProvider.select((s) => s.status.runtimeMissing));
-    final localAvailable = ref.watch(localRuntimeProvider.select((s) => s.available));
+    // 本机 is always a row: without its runtime it says why and offers the
+    // one action that can fix it (install it, or use a remote host on a build
+    // that has no runtime at all).
+    final localRuntime = ref.watch(localRuntimeProvider);
+    final localAvailable = localRuntime.available;
+    final localMissing = localRuntime.status.runtimeMissing;
+    final localCopy = localAvailable && !localMissing ? null : localMissingCopy(l10n, available: localAvailable);
+    final hostsLoaded = ref.watch(hostsProvider.select((s) => s.loaded));
+    final activeHostGone = hostsLoaded && active.kind == HostKind.ssh && ssh.every((h) => h.id != active.id);
     void installLocal() {
       final navigator = Navigator.of(context);
       navigator.pop();
-      unawaited(navigator.push(MaterialPageRoute<void>(builder: (_) => const LocalInstallPage(useWhenDone: true))));
+      unawaited(
+        navigator.push(
+          MaterialPageRoute<void>(
+            builder: (_) => localAvailable ? const LocalInstallPage(useWhenDone: true) : const RemoteScreen(),
+          ),
+        ),
+      );
     }
 
     return SafeArea(
@@ -138,13 +149,25 @@ class HostSheet extends ConsumerWidget {
               SheetGroup(
                 margin: const EdgeInsets.fromLTRB(SheetTitleBar.inset, 0, SheetTitleBar.inset, 12),
                 children: [
-                  if (localAvailable)
+                  _HostRow(
+                    host: HostRef.local,
+                    title: l10n.commonThisPhone,
+                    subtitle: localCopy?.title ?? l10n.remoteThisPhoneDsh,
+                    actionLabel: localCopy?.action,
+                    active: active.isLocal,
+                    onTap: localCopy == null ? () => pick(HostRef.local) : installLocal,
+                  ),
+                  // The active host was deleted here or only partly restored:
+                  // name it, say why, and point at the host list (本机 is
+                  // right above; local history is never shown under it).
+                  if (activeHostGone)
                     _HostRow(
-                      host: HostRef.local,
-                      title: l10n.commonThisPhone,
-                      subtitle: l10n.remoteThisPhoneDsh,
-                      active: active.isLocal,
-                      onTap: localMissing ? installLocal : () => pick(HostRef.local),
+                      host: active,
+                      title: ref.watch(hostNameProvider(active)) ?? l10n.commonRemoteHost,
+                      subtitle: l10n.remoteErrHostNotFound,
+                      actionLabel: l10n.remoteManageHosts,
+                      active: true,
+                      onTap: manageHosts,
                     ),
                   for (final h in ssh)
                     _HostRow(
@@ -153,6 +176,18 @@ class HostSheet extends ConsumerWidget {
                       subtitle: 'SSH · ${h.address}',
                       active: active == HostRef.ssh(h.id),
                       onTap: () => pick(HostRef.ssh(h.id)),
+                    ),
+                  // A channel of its own even before the first SSH host
+                  // exists, so 本机 / SSH / network are each findable on
+                  // first run instead of one merged "connect something" row.
+                  if (ssh.isEmpty)
+                    SettingsTile(
+                      key: const ValueKey('ssh-connection-entry'),
+                      icon: hostKindIcon(HostKind.ssh),
+                      tinted: false,
+                      title: l10n.remoteAddSshHost,
+                      subtitle: l10n.remoteSshRequirements,
+                      onTap: manageHosts,
                     ),
                   // Network access remains reachable even before a directory
                   // exists: loading, signed out and failures are states, not
@@ -198,16 +233,20 @@ class HostSheet extends ConsumerWidget {
                     onTap: () {
                       final navigator = Navigator.of(context);
                       navigator.pop();
-                      unawaited(navigator.push(MaterialPageRoute<void>(builder: (_) => const CompanionPage(sections: true))));
+                      unawaited(
+                        navigator.push(MaterialPageRoute<void>(builder: (_) => const CompanionPage(sections: true))),
+                      );
                     },
                   ),
-                  SettingsTile(
-                    icon: ssh.isEmpty && relayHosts.isEmpty ? AppIcons.add : AppIcons.configure,
-                    tinted: false,
-                    title: ssh.isEmpty && relayHosts.isEmpty ? l10n.remoteConnectComputer : l10n.remoteManageHosts,
-                    subtitle: ssh.isEmpty && relayHosts.isEmpty ? l10n.remoteConnectionMethods : null,
-                    onTap: manageHosts,
-                  ),
+                  // Nothing saved to manage yet: the SSH and network rows
+                  // above are the two ways in.
+                  if (ssh.isNotEmpty || relayHosts.isNotEmpty)
+                    SettingsTile(
+                      icon: AppIcons.configure,
+                      tinted: false,
+                      title: l10n.remoteManageHosts,
+                      onTap: manageHosts,
+                    ),
                 ],
               ),
               const SizedBox(height: 4),
@@ -226,6 +265,7 @@ class _HostRow extends ConsumerWidget {
     required this.subtitle,
     required this.active,
     required this.onTap,
+    this.actionLabel,
     this.relay,
   });
 
@@ -234,18 +274,26 @@ class _HostRow extends ConsumerWidget {
   final String subtitle;
   final bool active;
   final VoidCallback onTap;
+
+  /// A visible action (install 本机, manage the removed host) instead of a
+  /// live status dot; the row's subtitle carries the reason.
+  final String? actionLabel;
   final RelayHost? relay;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final scheme = Theme.of(context).colorScheme;
+    // Last tunnel path recorded for this relay host (survives restarts).
+    final lastPath = host.kind == HostKind.relay ? ref.watch(relayPathProvider.select((p) => p[host.id])) : null;
     // Live state for 本机 and the active remote host; presence for relay
     // hosts; nothing for idle SSH hosts (connecting just to show a dot
     // would cost a login).
-    final HostStatusView? view = host.isLocal || active
-        ? watchHostStatus(ref, host)
+    final HostStatusView? view = actionLabel != null
+        ? null
+        : host.isLocal || active
+        ? watchHostStatus(ref, host, lastPath: lastPath)
         : relay != null
-        ? HostStatusView.ofRelayHost(relay!)
+        ? HostStatusView.ofRelayHost(relay!, lastPath: lastPath)
         : null;
     return Semantics(
       key: ValueKey('host-row-${host.kind.name}-${host.id}'),
@@ -257,7 +305,9 @@ class _HostRow extends ConsumerWidget {
         title: title,
         subtitle: subtitle,
         onTap: onTap,
-        value: view == null
+        value: actionLabel != null
+            ? Text(actionLabel!)
+            : view == null
             ? null
             : Row(
                 mainAxisSize: MainAxisSize.min,

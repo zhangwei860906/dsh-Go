@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:dsh_app/remote/relay/relay_backend.dart';
 import 'package:dsh_app/remote/secret_store.dart';
+import 'package:dsh_app/runtime/runtime_bridge.dart';
 import 'package:dsh_app/runtime/runtime_state.dart';
 import 'package:dsh_app/state/connection_state.dart';
 import 'package:dsh_app/state/hosts_state.dart';
@@ -70,7 +71,22 @@ void main() {
     });
   });
 
-  Future<ProviderContainer> pump(WidgetTester tester, RelayBackend backend, {double width = 390}) async {
+  Future<ProviderContainer> pump(
+    WidgetTester tester,
+    RelayBackend backend, {
+    double width = 390,
+    LocalRuntimeState localRuntime = const LocalRuntimeState(loaded: true, status: runningStatus),
+    List<SshHostConfig>? ssh,
+    HostRef? activeHost,
+  }) async {
+    if (ssh != null || activeHost != null) {
+      SharedPreferences.setMockInitialValues({
+        HostsController.prefsKey: jsonEncode([
+          for (final host in ssh ?? const [sampleSsh]) host.toJson(),
+        ]),
+        if (activeHost != null) ActiveHostController.prefsKey: activeHost.encode(),
+      });
+    }
     usePhoneSurface(tester);
     tester.view.physicalSize = Size(width * 2, 844 * 2);
     await tester.pumpWidget(
@@ -82,9 +98,7 @@ void main() {
           networkKicksProvider.overrideWithValue(const Stream.empty()),
           relayBackendProvider.overrideWithValue(backend),
           hostLinkStatusProvider.overrideWith((ref, host) => Stream.value(HostLinkStatus.idle)),
-          localRuntimeProvider.overrideWith(
-            () => FakeRuntime(const LocalRuntimeState(loaded: true, status: runningStatus)),
-          ),
+          localRuntimeProvider.overrideWith(() => FakeRuntime(localRuntime)),
         ],
       ),
     );
@@ -198,4 +212,71 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
+
+  testWidgets('a build without the local runtime still shows 本机 with its reason and action', (tester) async {
+    await pump(tester, FakeRelayBackend(), localRuntime: const LocalRuntimeState(loaded: true, available: false));
+    final local = find.byKey(const ValueKey('host-row-local-local'));
+    expect(local, findsOneWidget);
+    expect(find.descendant(of: local, matching: find.text('本机')), findsOneWidget);
+    expect(find.descendant(of: local, matching: find.text('这台设备暂时不能在本机运行 DSH')), findsOneWidget);
+    expect(find.descendant(of: local, matching: find.text('改用远程主机')), findsOneWidget);
+    // The action goes where it can be recovered: the host list.
+    await tester.tap(local);
+    await frames(tester);
+    expect(find.byType(RemoteScreen), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('an installed build with no runtime shows 本机 and how to install it', (tester) async {
+    await pump(
+      tester,
+      FakeRelayBackend(),
+      localRuntime: const LocalRuntimeState(
+        loaded: true,
+        status: RuntimeStatus(phase: RuntimePhase.notInstalled, bundledVersion: 'r1'),
+      ),
+    );
+    final local = find.byKey(const ValueKey('host-row-local-local'));
+    expect(local, findsOneWidget);
+    expect(find.descendant(of: local, matching: find.text('本机未安装运行环境')), findsOneWidget);
+    expect(find.descendant(of: local, matching: find.text('安装运行环境')), findsOneWidget);
+  });
+
+  testWidgets('an empty SSH list still offers its own SSH entry next to 本机 and network', (tester) async {
+    await pump(tester, FakeRelayBackend(), ssh: const []);
+    const sshEntry = ValueKey('ssh-connection-entry');
+    expect(find.byKey(const ValueKey('host-row-local-local')), findsOneWidget);
+    expect(find.byKey(sshEntry), findsOneWidget);
+    expect(find.byKey(networkEntry), findsOneWidget);
+    expect(find.text('添加 SSH 主机'), findsOneWidget);
+    expect(find.text('需要那台主机开着 SSH，并装好 DSH'), findsOneWidget);
+    // Distinct labels for the three channels.
+    expect(find.text('本机'), findsOneWidget);
+    expect(find.text('网络连接'), findsOneWidget);
+    await tester.tap(find.byKey(sshEntry));
+    await frames(tester);
+    expect(find.byType(RemoteScreen), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a removed active SSH host says so and exposes no local connection', (tester) async {
+    final container = await pump(
+      tester,
+      FakeRelayBackend(),
+      ssh: const [sampleSsh],
+      activeHost: const HostRef.ssh('ssh-gone'),
+    );
+    for (var i = 0; i < 20 && !container.read(hostsProvider).loaded; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    expect(container.read(activeHostProvider), const HostRef.ssh('ssh-gone'));
+    expect(find.byKey(const ValueKey('host-row-ssh-ssh-gone')), findsOneWidget);
+    expect(find.text('找不到这台主机'), findsWidgets);
+    expect(find.text('管理远程主机'), findsWidgets);
+    // No local connection is handed out under the remote host's label.
+    final connection = container.read(activeConnectionProvider);
+    expect(connection.value, isNull);
+    expect(connection.hasError, isTrue);
+    expect(tester.takeException(), isNull);
+  });
 }

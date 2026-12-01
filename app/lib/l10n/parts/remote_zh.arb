@@ -18,12 +18,28 @@
   "remoteConnectionSettings": "连接设置",
   "remoteAutoConnectOnStartup": "连接上次使用的主机",
   "remoteAutoConnectOnStartupHint": "关闭后从本机开始",
+  "remoteStartupFallback": "没能连上「{name}」，已回到本机",
+  "@remoteStartupFallback": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "remoteStepConnect": "连接服务器",
   "remoteStepVerifyHostKey": "验证主机指纹",
   "remoteStepStartDsh": "启动 DSH",
   "remoteStepTunnel": "建立隧道",
   "remoteConnecting": "正在连接",
   "remoteConnected": "已连接",
+  "remoteConnectedPath": "已连接 · {path}",
+  "@remoteConnectedPath": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
   "remoteReconnecting": "重新连接中",
   "remoteReconnectAttempt": "重新连接中 · 第 {count} 次",
   "@remoteReconnectAttempt": {
@@ -61,7 +77,23 @@
   "remoteErrHostUnreachable": "没能连上远程主机",
   "remoteErrRemoteConnection": "远程连接失败",
   "remoteOnline": "在线",
+  "remoteOnlinePath": "在线 · {path}",
+  "@remoteOnlinePath": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
   "remoteOffline": "离线",
+  "remoteOfflinePath": "离线 · 上次 {path}",
+  "@remoteOfflinePath": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
   "remoteUnavailable": "暂不可用",
   "remoteErrHostNotFound": "找不到这台主机",
   "remoteConnectionStopped": "远程连接已停止",

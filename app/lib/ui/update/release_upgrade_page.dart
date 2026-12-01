@@ -137,7 +137,16 @@ class _ReleaseUpgradePageState extends ConsumerState<ReleaseUpgradePage> {
       );
     }
     if (state?.offer?.state == 'approved') {
-      return _Message(text: l10n.releaseUpgradeApproved, onRefresh: _refresh, label: l10n.releaseUpgradeRefresh);
+      final offer = state!.offer!;
+      final identity = [
+        if (offer.releaseId != null) offer.releaseId,
+        if (offer.version != null) offer.version,
+      ].whereType<String>().join(' · ');
+      return _Message(
+        text: identity.isEmpty ? l10n.releaseUpgradeApproved : '${l10n.releaseUpgradeApproved} · $identity',
+        onRefresh: _refresh,
+        label: l10n.releaseUpgradeRefresh,
+      );
     }
     return _Message(text: l10n.releaseUpgradeNoOffer, onRefresh: _refresh, label: l10n.releaseUpgradeRefresh);
   }

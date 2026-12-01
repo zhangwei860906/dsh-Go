@@ -18,12 +18,28 @@
   "remoteConnectionSettings": "Connection settings",
   "remoteAutoConnectOnStartup": "Connect to the last host",
   "remoteAutoConnectOnStartupHint": "When off, start on this phone",
+  "remoteStartupFallback": "Couldn’t reach “{name}”; using this phone",
+  "@remoteStartupFallback": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "remoteStepConnect": "Connect to server",
   "remoteStepVerifyHostKey": "Verify host fingerprint",
   "remoteStepStartDsh": "Start DSH",
   "remoteStepTunnel": "Create tunnel",
   "remoteConnecting": "Connecting",
   "remoteConnected": "Connected",
+  "remoteConnectedPath": "Connected · {path}",
+  "@remoteConnectedPath": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
   "remoteReconnecting": "Reconnecting",
   "remoteReconnectAttempt": "Reconnecting · Attempt {count}",
   "remoteErrInvalidServer": "Invalid server address",
@@ -47,7 +63,23 @@
   "remoteErrHostUnreachable": "Can’t reach the remote host",
   "remoteErrRemoteConnection": "Couldn’t connect remotely",
   "remoteOnline": "Online",
+  "remoteOnlinePath": "Online · {path}",
+  "@remoteOnlinePath": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
   "remoteOffline": "Offline",
+  "remoteOfflinePath": "Offline · Last {path}",
+  "@remoteOfflinePath": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
   "remoteUnavailable": "Unavailable",
   "remoteErrHostNotFound": "Host not found",
   "remoteConnectionStopped": "Remote connection stopped",

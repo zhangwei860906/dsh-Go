@@ -8,7 +8,6 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../l10n/l10n.dart';
 import '../../state/star_prompt.dart' show starPromptGateProvider, starPromptProvider;
 import '../../state/update_state.dart';
-import '../../update/paw_ios_release.dart';
 import '../../update/release.dart' show releaseNotesFor;
 import '../../update/privileged_installer.dart';
 import '../../update/update_config.dart';
@@ -23,6 +22,7 @@ import '../star/star_prompt_dialog.dart' show openStarProject;
 import '../theme/app_icons.dart';
 import '../theme/theme.dart';
 import '../common/brief_notice.dart';
+import 'release_upgrade_page.dart';
 
 /// The update offer: version, size, notes, and the download → install flow
 /// (progress lives in [appUpdateProvider], so closing the sheet doesn't stop it).
@@ -167,20 +167,13 @@ class _UpdateSheetState extends ConsumerState<UpdateSheet> {
     );
   }
 
-  Future<void> _installPawIos(BuildContext context, Uri shownManifest) async {
-    final controller = ref.read(appUpdateProvider.notifier);
-    await controller.check();
-    if (!context.mounted) return;
-    final messenger = ScaffoldMessenger.maybeOf(context);
-    if (ref.read(appUpdateProvider).noticePage != shownManifest) {
-      messenger?.showSnackBar(SnackBar(content: Text(context.l10n.updateCheckUnavailable)));
-      return;
-    }
-    final ok = await launchUrl(pawIosInstallerUri(shownManifest), mode: LaunchMode.externalApplication)
-        .catchError((_) => false);
-    if (!ok && context.mounted) {
-      messenger?.showSnackBar(SnackBar(content: Text(context.l10n.pawIosUpdateInstallerFailed)));
-    }
+  Future<void> _installPawIos(BuildContext context) async {
+    // The legacy feed's itms-services URL can install a build without a desk
+    // ticket or an owner approval, so this entry no longer launches it. The old
+    // button now lands on the one unified upgrade page, which reads the same
+    // formal ticket the App and the release chat show and signs exactly that.
+    final navigator = Navigator.of(context);
+    await navigator.push(MaterialPageRoute<void>(builder: (_) => const ReleaseUpgradePage()));
   }
 
   Future<void> _openPage(BuildContext context, Uri? page) async {
@@ -613,7 +606,7 @@ class _UpdateSheetState extends ConsumerState<UpdateSheet> {
                 busy(l10n.updateCheck)
               else
                 pair(l10n.commonLater, close, l10n.pawIosUpdateInstall,
-                    () => unawaited(_installPawIos(context, notice)))
+                    () => unawaited(_installPawIos(context)))
             else
               pair(l10n.commonLater, close, l10n.updateOpenReleasePage, () => unawaited(_openPage(context, notice))),
           if (!update.isSkipped)

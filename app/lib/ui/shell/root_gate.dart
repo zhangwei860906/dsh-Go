@@ -123,11 +123,36 @@ class _RootGateState extends ConsumerState<RootGate> {
     _setupUsage = ref.read(usageStatsProvider.notifier).beginOperation(kind);
   }
 
+  /// Says once why a cold start entered 本机 instead of the saved host, with
+  /// the host list one tap away.
+  void _notifyFallback(StartupHostFallback? fallback) {
+    if (fallback == null || _fallbackNotified) return;
+    _fallbackNotified = true;
+    final savedHost = fallback.savedHost;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final l10n = context.l10n;
+      final name = ref.read(hostNameProvider(savedHost)) ?? l10n.commonRemoteHost;
+      ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+        SnackBar(
+          content: Text(l10n.remoteStartupFallback(name)),
+          action: SnackBarAction(
+            label: l10n.remoteManageHosts,
+            onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const RemoteScreen())),
+          ),
+        ),
+      );
+    });
+  }
+
   /// The setup step asks 本机 or 远程主机 first ([runtimeStepAsks]).
   bool _chooseRuntime = false;
 
   /// The host list is open over the setup step.
   bool _pickingRemote = false;
+
+  /// The cold-start fallback notice has been shown (once per launch).
+  bool _fallbackNotified = false;
 
   /// First run on this phone, setting up while the runtime unpacks
   /// (docs/design/onboarding-parallel-setup.md).
@@ -327,6 +352,13 @@ class _RootGateState extends ConsumerState<RootGate> {
     // The last host comes back while the splash shows, so a phone without
     // the runtime doesn't open on 本机 for a frame before its remote host.
     ref.read(activeHostProvider);
+
+    // A restored remote host that never connects must not hide 本机 and its
+    // history: after a short grace this enters 本机 once (the saved host is
+    // kept) and this notice says so, with the host list one tap away.
+    ref.watch(startupHostGuardProvider);
+    ref.listen(startupHostFallbackProvider, (_, next) => _notifyFallback(next));
+    _notifyFallback(ref.watch(startupHostFallbackProvider));
 
     // "重置运行环境" sends the user back through setup; 「卸载运行环境」
     // (localDeclined) stays home.
