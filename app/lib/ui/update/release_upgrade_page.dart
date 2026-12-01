@@ -13,6 +13,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../l10n/l10n.dart';
 import '../../state/read_list_identity.dart';
 import '../../update/release_desk.dart';
+import 'channel_acceptance_page.dart';
 import '../settings/release_owner_key_dialog.dart';
 import '../settings/settings_widgets.dart';
 import '../shell/page_frame.dart';
@@ -98,6 +99,13 @@ class _ReleaseUpgradePageState extends ConsumerState<ReleaseUpgradePage> {
               title: l10n.releaseOwnerKeyTitle,
               subtitle: l10n.releaseOwnerKeySubtitle,
               onTap: () => unawaited(showReleaseOwnerKeyDialog(context)),
+            ),
+            SettingsTile(
+              key: const ValueKey('release-acceptance-entry'),
+              title: l10n.releaseAcceptanceEntry,
+              onTap: () => unawaited(
+                Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const ChannelAcceptancePage())),
+              ),
             ),
           ],
         ),

@@ -17223,6 +17223,79 @@ class L10nZh extends L10n {
   String get releaseUpgradeRefresh => '刷新';
 
   @override
+  String get releaseAcceptanceEntry => '通道验收 / 生成设备回执';
+
+  @override
+  String get releaseAcceptanceTitle => '通道验收';
+
+  @override
+  String get releaseAcceptanceTicket => '票据';
+
+  @override
+  String get releaseAcceptanceRelease => '发布';
+
+  @override
+  String get releaseAcceptanceDevice => '设备';
+
+  @override
+  String get releaseAcceptanceManifest => '清单 SHA-256';
+
+  @override
+  String get releaseAcceptanceLocal => '本机';
+
+  @override
+  String get releaseAcceptanceSsh => 'SSH';
+
+  @override
+  String get releaseAcceptanceRelay => '远程';
+
+  @override
+  String get releaseAcceptanceHistory => '会话历史';
+
+  @override
+  String get releaseAcceptancePass => 'PASS';
+
+  @override
+  String get releaseAcceptancePending => '待检测';
+
+  @override
+  String get releaseAcceptanceDetect => '检测当前通道';
+
+  @override
+  String get releaseAcceptanceExport => '导出回执';
+
+  @override
+  String get releaseAcceptanceNoConnection => '当前通道未连接，未记录任何检查';
+
+  @override
+  String get releaseAcceptanceNoHistory => '会话历史为空或未加载，未记录任何检查';
+
+  @override
+  String releaseAcceptanceRecorded(String host) {
+    return '已记录 $host 的通道与会话历史';
+  }
+
+  @override
+  String get releaseAcceptanceRecordFailed => '检查未能保存';
+
+  @override
+  String releaseAcceptanceExported(String path) {
+    return '回执已保存：$path';
+  }
+
+  @override
+  String get releaseAcceptanceExportFailed => '导出失败，回执没有写入';
+
+  @override
+  String get releaseAcceptanceLoadFailed => '无法读取发布通告';
+
+  @override
+  String get releaseAcceptanceNoNotice => '当前没有待验收的版本';
+
+  @override
+  String get releaseAcceptanceIdentityIncomplete => '已批准，但通告缺少回执身份字段';
+
+  @override
   String get remoteDshMode => '实例管理';
 
   @override

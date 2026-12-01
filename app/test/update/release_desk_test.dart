@@ -99,7 +99,7 @@ void main() {
         'offer': {
           'ticket': 'a' * 64, 'state': 'approved',
           'release_id': 'dsh-go-paw-1.3.1-16', 'version': '1.3.1+16',
-          'manifest_sha256': 'b' * 64,
+          'manifest_sha256': 'b' * 64, 'owner_device_id': 'iphone-16-pro-max',
         },
       };
     final state = await ReleaseDeskTransport(connection).read();
@@ -108,6 +108,7 @@ void main() {
     expect(state.offer!.releaseId, 'dsh-go-paw-1.3.1-16');
     expect(state.offer!.version, '1.3.1+16');
     expect(state.offer!.manifestSha256, 'b' * 64);
+    expect(state.offer!.ownerDeviceId, 'iphone-16-pro-max');
   });
 
   test('approve signs exactly the notice the desk published', () async {

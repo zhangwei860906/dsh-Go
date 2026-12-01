@@ -10150,6 +10150,43 @@
   "releaseUpgradeApproved": "已批准，等待受控安装",
   "releaseUpgradeFailed": "批准未完成",
   "releaseUpgradeRefresh": "刷新",
+  "releaseAcceptanceEntry": "通道验收 / 生成设备回执",
+  "releaseAcceptanceTitle": "通道验收",
+  "releaseAcceptanceTicket": "票据",
+  "releaseAcceptanceRelease": "发布",
+  "releaseAcceptanceDevice": "设备",
+  "releaseAcceptanceManifest": "清单 SHA-256",
+  "releaseAcceptanceLocal": "本机",
+  "releaseAcceptanceSsh": "SSH",
+  "releaseAcceptanceRelay": "远程",
+  "releaseAcceptanceHistory": "会话历史",
+  "releaseAcceptancePass": "PASS",
+  "releaseAcceptancePending": "待检测",
+  "releaseAcceptanceDetect": "检测当前通道",
+  "releaseAcceptanceExport": "导出回执",
+  "releaseAcceptanceNoConnection": "当前通道未连接，未记录任何检查",
+  "releaseAcceptanceNoHistory": "会话历史为空或未加载，未记录任何检查",
+  "releaseAcceptanceRecorded": "已记录 {host} 的通道与会话历史",
+  "@releaseAcceptanceRecorded": {
+    "placeholders": {
+      "host": {
+        "type": "String"
+      }
+    }
+  },
+  "releaseAcceptanceRecordFailed": "检查未能保存",
+  "releaseAcceptanceExported": "回执已保存：{path}",
+  "@releaseAcceptanceExported": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "releaseAcceptanceExportFailed": "导出失败，回执没有写入",
+  "releaseAcceptanceLoadFailed": "无法读取发布通告",
+  "releaseAcceptanceNoNotice": "当前没有待验收的版本",
+  "releaseAcceptanceIdentityIncomplete": "已批准，但通告缺少回执身份字段",
   "remoteDshMode": "实例管理",
   "remoteManaged": "托管启动",
   "remoteAttachOnly": "只连接",

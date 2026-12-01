@@ -18137,6 +18137,79 @@ class L10nEn extends L10n {
   String get releaseUpgradeRefresh => 'Refresh';
 
   @override
+  String get releaseAcceptanceEntry => 'Channel acceptance / device receipt';
+
+  @override
+  String get releaseAcceptanceTitle => 'Channel acceptance';
+
+  @override
+  String get releaseAcceptanceTicket => 'Ticket';
+
+  @override
+  String get releaseAcceptanceRelease => 'Release';
+
+  @override
+  String get releaseAcceptanceDevice => 'Device';
+
+  @override
+  String get releaseAcceptanceManifest => 'Manifest SHA-256';
+
+  @override
+  String get releaseAcceptanceLocal => 'This phone';
+
+  @override
+  String get releaseAcceptanceSsh => 'SSH';
+
+  @override
+  String get releaseAcceptanceRelay => 'Remote';
+
+  @override
+  String get releaseAcceptanceHistory => 'Session history';
+
+  @override
+  String get releaseAcceptancePass => 'PASS';
+
+  @override
+  String get releaseAcceptancePending => 'Pending';
+
+  @override
+  String get releaseAcceptanceDetect => 'Check this channel';
+
+  @override
+  String get releaseAcceptanceExport => 'Export receipt';
+
+  @override
+  String get releaseAcceptanceNoConnection => 'This channel is not connected; nothing was recorded';
+
+  @override
+  String get releaseAcceptanceNoHistory => 'Session history is empty or not loaded; nothing was recorded';
+
+  @override
+  String releaseAcceptanceRecorded(String host) {
+    return 'Recorded the channel and session history for $host';
+  }
+
+  @override
+  String get releaseAcceptanceRecordFailed => 'The check could not be saved';
+
+  @override
+  String releaseAcceptanceExported(String path) {
+    return 'Receipt saved: $path';
+  }
+
+  @override
+  String get releaseAcceptanceExportFailed => 'Export failed; no receipt was written';
+
+  @override
+  String get releaseAcceptanceLoadFailed => 'Could not read the release notice';
+
+  @override
+  String get releaseAcceptanceNoNotice => 'No version is waiting for acceptance';
+
+  @override
+  String get releaseAcceptanceIdentityIncomplete => 'Approved, but the offer is missing receipt identity fields';
+
+  @override
   String get remoteDshMode => 'Instance management';
 
   @override

@@ -33,6 +33,7 @@ class ReleaseOffer {
     this.releaseId,
     this.version,
     this.manifestSha256,
+    this.ownerDeviceId,
   });
 
   final String ticket;
@@ -45,6 +46,10 @@ class ReleaseOffer {
   final String? releaseId;
   final String? version;
   final String? manifestSha256;
+
+  /// The enrolled owner id the desk expects in the approval payload; also
+  /// present on an approved offer so a post-install device receipt can bind it.
+  final String? ownerDeviceId;
 
   factory ReleaseOffer.fromJson(Map<String, Object?> value) {
     final ticket = value['ticket'];
@@ -74,6 +79,7 @@ class ReleaseOffer {
       releaseId: optional('release_id', 128),
       version: version,
       manifestSha256: optional('manifest_sha256', 64),
+      ownerDeviceId: optional('owner_device_id', 128),
     );
   }
 }

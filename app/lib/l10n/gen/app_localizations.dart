@@ -31716,6 +31716,144 @@ abstract class L10n {
   /// **'刷新'**
   String get releaseUpgradeRefresh;
 
+  /// No description provided for @releaseAcceptanceEntry.
+  ///
+  /// In zh, this message translates to:
+  /// **'通道验收 / 生成设备回执'**
+  String get releaseAcceptanceEntry;
+
+  /// No description provided for @releaseAcceptanceTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'通道验收'**
+  String get releaseAcceptanceTitle;
+
+  /// No description provided for @releaseAcceptanceTicket.
+  ///
+  /// In zh, this message translates to:
+  /// **'票据'**
+  String get releaseAcceptanceTicket;
+
+  /// No description provided for @releaseAcceptanceRelease.
+  ///
+  /// In zh, this message translates to:
+  /// **'发布'**
+  String get releaseAcceptanceRelease;
+
+  /// No description provided for @releaseAcceptanceDevice.
+  ///
+  /// In zh, this message translates to:
+  /// **'设备'**
+  String get releaseAcceptanceDevice;
+
+  /// No description provided for @releaseAcceptanceManifest.
+  ///
+  /// In zh, this message translates to:
+  /// **'清单 SHA-256'**
+  String get releaseAcceptanceManifest;
+
+  /// No description provided for @releaseAcceptanceLocal.
+  ///
+  /// In zh, this message translates to:
+  /// **'本机'**
+  String get releaseAcceptanceLocal;
+
+  /// No description provided for @releaseAcceptanceSsh.
+  ///
+  /// In zh, this message translates to:
+  /// **'SSH'**
+  String get releaseAcceptanceSsh;
+
+  /// No description provided for @releaseAcceptanceRelay.
+  ///
+  /// In zh, this message translates to:
+  /// **'远程'**
+  String get releaseAcceptanceRelay;
+
+  /// No description provided for @releaseAcceptanceHistory.
+  ///
+  /// In zh, this message translates to:
+  /// **'会话历史'**
+  String get releaseAcceptanceHistory;
+
+  /// No description provided for @releaseAcceptancePass.
+  ///
+  /// In zh, this message translates to:
+  /// **'PASS'**
+  String get releaseAcceptancePass;
+
+  /// No description provided for @releaseAcceptancePending.
+  ///
+  /// In zh, this message translates to:
+  /// **'待检测'**
+  String get releaseAcceptancePending;
+
+  /// No description provided for @releaseAcceptanceDetect.
+  ///
+  /// In zh, this message translates to:
+  /// **'检测当前通道'**
+  String get releaseAcceptanceDetect;
+
+  /// No description provided for @releaseAcceptanceExport.
+  ///
+  /// In zh, this message translates to:
+  /// **'导出回执'**
+  String get releaseAcceptanceExport;
+
+  /// No description provided for @releaseAcceptanceNoConnection.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前通道未连接，未记录任何检查'**
+  String get releaseAcceptanceNoConnection;
+
+  /// No description provided for @releaseAcceptanceNoHistory.
+  ///
+  /// In zh, this message translates to:
+  /// **'会话历史为空或未加载，未记录任何检查'**
+  String get releaseAcceptanceNoHistory;
+
+  /// No description provided for @releaseAcceptanceRecorded.
+  ///
+  /// In zh, this message translates to:
+  /// **'已记录 {host} 的通道与会话历史'**
+  String releaseAcceptanceRecorded(String host);
+
+  /// No description provided for @releaseAcceptanceRecordFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'检查未能保存'**
+  String get releaseAcceptanceRecordFailed;
+
+  /// No description provided for @releaseAcceptanceExported.
+  ///
+  /// In zh, this message translates to:
+  /// **'回执已保存：{path}'**
+  String releaseAcceptanceExported(String path);
+
+  /// No description provided for @releaseAcceptanceExportFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'导出失败，回执没有写入'**
+  String get releaseAcceptanceExportFailed;
+
+  /// No description provided for @releaseAcceptanceLoadFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'无法读取发布通告'**
+  String get releaseAcceptanceLoadFailed;
+
+  /// No description provided for @releaseAcceptanceNoNotice.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前没有待验收的版本'**
+  String get releaseAcceptanceNoNotice;
+
+  /// No description provided for @releaseAcceptanceIdentityIncomplete.
+  ///
+  /// In zh, this message translates to:
+  /// **'已批准，但通告缺少回执身份字段'**
+  String get releaseAcceptanceIdentityIncomplete;
+
   /// No description provided for @remoteDshMode.
   ///
   /// In zh, this message translates to:
