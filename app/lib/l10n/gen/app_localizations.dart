@@ -31674,6 +31674,48 @@ abstract class L10n {
   /// **'关闭'**
   String get releaseOwnerKeyClose;
 
+  /// No description provided for @releaseUpgradeTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'统一升级'**
+  String get releaseUpgradeTitle;
+
+  /// No description provided for @releaseUpgradeNeedHost.
+  ///
+  /// In zh, this message translates to:
+  /// **'需要先连接 Studio 才能读取发布通告'**
+  String get releaseUpgradeNeedHost;
+
+  /// No description provided for @releaseUpgradeNoOffer.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前没有待批准的版本'**
+  String get releaseUpgradeNoOffer;
+
+  /// No description provided for @releaseUpgradeApprove.
+  ///
+  /// In zh, this message translates to:
+  /// **'升级'**
+  String get releaseUpgradeApprove;
+
+  /// No description provided for @releaseUpgradeApproved.
+  ///
+  /// In zh, this message translates to:
+  /// **'已批准，等待受控安装'**
+  String get releaseUpgradeApproved;
+
+  /// No description provided for @releaseUpgradeFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'批准未完成'**
+  String get releaseUpgradeFailed;
+
+  /// No description provided for @releaseUpgradeRefresh.
+  ///
+  /// In zh, this message translates to:
+  /// **'刷新'**
+  String get releaseUpgradeRefresh;
+
   /// No description provided for @remoteDshMode.
   ///
   /// In zh, this message translates to:

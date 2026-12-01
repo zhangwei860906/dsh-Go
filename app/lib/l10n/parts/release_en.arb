@@ -5,5 +5,12 @@
   "releaseOwnerKeyCopy": "Copy public key",
   "releaseOwnerKeyCopied": "Public key copied",
   "releaseOwnerKeyUnavailable": "This phone's key is unavailable",
-  "releaseOwnerKeyClose": "Close"
+  "releaseOwnerKeyClose": "Close",
+  "releaseUpgradeTitle": "Unified upgrade",
+  "releaseUpgradeNeedHost": "Connect to Studio to read the release notice",
+  "releaseUpgradeNoOffer": "No version is waiting for approval",
+  "releaseUpgradeApprove": "Upgrade",
+  "releaseUpgradeApproved": "Approved; waiting for the controlled install",
+  "releaseUpgradeFailed": "Approval failed",
+  "releaseUpgradeRefresh": "Refresh"
 }

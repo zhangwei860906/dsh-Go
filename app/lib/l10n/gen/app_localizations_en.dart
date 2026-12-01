@@ -18116,6 +18116,27 @@ class L10nEn extends L10n {
   String get releaseOwnerKeyClose => 'Close';
 
   @override
+  String get releaseUpgradeTitle => 'Unified upgrade';
+
+  @override
+  String get releaseUpgradeNeedHost => 'Connect to Studio to read the release notice';
+
+  @override
+  String get releaseUpgradeNoOffer => 'No version is waiting for approval';
+
+  @override
+  String get releaseUpgradeApprove => 'Upgrade';
+
+  @override
+  String get releaseUpgradeApproved => 'Approved; waiting for the controlled install';
+
+  @override
+  String get releaseUpgradeFailed => 'Approval failed';
+
+  @override
+  String get releaseUpgradeRefresh => 'Refresh';
+
+  @override
   String get remoteDshMode => 'Instance management';
 
   @override

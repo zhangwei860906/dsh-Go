@@ -17202,6 +17202,27 @@ class L10nZh extends L10n {
   String get releaseOwnerKeyClose => '关闭';
 
   @override
+  String get releaseUpgradeTitle => '统一升级';
+
+  @override
+  String get releaseUpgradeNeedHost => '需要先连接 Studio 才能读取发布通告';
+
+  @override
+  String get releaseUpgradeNoOffer => '当前没有待批准的版本';
+
+  @override
+  String get releaseUpgradeApprove => '升级';
+
+  @override
+  String get releaseUpgradeApproved => '已批准，等待受控安装';
+
+  @override
+  String get releaseUpgradeFailed => '批准未完成';
+
+  @override
+  String get releaseUpgradeRefresh => '刷新';
+
+  @override
   String get remoteDshMode => '实例管理';
 
   @override

@@ -5,6 +5,7 @@ import 'package:dsh_app/state/star_prompt.dart';
 import 'package:dsh_app/state/update_state.dart';
 import 'package:dsh_app/ui/settings/about_page.dart';
 import 'package:dsh_app/ui/settings/release_owner_key_dialog.dart';
+import 'package:dsh_app/ui/update/release_upgrade_page.dart';
 import 'package:dsh_app/update/owner_approval.dart';
 import 'package:dsh_app/ui/settings/settings_widgets.dart';
 import 'package:dsh_app/ui/theme/theme.dart';
@@ -81,6 +82,7 @@ void main() {
           starPromptStoreProvider.overrideWithValue(store),
           starPromptGateProvider.overrideWithValue(false),
           ownerApprovalKeyProvider.overrideWithValue(OwnerApprovalKey(_KeyStorage())),
+          releaseDeskConnectionProvider.overrideWithValue(null),
         ],
         child: MaterialApp(
           theme: withTestFonts(buildLightTheme()),
@@ -161,6 +163,8 @@ void main() {
     addTearDown(() => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, null));
     await pump(tester);
     await tap(tester, 'settings-version');
+    expect(find.text('统一升级'), findsWidgets);
+    await tap(tester, 'release-owner-key-entry');
     expect(find.text('发布批准密钥'), findsWidgets);
     final pem = tester.widget<SelectableText>(find.byKey(const ValueKey('release-owner-key-pem')));
     expect(pem.data, startsWith('-----BEGIN PUBLIC KEY-----'));
