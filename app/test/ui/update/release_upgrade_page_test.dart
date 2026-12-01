@@ -131,7 +131,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
-          releaseDeskConnectionProvider.overrideWithValue(connection),
+          releaseDeskWireProvider.overrideWithValue(connection == null ? null : ReleaseDeskHttpWire(connection)),
           ownerApprovalKeyProvider.overrideWithValue(OwnerApprovalKey(_MemoryStorage())),
           releaseInstallOriginProvider.overrideWithValue(origin),
           if (handoff != null) releaseIosHandoffProvider.overrideWithValue(handoff),

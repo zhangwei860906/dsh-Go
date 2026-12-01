@@ -82,7 +82,7 @@ void main() {
           starPromptStoreProvider.overrideWithValue(store),
           starPromptGateProvider.overrideWithValue(false),
           ownerApprovalKeyProvider.overrideWithValue(OwnerApprovalKey(_KeyStorage())),
-          releaseDeskConnectionProvider.overrideWithValue(null),
+          releaseDeskWireProvider.overrideWithValue(null),
         ],
         child: MaterialApp(
           theme: withTestFonts(buildLightTheme()),

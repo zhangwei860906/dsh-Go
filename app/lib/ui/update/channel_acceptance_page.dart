@@ -29,7 +29,7 @@ import '../../update/release_desk.dart';
 import '../settings/settings_widgets.dart';
 import '../shell/page_frame.dart';
 import '../theme/theme.dart';
-import 'release_upgrade_page.dart' show releaseDeskConnectionProvider;
+import 'release_upgrade_page.dart' show releaseDeskWireProvider;
 
 final acceptanceCheckStoreProvider = Provider<AcceptanceCheckStore>((ref) => AcceptanceCheckStore());
 
@@ -114,7 +114,7 @@ class _ChannelAcceptancePageState extends ConsumerState<ChannelAcceptancePage> {
   Future<void> _load() async {
     final l10n = appL10n;
     try {
-      final connection = ref.read(releaseDeskConnectionProvider);
+      final connection = ref.read(releaseDeskWireProvider);
       if (connection == null) {
         if (!mounted) return;
         setState(() {

@@ -23,10 +23,17 @@ import '../theme/theme.dart';
 
 /// The active host's authenticated HTTP connection, or null when the phone is
 /// not connected to a Studio that can answer for the desk.
-final releaseDeskConnectionProvider = Provider<DshConnection?>((ref) {
+final releaseDeskWireProvider = Provider<ReleaseDeskWire?>((ref) {
   final live = ref.watch(readListLiveConnectionProvider);
   final carrier = live?.client.carrier;
-  return carrier is DshHttpCarrier ? carrier.connection : null;
+  if (carrier is DshHttpCarrier) return ReleaseDeskHttpWire(carrier.connection);
+  // The Studio host is normally reached over DSH Remote (SSH/relay). The host
+  // service is exposed under settings/ so the existing encrypted carrier can
+  // carry the same desk documents without a second HTTP host.
+  if (live != null && carrier != null && carrier.allowsEndpoint('settings/pawReleaseNotice')) {
+    return ReleaseDeskRemoteWire(live.client);
+  }
+  return null;
 });
 
 final releaseInstallOriginProvider = Provider<String>((_) => approvedInstallOrigin);
@@ -50,7 +57,7 @@ class ReleaseUpgradePage extends ConsumerStatefulWidget {
 
 class _ReleaseUpgradePageState extends ConsumerState<ReleaseUpgradePage> {
   late Future<ReleaseDeskState> _state;
-  DshConnection? _loadedConnection;
+  ReleaseDeskWire? _loadedConnection;
   bool _busy = false;
   String? _failure;
   String? _handedOffTicket;
@@ -63,7 +70,7 @@ class _ReleaseUpgradePageState extends ConsumerState<ReleaseUpgradePage> {
   }
 
   Future<ReleaseDeskState> _load() {
-    final connection = _loadedConnection = ref.read(releaseDeskConnectionProvider);
+    final connection = _loadedConnection = ref.read(releaseDeskWireProvider);
     if (connection == null) {
       return Future.error(const ReleaseDeskException('PAW_RELEASE_HOST_REQUIRED'));
     }
@@ -80,14 +87,14 @@ class _ReleaseUpgradePageState extends ConsumerState<ReleaseUpgradePage> {
   }
 
   Future<void> _approve(ReleaseNotice notice) async {
-    final connection = ref.read(releaseDeskConnectionProvider);
+    final connection = ref.read(releaseDeskWireProvider);
     if (_busy) return;
     if (connection == null || !identical(connection, _loadedConnection)) {
       _refresh();
       return;
     }
     var sameConnection = true;
-    final ownership = ref.listenManual(releaseDeskConnectionProvider, (_, next) {
+    final ownership = ref.listenManual(releaseDeskWireProvider, (_, next) {
       if (!identical(next, connection)) sameConnection = false;
     });
     bool ownsOffer() => mounted && sameConnection;
@@ -98,9 +105,11 @@ class _ReleaseUpgradePageState extends ConsumerState<ReleaseUpgradePage> {
       _handoffFailure = null;
     });
     try {
+      final installOrigin = ref.read(releaseInstallOriginProvider);
       final record = await ReleaseDeskTransport(
         connection,
-        installOrigin: ref.read(releaseInstallOriginProvider),
+        installOrigin: installOrigin,
+        allowBootstrapInstall: connection is ReleaseDeskRemoteWire && installOrigin.isEmpty,
       ).approve(notice, key: ref.read(ownerApprovalKeyProvider), canSubmit: ownsOffer);
       if (!ownsOffer()) return;
       if (record.installationHandoff case final handoff?) {
@@ -108,6 +117,14 @@ class _ReleaseUpgradePageState extends ConsumerState<ReleaseUpgradePage> {
           if (ownsOffer()) _handedOffTicket = record.ticket;
         } else {
           if (ownsOffer()) _handoffFailure = 'PAW_RELEASE_HANDOFF_UNAVAILABLE';
+        }
+      } else {
+        final installUrl = releaseInstallUrl(notice.notes);
+        if (installUrl != null) {
+          final opened = await launchUrl(Uri.parse(installUrl), mode: LaunchMode.externalApplication)
+              .catchError((Object _) => false);
+          if (opened && ownsOffer()) _handedOffTicket = record.ticket;
+          if (!opened && ownsOffer()) _handoffFailure = 'PAW_RELEASE_INSTALL_PAGE_UNAVAILABLE';
         }
       }
       if (ownsOffer()) setState(() => _state = _load());

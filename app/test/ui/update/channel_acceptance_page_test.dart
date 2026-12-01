@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:dsh_app/l10n/l10n.dart';
+import 'package:dsh_app/update/release_desk.dart';
 import 'package:dsh_app/state/connection_state.dart';
 import 'package:dsh_app/state/hosts_state.dart';
 import 'package:dsh_app/state/sessions_state.dart';
@@ -158,7 +159,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
-          releaseDeskConnectionProvider.overrideWithValue(_FakeDesk(approvedOnly: approvedOnly)),
+          releaseDeskWireProvider.overrideWithValue(ReleaseDeskHttpWire(_FakeDesk(approvedOnly: approvedOnly))),
           activeHostProvider.overrideWith(_Host.new),
           localConnectionProvider.overrideWith(() => _Local(local)),
           sessionsProvider.overrideWith(() => _Sessions(sessions)),
