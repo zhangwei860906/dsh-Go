@@ -24,12 +24,15 @@ import 'package:dsh_app/remote/ssh/remote_bootstrap.dart';
 import 'package:dsh_app/remote/ssh/remote_shell.dart';
 import 'package:dsh_app/remote/ssh/ssh_link.dart';
 import 'package:dsh_app/remote/ssh/ssh_transport.dart';
+import 'package:dsh_app/runtime/runtime_state.dart';
 import 'package:dsh_app/state/connection_state.dart';
 import 'package:dsh_app/state/hosts_state.dart';
 import 'package:dsh_app/state/sessions_state.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import '../shell/golden_harness.dart';
 
 void main() {
   final env = Platform.environment;
@@ -173,6 +176,10 @@ void main() {
         overrides: [
           secretStoreProvider.overrideWithValue(secrets),
           networkKicksProvider.overrideWithValue(const Stream.empty()),
+          // A plain test has no services binding; the real runtime controller
+          // would open the dsh/runtime event channel the moment a session is
+          // created. The SSH connection under test does not use it.
+          localRuntimeProvider.overrideWith(() => FakeRuntime(const LocalRuntimeState(loaded: true))),
           sshLinkFactoryProvider.overrideWithValue(
             (ref, cfg) => SshHostLink(
               config: cfg,
