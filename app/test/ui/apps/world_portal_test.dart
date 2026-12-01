@@ -152,5 +152,11 @@ void main() {
     expect(check(entry.replace(scheme: 'http')), NavigationDecision.prevent);
     expect(check(entry.replace(host: '${entry.host}.example.com')), NavigationDecision.prevent);
     expect(check(PawAppPage.entry), NavigationDecision.prevent);
+    // The owner's own sign-in and its callback may load; nothing else may.
+    expect(check(Uri.parse('https://auth.openai.com/authorize?client_id=x')), NavigationDecision.navigate);
+    expect(check(Uri.parse('https://chatgpt.com/auth/callback')), NavigationDecision.navigate);
+    expect(check(Uri.parse('http://auth.openai.com/authorize')), NavigationDecision.prevent);
+    expect(check(Uri.parse('https://evil.example.com/')), NavigationDecision.prevent);
+    expect(check(Uri.parse('https://auth.openai.com.evil.example/')), NavigationDecision.prevent);
   });
 }

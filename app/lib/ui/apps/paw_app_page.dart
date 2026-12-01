@@ -29,10 +29,23 @@ class PawAppPage extends StatefulWidget {
     return _isPawUri(uri) ? NavigationDecision.navigate : NavigationDecision.prevent;
   }
 
+  /// The owner-private workbench needs the owner's own ChatGPT sign-in. The
+  /// sign-in and its callback stay inside this isolated WebView; every other
+  /// site is still refused as a main-frame navigation, and no credential is
+  /// read, stored or forwarded by the app.
+  static const Set<String> workbenchSignInHosts = <String>{
+    'auth.openai.com',
+    'auth0.openai.com',
+    'chatgpt.com',
+    'chat.openai.com',
+  };
+
   static NavigationDecision workbenchNavigationPolicy(NavigationRequest request) {
     if (!request.isMainFrame) return NavigationDecision.navigate;
     final uri = Uri.tryParse(request.url);
-    return uri != null && uri.scheme == 'https' && uri.host == workbenchEntry.host && uri.port == 443
+    if (uri == null || uri.scheme != 'https' || uri.port != 443) return NavigationDecision.prevent;
+    final host = uri.host.toLowerCase();
+    return host == workbenchEntry.host || workbenchSignInHosts.contains(host)
         ? NavigationDecision.navigate
         : NavigationDecision.prevent;
   }
