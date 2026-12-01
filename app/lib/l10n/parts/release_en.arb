@@ -49,5 +49,6 @@
   "releaseAcceptanceExportFailed": "Export failed; no receipt was written",
   "releaseAcceptanceLoadFailed": "Could not read the release notice",
   "releaseAcceptanceNoNotice": "No version is waiting for acceptance",
-  "releaseAcceptanceIdentityIncomplete": "Approved, but the offer is missing receipt identity fields"
+  "releaseAcceptanceIdentityIncomplete": "Approved, but the offer is missing receipt identity fields",
+  "releaseUpgradeTicket": "Ticket"
 }

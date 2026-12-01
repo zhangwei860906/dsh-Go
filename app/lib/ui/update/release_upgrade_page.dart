@@ -210,6 +210,12 @@ class _NoticeCard extends StatelessWidget {
           key: const ValueKey('release-offer-version'),
           style: AppType.tabular(theme.textTheme.titleMedium!),
         ),
+        const SizedBox(height: 4),
+        Text(
+          '${context.l10n.releaseUpgradeTicket}: ${notice.ticket}',
+          key: const ValueKey('release-offer-ticket'),
+          style: theme.textTheme.bodySmall?.copyWith(color: muted),
+        ),
         const SizedBox(height: 8),
         Text(notice.notes, style: theme.textTheme.bodyMedium),
         const SizedBox(height: 8),

@@ -5290,6 +5290,7 @@
   "releaseAcceptanceLoadFailed": "Could not read the release notice",
   "releaseAcceptanceNoNotice": "No version is waiting for acceptance",
   "releaseAcceptanceIdentityIncomplete": "Approved, but the offer is missing receipt identity fields",
+  "releaseUpgradeTicket": "Ticket",
   "remoteDshMode": "Instance management",
   "remoteManaged": "Managed",
   "remoteAttachOnly": "Attach only",

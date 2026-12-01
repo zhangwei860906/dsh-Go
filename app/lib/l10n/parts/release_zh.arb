@@ -49,5 +49,6 @@
   "releaseAcceptanceExportFailed": "导出失败，回执没有写入",
   "releaseAcceptanceLoadFailed": "无法读取发布通告",
   "releaseAcceptanceNoNotice": "当前没有待验收的版本",
-  "releaseAcceptanceIdentityIncomplete": "已批准，但通告缺少回执身份字段"
+  "releaseAcceptanceIdentityIncomplete": "已批准，但通告缺少回执身份字段",
+  "releaseUpgradeTicket": "工单"
 }

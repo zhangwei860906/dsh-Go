@@ -17296,6 +17296,9 @@ class L10nZh extends L10n {
   String get releaseAcceptanceIdentityIncomplete => '已批准，但通告缺少回执身份字段';
 
   @override
+  String get releaseUpgradeTicket => '工单';
+
+  @override
   String get remoteDshMode => '实例管理';
 
   @override

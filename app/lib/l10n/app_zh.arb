@@ -10187,6 +10187,7 @@
   "releaseAcceptanceLoadFailed": "无法读取发布通告",
   "releaseAcceptanceNoNotice": "当前没有待验收的版本",
   "releaseAcceptanceIdentityIncomplete": "已批准，但通告缺少回执身份字段",
+  "releaseUpgradeTicket": "工单",
   "remoteDshMode": "实例管理",
   "remoteManaged": "托管启动",
   "remoteAttachOnly": "只连接",

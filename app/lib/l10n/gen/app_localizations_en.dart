@@ -18210,6 +18210,9 @@ class L10nEn extends L10n {
   String get releaseAcceptanceIdentityIncomplete => 'Approved, but the offer is missing receipt identity fields';
 
   @override
+  String get releaseUpgradeTicket => 'Ticket';
+
+  @override
   String get remoteDshMode => 'Instance management';
 
   @override

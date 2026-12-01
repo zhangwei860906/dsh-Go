@@ -31854,6 +31854,12 @@ abstract class L10n {
   /// **'已批准，但通告缺少回执身份字段'**
   String get releaseAcceptanceIdentityIncomplete;
 
+  /// No description provided for @releaseUpgradeTicket.
+  ///
+  /// In zh, this message translates to:
+  /// **'工单'**
+  String get releaseUpgradeTicket;
+
   /// No description provided for @remoteDshMode.
   ///
   /// In zh, this message translates to:

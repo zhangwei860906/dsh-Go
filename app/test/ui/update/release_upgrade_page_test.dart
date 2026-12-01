@@ -108,6 +108,8 @@ void main() {
     final connection = _FakeConnection();
     await pump(tester, connection);
     expect(find.text('dsh-go-paw-1.3.1-15 · 1.3.1+15'), findsOneWidget);
+    // The app shows the same ticket the fixed release chat renders.
+    expect(find.text('工单: ${'a' * 64}'), findsOneWidget);
     expect(find.text('PAW 工作台恢复'), findsOneWidget);
     expect(find.text('ios.install'), findsOneWidget);
     expect(find.text('当前没有待批准的版本'), findsNothing);
