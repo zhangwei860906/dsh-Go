@@ -16,6 +16,8 @@
 // bootstrap), so the account's real ~/.dsh and ~/.dsh-app-remote are never
 // touched. No model prompts are sent.
 
+import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:dsh_app/remote/link_status.dart';
@@ -28,6 +30,7 @@ import 'package:dsh_app/runtime/runtime_state.dart';
 import 'package:dsh_app/state/connection_state.dart';
 import 'package:dsh_app/state/hosts_state.dart';
 import 'package:dsh_app/state/sessions_state.dart';
+import 'package:dsh_client/dsh_client.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -123,6 +126,78 @@ void main() {
     },
     skip: skip,
     timeout: const Timeout(Duration(minutes: 3)),
+  );
+
+  test(
+    'a new reply arrives over SSH and again after the link drops',
+    () async {
+      if (config.hostKeyFingerprint == null) {
+        final key = await fetchHostKey(config);
+        config = config.copyWith(hostKeyType: () => key.type, hostKeyFingerprint: () => key.fingerprint);
+      }
+      final l = link(config);
+      final client = await l.open().timeout(const Duration(seconds: 90));
+      final model = await _FakeModel.start();
+      addTearDown(model.close);
+      const provider = 'custom-ssh-live';
+      const modelId = 'ssh-live-model';
+      final keyRef = deriveProviderKeyRef(provider);
+      await client.saveProvider(
+        ProviderProfile(
+          route: provider,
+          api: ProviderApi.openaiCompletions.wire,
+          baseUrl: model.baseUrl,
+          apiKeyEnv: keyRef,
+          models: const [
+            ProviderModelSpec(id: modelId, contextWindow: 8192, maxTokens: 1024, extra: {'reasoningEfforts': false}),
+          ],
+        ),
+      );
+      await client.setProviderKey('local-ssh-fixture', ref: keyRef);
+      final sessionId = (await client.createSession(cwd: l.resolvedWorkingDirectory)).sessionId;
+      await client.setModel(sessionId, provider: provider, model: modelId);
+
+      Future<String> round(String text) async {
+        final events = StreamIterator(
+          client.watch(
+            sessionId,
+            options: const WatchOptions(includeHostEvents: false, includeConnectionEvents: false),
+          ),
+        );
+        try {
+          while (await events.moveNext().timeout(const Duration(seconds: 45))) {
+            if (events.current is SessionSnapshotEvent) break;
+          }
+          await client.prompt(sessionId, text);
+          while (await events.moveNext().timeout(const Duration(seconds: 45))) {
+            if (events.current case AssistantMessageEvent(:final message) when message.text == model.reply) {
+              return message.text;
+            }
+            if (events.current case TurnEndedEvent(:final reason)) {
+              if (!reason.isCompleted) {
+                throw StateError('turn ended ${reason.kind}: ${reason.error ?? reason.cancelCause ?? 'no detail'}');
+              }
+              break;
+            }
+          }
+        } finally {
+          await events.cancel();
+        }
+        throw StateError('no reply to "$text" over SSH');
+      }
+
+      expect(await round('first over ssh'), model.reply);
+      l.debugDropTransport();
+      final deadline = DateTime.now().add(const Duration(seconds: 45));
+      while (!l.status.isConnected && DateTime.now().isBefore(deadline)) {
+        await Future<void>.delayed(const Duration(milliseconds: 100));
+      }
+      expect(l.status.isConnected, isTrue);
+      expect(await round('second over ssh'), model.reply);
+      expect((await client.listSessions()).map((s) => s.sessionId), contains(sessionId));
+    },
+    skip: skip,
+    timeout: const Timeout(Duration(minutes: 4)),
   );
 
   test(
@@ -234,4 +309,53 @@ void main() {
       throwsA(isA<HostLinkError>().having((e) => e.kind, 'kind', HostLinkErrorKind.authFailed)),
     );
   }, skip: skip);
+}
+
+
+/// Minimal OpenAI-compatible streaming peer for the live SSH round trip. It
+/// never leaves the loopback interface and answers every completion with the
+/// same plain-text reply.
+class _FakeModel {
+  _FakeModel(this._server);
+
+  final HttpServer _server;
+  final reply = 'ssh-live-reply';
+
+  String get baseUrl => 'http://127.0.0.1:${_server.port}';
+
+  static Future<_FakeModel> start() async {
+    final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    final model = _FakeModel(server);
+    server.listen(model._handle);
+    return model;
+  }
+
+  Future<void> _handle(HttpRequest request) async {
+    if (request.uri.path == '/v1/models') {
+      request.response.headers.contentType = ContentType.json;
+      request.response.write(jsonEncode({'data': [{'id': 'ssh-live-model', 'object': 'model'}]}));
+      await request.response.close();
+      return;
+    }
+    if (request.method != 'POST' || !request.uri.path.endsWith('/chat/completions')) {
+      request.response.statusCode = HttpStatus.notFound;
+      await request.response.close();
+      return;
+    }
+    await request.drain<void>();
+    request.response.headers.contentType = ContentType('text', 'event-stream');
+    String chunk(Map<String, Object?> delta, [String? finish]) => 'data: ${jsonEncode({
+      'id': 'ssh-live',
+      'object': 'chat.completion.chunk',
+      'choices': [
+        {'index': 0, 'delta': delta, 'finish_reason': finish},
+      ],
+    })}\n\n';
+    request.response.write(chunk({'role': 'assistant', 'content': reply}));
+    request.response.write(chunk(const {}, 'stop'));
+    request.response.write('data: [DONE]\n\n');
+    await request.response.close();
+  }
+
+  Future<void> close() => _server.close(force: true);
 }
