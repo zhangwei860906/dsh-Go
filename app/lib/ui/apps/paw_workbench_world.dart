@@ -10,6 +10,7 @@ import '../../state/hosts_state.dart';
 import '../../state/paw_workbench_store.dart';
 import '../../state/read_list_epoch.dart';
 import '../../state/read_list_identity.dart';
+import 'paw_app_page.dart';
 import 'paw_native_read_page.dart';
 
 /// Loads the verified PAW workbench through the selected DSH host.
@@ -103,6 +104,12 @@ class _PawWorkbenchWorldState extends ConsumerState<PawWorkbenchWorld> {
         active.hostId == selected.hostId;
   }
 
+  void _openSite() {
+    Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(builder: (_) => const PawAppPage(workbench: true)),
+    );
+  }
+
   Widget _hostUnavailable(BuildContext context) {
     final l10n = context.l10n;
     return Center(
@@ -117,6 +124,7 @@ class _PawWorkbenchWorldState extends ConsumerState<PawWorkbenchWorld> {
               onPressed: () => _adopt(ref.read(readListLiveConnectionProvider)),
               child: Text(l10n.commonRetry),
             ),
+            TextButton(onPressed: _openSite, child: Text(l10n.worldWorkbenchOriginalSite)),
             TextButton(onPressed: widget.onExit, child: Text(l10n.worldHome)),
           ],
         ),
@@ -157,6 +165,7 @@ class _PawWorkbenchWorldState extends ConsumerState<PawWorkbenchWorld> {
       key: ValueKey('paw-host-$hostKey-$_generation'),
       connection: carrier.connection,
       onExit: widget.onExit,
+      onOriginalSite: _openSite,
       isAuthorized: _authorized,
       storage: value,
       onStorageChanged: (kind, op, key, value) =>

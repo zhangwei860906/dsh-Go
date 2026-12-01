@@ -22,6 +22,7 @@ class PawNativeReadPage extends StatefulWidget {
     required this.storage,
     required this.onStorageChanged,
     required this.onDiscuss,
+    this.onOriginalSite,
     this.routeRequested,
     this.active = true,
   });
@@ -31,6 +32,7 @@ class PawNativeReadPage extends StatefulWidget {
   final Map<String, Map<String, String>> storage;
   final void Function(String storage, String op, String key, String? value) onStorageChanged;
   final Future<void> Function(String text, String? pin) onDiscuss;
+  final VoidCallback? onOriginalSite;
   final ValueNotifier<String?>? routeRequested;
   final bool active;
 
