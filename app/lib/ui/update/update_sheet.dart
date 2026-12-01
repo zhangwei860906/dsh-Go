@@ -8,6 +8,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../l10n/l10n.dart';
 import '../../state/star_prompt.dart' show starPromptGateProvider, starPromptProvider;
 import '../../state/update_state.dart';
+import '../../update/paw_ios_release.dart';
 import '../../update/release.dart' show releaseNotesFor;
 import '../../update/privileged_installer.dart';
 import '../../update/update_config.dart';
@@ -164,6 +165,22 @@ class _UpdateSheetState extends ConsumerState<UpdateSheet> {
         ),
       ),
     );
+  }
+
+  Future<void> _installPawIos(BuildContext context, Uri shownManifest) async {
+    final controller = ref.read(appUpdateProvider.notifier);
+    await controller.check();
+    if (!context.mounted) return;
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    if (ref.read(appUpdateProvider).noticePage != shownManifest) {
+      messenger?.showSnackBar(SnackBar(content: Text(context.l10n.updateCheckUnavailable)));
+      return;
+    }
+    final ok = await launchUrl(pawIosInstallerUri(shownManifest), mode: LaunchMode.externalApplication)
+        .catchError((_) => false);
+    if (!ok && context.mounted) {
+      messenger?.showSnackBar(SnackBar(content: Text(context.l10n.pawIosUpdateInstallerFailed)));
+    }
   }
 
   Future<void> _openPage(BuildContext context, Uri? page) async {
@@ -417,8 +434,10 @@ class _UpdateSheetState extends ConsumerState<UpdateSheet> {
         icon: AppIcons.info,
         background: colors.infoContainer,
         foreground: colors.onInfoContainer,
-        title: l10n.harmonyUpdateNoticeTitle,
-        text: update.noticePage == null ? l10n.harmonyUpdateNoticeNoPage : l10n.harmonyUpdateNoticeText,
+        title: ref.watch(pawIosUpdateFeedProvider) == null
+            ? l10n.harmonyUpdateNoticeTitle : l10n.pawIosUpdateTitle,
+        text: ref.watch(pawIosUpdateFeedProvider) != null ? l10n.pawIosUpdateConfirm
+            : update.noticePage == null ? l10n.harmonyUpdateNoticeNoPage : l10n.harmonyUpdateNoticeText,
       );
     }
     if (_selfUpdateStatus(context, update) case final status?) return status;
@@ -589,7 +608,14 @@ class _UpdateSheetState extends ConsumerState<UpdateSheet> {
               child: Text(l10n.commonClose),
             )
           else
-            pair(l10n.commonLater, close, l10n.updateOpenReleasePage, () => unawaited(_openPage(context, notice))),
+            if (ref.watch(pawIosUpdateFeedProvider) != null)
+              if (update.check == UpdateCheckPhase.checking)
+                busy(l10n.updateCheck)
+              else
+                pair(l10n.commonLater, close, l10n.pawIosUpdateInstall,
+                    () => unawaited(_installPawIos(context, notice)))
+            else
+              pair(l10n.commonLater, close, l10n.updateOpenReleasePage, () => unawaited(_openPage(context, notice))),
           if (!update.isSkipped)
             TextButton(
               onPressed: () {

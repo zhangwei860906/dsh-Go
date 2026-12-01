@@ -26607,6 +26607,18 @@ class L10nZh extends L10n {
   }
 
   @override
+  String get pawIosUpdateTitle => '整版本升级';
+
+  @override
+  String get pawIosUpdateConfirm => '点击升级后，由 iOS 打开安装确认。';
+
+  @override
+  String get pawIosUpdateInstall => '升级';
+
+  @override
+  String get pawIosUpdateInstallerFailed => '无法打开 iOS 安装，请稍后重试。';
+
+  @override
   String get usageStatsTitle => '发送匿名使用统计';
 
   @override

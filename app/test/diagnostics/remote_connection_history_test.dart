@@ -695,6 +695,9 @@ void main() {
             timer.fire();
             expect(transport.pings, 1);
             expect(link.status.phase, HostLinkPhase.connected);
+            // Real ticks are seconds apart. Yield so the single-flight probe
+            // can clear before driving the next distinct heartbeat.
+            await Future<void>.delayed(Duration.zero);
             timer.fire();
             expect(transport.pings, 2);
             expect(timer.tick, 2);

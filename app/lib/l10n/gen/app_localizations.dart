@@ -48840,6 +48840,30 @@ abstract class L10n {
   /// **'正在下载 {percent}%'**
   String updateDownloadingPercent(int percent);
 
+  /// No description provided for @pawIosUpdateTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'整版本升级'**
+  String get pawIosUpdateTitle;
+
+  /// No description provided for @pawIosUpdateConfirm.
+  ///
+  /// In zh, this message translates to:
+  /// **'点击升级后，由 iOS 打开安装确认。'**
+  String get pawIosUpdateConfirm;
+
+  /// No description provided for @pawIosUpdateInstall.
+  ///
+  /// In zh, this message translates to:
+  /// **'升级'**
+  String get pawIosUpdateInstall;
+
+  /// No description provided for @pawIosUpdateInstallerFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'无法打开 iOS 安装，请稍后重试。'**
+  String get pawIosUpdateInstallerFailed;
+
   /// No description provided for @usageStatsTitle.
   ///
   /// In zh, this message translates to:

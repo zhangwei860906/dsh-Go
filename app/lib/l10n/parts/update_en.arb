@@ -82,5 +82,9 @@
   "updateOpenPermissionSettings": "Turn on",
   "updateNoAbiPackage": "No {abi} package for this release yet. Check the release page.",
   "updateNoPackage": "No package for this release yet. Check the release page.",
-  "updateDownloadingPercent": "Downloading {percent}%"
+  "updateDownloadingPercent": "Downloading {percent}%",
+  "pawIosUpdateTitle": "Full app update",
+  "pawIosUpdateConfirm": "Tap Update to open the iOS installation confirmation.",
+  "pawIosUpdateInstall": "Update",
+  "pawIosUpdateInstallerFailed": "Could not open the iOS installer. Try again later."
 }

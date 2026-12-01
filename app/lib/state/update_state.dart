@@ -10,6 +10,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../update/checker.dart';
 import '../update/downloader.dart';
 import '../update/installer.dart';
+import '../update/paw_ios_release.dart';
 import '../update/privileged_installer.dart';
 import '../update/release.dart';
 import '../update/update_config.dart';
@@ -30,6 +31,9 @@ final updateHttpProvider = Provider<UpdateHttp>((ref) => IoUpdateHttp());
 final updateInstallerProvider = Provider<UpdateInstaller>((ref) => const ChannelUpdateInstaller());
 final privilegedInstallerProvider = Provider<PrivilegedInstaller>((ref) => const ChannelPrivilegedInstaller());
 final updateSourcesProvider = Provider<UpdateSources>((ref) => defaultUpdateSources());
+final pawIosUpdateFeedProvider = Provider<Uri?>(
+  (ref) => ref.watch(operatingSystemProvider) == 'ios' ? pawIosReleaseFeed(pawIosFeed) : null,
+);
 final updateClockProvider = Provider<DateTime Function()>((ref) => DateTime.now);
 
 /// Flutter's `appFlavor` (`--flavor arm64`); the native ABI is the fallback.
@@ -341,7 +345,8 @@ class AppUpdateController extends Notifier<AppUpdateState> {
   /// build and ABI once the native side said them.
   String _userAgent = updaterUserAgent(version: AppInfo.version.split('+').first);
 
-  bool get _noticeOnly => ref.read(operatingSystemProvider) == 'ohos';
+  Uri? get _pawIosFeed => ref.read(pawIosUpdateFeedProvider);
+  bool get _noticeOnly => ref.read(operatingSystemProvider) == 'ohos' || _pawIosFeed != null;
 
   UpdateInstaller get _installer => ref.read(updateInstallerProvider);
   PrivilegedInstaller get _privileged => ref.read(privilegedInstallerProvider);
@@ -561,7 +566,7 @@ class AppUpdateController extends Notifier<AppUpdateState> {
     ReleaseInfo? cached;
     try {
       final raw = prefs.getString(_latestKey);
-      if (raw != null) cached = parseUpdateManifest(jsonDecode(raw));
+      if (raw != null && _pawIosFeed == null) cached = parseUpdateManifest(jsonDecode(raw));
     } catch (_) {}
     final latest = cached != null && cached.version.isNewerThan(current) ? cached : null;
     if (latest == null) unawaited(prefs.remove(_latestKey));
@@ -629,7 +634,12 @@ class AppUpdateController extends Notifier<AppUpdateState> {
       return ms == null ? null : DateTime.fromMillisecondsSinceEpoch(ms);
     }
 
-    if (!isAutoCheckDue(now: _now(), lastChecked: at(_checkedKey), lastAttempt: at(_attemptKey))) return false;
+    final privateIos = _pawIosFeed != null;
+    if (!isAutoCheckDue(
+      now: _now(),
+      lastChecked: at(privateIos ? _pawIosCheckedKey : _checkedKey),
+      lastAttempt: at(privateIos ? _pawIosAttemptKey : _attemptKey),
+    )) return false;
     await check();
     // Switched off while the check was in flight: keep the result, skip the offer.
     return ref.mounted && state.autoCheck && state.hasUpdate && !state.isSkipped &&
@@ -642,7 +652,47 @@ class AppUpdateController extends Notifier<AppUpdateState> {
     await ready;
     if (!ref.mounted || !state.checkable) return UpdateCheckPhase.idle;
     if (state.busy) return state.check;
-    return _checking ??= _check().whenComplete(() => _checking = null);
+    final feed = _pawIosFeed;
+    return _checking ??= (feed == null ? _check() : _checkPawIos(feed)).whenComplete(() => _checking = null);
+  }
+
+  static const _pawIosCheckedKey = 'paw_ios_release_checked';
+  static const _pawIosAttemptKey = 'paw_ios_release_attempt';
+
+  Future<UpdateCheckPhase> _checkPawIos(Uri feed) async {
+    state = state.copyWith(check: UpdateCheckPhase.checking, checkFailure: () => null);
+    ReleaseInfo? release;
+    CheckFailure? failure;
+    final now = _now();
+    const timeout = Duration(seconds: 8);
+    try {
+      final response = await _http.get(feed, headers: const {'cache-control': 'no-cache'}, timeout: timeout);
+      if (response.status == HttpStatus.ok) {
+        release = parsePawIosRelease(
+          jsonDecode(await response.text(maxBytes: 16 * 1024, timeout: timeout)),
+          feed,
+          state.current,
+        );
+      } else {
+        await response.discard();
+        if (response.status != HttpStatus.noContent) failure = CheckFailure.badResponse;
+      }
+    } on FormatException {
+      failure = CheckFailure.badResponse;
+    } on Object {
+      failure = CheckFailure.network;
+    }
+    if (!ref.mounted) return UpdateCheckPhase.idle;
+    unawaited(_prefs?.setInt(_pawIosAttemptKey, now.millisecondsSinceEpoch));
+    if (failure == null) unawaited(_prefs?.setInt(_pawIosCheckedKey, now.millisecondsSinceEpoch));
+    state = state.copyWith(
+      latest: () => release,
+      check: failure != null ? UpdateCheckPhase.unavailable :
+          release == null ? UpdateCheckPhase.upToDate : UpdateCheckPhase.available,
+      checkFailure: () => failure,
+      lastCheckedAt: failure == null ? now : null,
+    );
+    return state.check;
   }
 
   Future<UpdateCheckPhase> _check() async {

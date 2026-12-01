@@ -28055,6 +28055,18 @@ class L10nEn extends L10n {
   }
 
   @override
+  String get pawIosUpdateTitle => 'Full app update';
+
+  @override
+  String get pawIosUpdateConfirm => 'Tap Update to open the iOS installation confirmation.';
+
+  @override
+  String get pawIosUpdateInstall => 'Update';
+
+  @override
+  String get pawIosUpdateInstallerFailed => 'Could not open the iOS installer. Try again later.';
+
+  @override
   String get usageStatsTitle => 'Send anonymous usage stats';
 
   @override
