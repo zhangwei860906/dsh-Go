@@ -13348,6 +13348,24 @@ class L10nEn extends L10n {
       'The selected host has no verified PAW read-only connection, or its authorization has changed. Reconnect and retry explicitly.';
 
   @override
+  String get pawIslandToggle => 'Toggle PAW Dynamic Island';
+
+  @override
+  String get pawIslandStarted => 'PAW Live Activity started. Tap to open the trading agent.';
+
+  @override
+  String get pawIslandEnded => 'PAW Live Activity ended.';
+
+  @override
+  String get pawIslandDisabled => 'Allow Live Activities in system settings.';
+
+  @override
+  String get pawIslandFailed => 'Could not start the Live Activity. Try again.';
+
+  @override
+  String get pawIslandOpenFailed => 'Agent entry unavailable. Resolve the current PAW page and try again.';
+
+  @override
   String get performanceTitle => 'Performance';
 
   @override

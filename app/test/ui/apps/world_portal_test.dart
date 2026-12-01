@@ -62,6 +62,53 @@ void main() {
     await tester.pump();
   });
 
+  testWidgets('island opens an independent original mobile orb and never navigates the trading world', (tester) async {
+    final web = FakeWebViewPlatform();
+    WebViewPlatform.instance = web;
+    final request = ValueNotifier<bool>(false);
+    addTearDown(request.dispose);
+    await tester.pumpWidget(
+      goldenApp(
+        home: Scaffold(
+          body: WorldPortal(dsh: const SizedBox(), pawAgentRequested: request),
+        ),
+        brightness: Brightness.light,
+      ),
+    );
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('world-card-trading')));
+    await tester.pump();
+    final trading = web.controller;
+    trading.finish();
+    await tester.pumpAndSettle();
+    expect(trading.loads, [PawAppPage.entry]);
+    request.value = true;
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 350));
+    expect(web.controllers, hasLength(2));
+    final island = web.controllers.last;
+    expect(island.loads, [PawAppPage.entry]);
+    final scripts = <String>[];
+    island.results = (script) {
+      scripts.add(script);
+      return 'opened';
+    };
+    island.finish();
+    await tester.pumpAndSettle();
+    expect(scripts.single, contains("getElementById('paw-orb-trigger')"));
+    expect(scripts.single, isNot(contains('openFormalAgent')));
+    expect(trading.loads, [PawAppPage.entry]);
+    expect(trading.scripts, isEmpty);
+    await tester.tap(find.byKey(const ValueKey('close-paw-island-agent')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('world-home')), findsOneWidget);
+    expect(web.controllers, hasLength(2));
+    expect(trading.loads, [PawAppPage.entry]);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump();
+  });
+
   testWidgets('workbench iOS HTTP error and WebKit termination recover only on user retry', (tester) async {
     final web = FakeWebViewPlatform();
     WebViewPlatform.instance = web;

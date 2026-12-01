@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../l10n/l10n.dart';
+import '../../links/app_links.dart';
 import '../../launch/launch_state.dart';
 import '../../launch/startup_trace.dart';
 import '../../runtime/local_footprint.dart';
@@ -447,7 +448,11 @@ class _RootGateState extends ConsumerState<RootGate> {
         left: false,
         right: false,
         child: showWorlds
-            ? WorldPortal(dsh: landing)
+            ? WorldPortal(
+                dsh: landing,
+                pawAgentRequested: ref.watch(appLinksProvider).pawAgentRequested,
+                enableAgentIsland: true,
+              )
             : Column(
                 children: [
                   if (showPawEntry)

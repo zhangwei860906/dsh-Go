@@ -68,6 +68,21 @@ void main() {
       expect(second.single.path, '/auth');
     });
 
+    testWidgets('holds only the exact PAW agent link before DSH is ready', (tester) async {
+      _fakeNative(tester, []);
+      final links = AppLinks();
+      addTearDown(links.dispose);
+      await _nativeSends(tester, {'uri': 'dshgopaw://paw/agent'});
+      expect(links.pawAgentRequested.value, isTrue);
+      links.pawAgentRequested.value = false;
+      final other = <Uri>[];
+      links.links.listen(other.add);
+      await _nativeSends(tester, {'uri': 'dshgopaw://paw/agent?trade=true'});
+      await tester.pump();
+      expect(links.pawAgentRequested.value, isFalse);
+      expect(other, [Uri.parse('dshgopaw://paw/agent?trade=true')]);
+    });
+
     testWidgets('maps files and unreadable files', (tester) async {
       _fakeNative(tester, []);
       final links = AppLinks();

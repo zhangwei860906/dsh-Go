@@ -23490,6 +23490,42 @@ abstract class L10n {
   /// **'当前主机没有可核实的 PAW 只读连接，或原授权已变化。请连接并授权原主机后手动重试。'**
   String get worldWorkbenchHostUnavailable;
 
+  /// No description provided for @pawIslandToggle.
+  ///
+  /// In zh, this message translates to:
+  /// **'开启或关闭 PAW 灵动岛'**
+  String get pawIslandToggle;
+
+  /// No description provided for @pawIslandStarted.
+  ///
+  /// In zh, this message translates to:
+  /// **'PAW 灵动岛已开启，点击进入交易智能体。'**
+  String get pawIslandStarted;
+
+  /// No description provided for @pawIslandEnded.
+  ///
+  /// In zh, this message translates to:
+  /// **'PAW 灵动岛已关闭。'**
+  String get pawIslandEnded;
+
+  /// No description provided for @pawIslandDisabled.
+  ///
+  /// In zh, this message translates to:
+  /// **'请在系统设置允许实时活动。'**
+  String get pawIslandDisabled;
+
+  /// No description provided for @pawIslandFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'灵动岛未能开启，请重试。'**
+  String get pawIslandFailed;
+
+  /// No description provided for @pawIslandOpenFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'智能体入口暂不可用，请在 PAW 内处理当前页面后重试。'**
+  String get pawIslandOpenFailed;
+
   /// No description provided for @performanceTitle.
   ///
   /// In zh, this message translates to:

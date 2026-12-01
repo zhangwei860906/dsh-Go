@@ -257,3 +257,60 @@ private struct LiveLockScreen: View {
     .padding(.vertical, 14)
   }
 }
+
+
+@available(iOS 16.2, *)
+struct PAWAgentLiveWidget: Widget {
+  private let accent = Color(red: 0.24, green: 0.90, blue: 0.78)
+  private var chinese: Bool { Locale.preferredLanguages.first?.hasPrefix("zh") == true }
+  private var name: String { chinese ? "PAW 交易智能体" : "PAW Trading Agent" }
+  private var action: String { chinese ? "打开智能体" : "Open agent" }
+
+  private var mark: some View {
+    Image(systemName: "waveform.path.ecg")
+      .font(.system(size: 17, weight: .semibold))
+      .foregroundStyle(accent)
+      .accessibilityHidden(true)
+  }
+
+  var body: some WidgetConfiguration {
+    ActivityConfiguration(for: PAWAgentLiveAttributes.self) { _ in
+      HStack(spacing: 12) {
+        mark
+        VStack(alignment: .leading, spacing: 4) {
+          Text(name).font(.headline)
+          Text(action).font(.subheadline).foregroundStyle(.secondary)
+        }
+        Spacer()
+        Image(systemName: "chevron.right").foregroundStyle(.secondary)
+      }
+      .padding(16)
+      .widgetURL(PAWAgentLiveAttributes.url)
+    } dynamicIsland: { _ in
+      DynamicIsland {
+        DynamicIslandExpandedRegion(.leading) { mark.padding(.leading, 6) }
+        DynamicIslandExpandedRegion(.center) {
+          Text(name).font(.subheadline.weight(.semibold)).lineLimit(1)
+        }
+        DynamicIslandExpandedRegion(.bottom) {
+          Link(destination: PAWAgentLiveAttributes.url) {
+            Label(action, systemImage: "arrow.up.forward.app")
+              .font(.subheadline.weight(.semibold))
+              .foregroundStyle(accent)
+              .frame(maxWidth: .infinity)
+              .padding(8)
+              .background(Capsule().fill(accent.opacity(0.13)))
+          }
+        }
+      } compactLeading: {
+        mark
+      } compactTrailing: {
+        Text("PAW").font(.system(size: 11, weight: .bold)).foregroundStyle(accent)
+      } minimal: {
+        mark.accessibilityLabel(name)
+      }
+      .widgetURL(PAWAgentLiveAttributes.url)
+      .keylineTint(accent)
+    }
+  }
+}

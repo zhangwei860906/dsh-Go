@@ -12645,6 +12645,24 @@ class L10nZh extends L10n {
   String get worldWorkbenchHostUnavailable => '当前主机没有可核实的 PAW 只读连接，或原授权已变化。请连接并授权原主机后手动重试。';
 
   @override
+  String get pawIslandToggle => '开启或关闭 PAW 灵动岛';
+
+  @override
+  String get pawIslandStarted => 'PAW 灵动岛已开启，点击进入交易智能体。';
+
+  @override
+  String get pawIslandEnded => 'PAW 灵动岛已关闭。';
+
+  @override
+  String get pawIslandDisabled => '请在系统设置允许实时活动。';
+
+  @override
+  String get pawIslandFailed => '灵动岛未能开启，请重试。';
+
+  @override
+  String get pawIslandOpenFailed => '智能体入口暂不可用，请在 PAW 内处理当前页面后重试。';
+
+  @override
   String get performanceTitle => '性能';
 
   @override

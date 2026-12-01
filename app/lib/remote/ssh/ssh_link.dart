@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:dsh_client/dsh_client.dart';
 
@@ -66,8 +67,8 @@ class SshHostLink implements HostLink {
     Stream<void>? kicks,
     Backoff? backoff,
     this.remoteEnvironment = const {},
-    this.keepAliveInterval = const Duration(seconds: 15),
-    this.keepAliveTimeout = const Duration(seconds: 10),
+    this.keepAliveInterval = const Duration(seconds: 5),
+    this.keepAliveTimeout = const Duration(seconds: 4),
     this.tunnelProbeTimeout = const Duration(seconds: 10),
     this.retryFirstOpen = true,
   }) : _transportFactory = transportFactory ?? DartSshTransport.connect,
@@ -109,6 +110,7 @@ class SshHostLink implements HostLink {
   Future<DshClient>? _opening;
   Timer? _keepAlive;
   int _missedPings = 0;
+  Future<bool>? _pingInFlight;
   bool _closed = false;
   bool _recovering = false;
   bool _needsRelogin = false;
@@ -330,8 +332,10 @@ class SshHostLink implements HostLink {
     final sameServer = previous != null && previous.port == endpoint.port && previous.token == endpoint.token;
     if (existing != null && sameServer && !_needsRelogin) {
       // Same process behind the same port: the cookie still works and the mux
-      // reconnects through the forwarder by itself. Skip its backoff.
-      existing.mux.reconnect();
+      // reconnects through the forwarder by itself. Skip its backoff, but do
+      // not tear down a stream that is already up just because SSH was
+      // re-established.
+      if (existing.mux.state != DshConnectionState.connected) existing.mux.reconnect();
       return existing;
     }
     final DshClient client;
@@ -463,7 +467,22 @@ class SshHostLink implements HostLink {
     if (mux == DshConnectionState.connecting || mux == DshConnectionState.reconnecting) await _probeDsh();
   }
 
-  Future<bool> _ping(Duration timeout) async {
+  /// One keepalive at a time: a periodic tick and a network kick overlap often
+  /// enough that two probes could count two misses for one dead link.
+  Future<bool> _ping(Duration timeout) {
+    final pending = _pingInFlight;
+    if (pending != null) return pending;
+    final probing = _pingOnce(timeout);
+    _pingInFlight = probing;
+    unawaited(
+      probing.whenComplete(() {
+        if (identical(_pingInFlight, probing)) _pingInFlight = null;
+      }),
+    );
+    return probing;
+  }
+
+  Future<bool> _pingOnce(Duration timeout) async {
     final transport = _transport;
     if (transport == null || _closed) return false;
     try {
@@ -472,7 +491,12 @@ class SshHostLink implements HostLink {
       return true;
     } catch (_) {
       _missedPings++;
-      if (_missedPings >= 2 && identical(transport, _transport)) {
+      // A session that stops answering while the host still accepts a new TCP
+      // connection is dead, not away. Waiting for a second missed ping would
+      // leave a screen that says "connected" for another interval while
+      // nothing gets through.
+      final lost = _missedPings >= 2 || await _hostReachable();
+      if (lost && identical(transport, _transport)) {
         _lost(
           HostLinkError(
             HostLinkErrorKind.unreachable,
@@ -482,6 +506,17 @@ class SshHostLink implements HostLink {
           ),
         );
       }
+      return false;
+    }
+  }
+
+  /// Whether a fresh TCP connection to the configured host would succeed.
+  Future<bool> _hostReachable() async {
+    try {
+      final socket = await Socket.connect(_config.host.trim(), _config.port, timeout: const Duration(seconds: 3));
+      socket.destroy();
+      return true;
+    } catch (_) {
       return false;
     }
   }
