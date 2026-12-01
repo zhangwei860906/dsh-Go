@@ -17181,6 +17181,27 @@ class L10nZh extends L10n {
   String get readListFailed => '未更新 · 上次结果';
 
   @override
+  String get releaseOwnerKeyTitle => '发布批准密钥';
+
+  @override
+  String get releaseOwnerKeySubtitle => '在这台手机上签署统一版本升级';
+
+  @override
+  String get releaseOwnerKeyBody => '把这串公钥交给管理员做一次性登记。私钥只留在这台手机的钥匙串里，不会离开手机；登记后，升级由你在这里点击批准。';
+
+  @override
+  String get releaseOwnerKeyCopy => '复制公钥';
+
+  @override
+  String get releaseOwnerKeyCopied => '公钥已复制';
+
+  @override
+  String get releaseOwnerKeyUnavailable => '无法读取本机密钥';
+
+  @override
+  String get releaseOwnerKeyClose => '关闭';
+
+  @override
   String get remoteDshMode => '实例管理';
 
   @override

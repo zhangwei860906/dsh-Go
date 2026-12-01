@@ -1,0 +1,9 @@
+{
+  "releaseOwnerKeyTitle": "Release approval key",
+  "releaseOwnerKeySubtitle": "Signs one unified upgrade on this phone",
+  "releaseOwnerKeyBody": "Give this public key to the administrator once for enrollment. The private key stays in this phone's keychain and never leaves it; after enrollment you approve upgrades by tapping here.",
+  "releaseOwnerKeyCopy": "Copy public key",
+  "releaseOwnerKeyCopied": "Public key copied",
+  "releaseOwnerKeyUnavailable": "This phone's key is unavailable",
+  "releaseOwnerKeyClose": "Close"
+}

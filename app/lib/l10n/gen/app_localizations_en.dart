@@ -18094,6 +18094,28 @@ class L10nEn extends L10n {
   String get readListFailed => 'Not updated · previous results';
 
   @override
+  String get releaseOwnerKeyTitle => 'Release approval key';
+
+  @override
+  String get releaseOwnerKeySubtitle => 'Signs one unified upgrade on this phone';
+
+  @override
+  String get releaseOwnerKeyBody =>
+      'Give this public key to the administrator once for enrollment. The private key stays in this phone\'s keychain and never leaves it; after enrollment you approve upgrades by tapping here.';
+
+  @override
+  String get releaseOwnerKeyCopy => 'Copy public key';
+
+  @override
+  String get releaseOwnerKeyCopied => 'Public key copied';
+
+  @override
+  String get releaseOwnerKeyUnavailable => 'This phone\'s key is unavailable';
+
+  @override
+  String get releaseOwnerKeyClose => 'Close';
+
+  @override
   String get remoteDshMode => 'Instance management';
 
   @override

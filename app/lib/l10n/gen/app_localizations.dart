@@ -31632,6 +31632,48 @@ abstract class L10n {
   /// **'未更新 · 上次结果'**
   String get readListFailed;
 
+  /// No description provided for @releaseOwnerKeyTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'发布批准密钥'**
+  String get releaseOwnerKeyTitle;
+
+  /// No description provided for @releaseOwnerKeySubtitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'在这台手机上签署统一版本升级'**
+  String get releaseOwnerKeySubtitle;
+
+  /// No description provided for @releaseOwnerKeyBody.
+  ///
+  /// In zh, this message translates to:
+  /// **'把这串公钥交给管理员做一次性登记。私钥只留在这台手机的钥匙串里，不会离开手机；登记后，升级由你在这里点击批准。'**
+  String get releaseOwnerKeyBody;
+
+  /// No description provided for @releaseOwnerKeyCopy.
+  ///
+  /// In zh, this message translates to:
+  /// **'复制公钥'**
+  String get releaseOwnerKeyCopy;
+
+  /// No description provided for @releaseOwnerKeyCopied.
+  ///
+  /// In zh, this message translates to:
+  /// **'公钥已复制'**
+  String get releaseOwnerKeyCopied;
+
+  /// No description provided for @releaseOwnerKeyUnavailable.
+  ///
+  /// In zh, this message translates to:
+  /// **'无法读取本机密钥'**
+  String get releaseOwnerKeyUnavailable;
+
+  /// No description provided for @releaseOwnerKeyClose.
+  ///
+  /// In zh, this message translates to:
+  /// **'关闭'**
+  String get releaseOwnerKeyClose;
+
   /// No description provided for @remoteDshMode.
   ///
   /// In zh, this message translates to:

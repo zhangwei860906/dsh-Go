@@ -4,6 +4,8 @@ import 'package:dsh_app/l10n/l10n.dart';
 import 'package:dsh_app/state/star_prompt.dart';
 import 'package:dsh_app/state/update_state.dart';
 import 'package:dsh_app/ui/settings/about_page.dart';
+import 'package:dsh_app/ui/settings/release_owner_key_dialog.dart';
+import 'package:dsh_app/update/owner_approval.dart';
 import 'package:dsh_app/ui/settings/settings_widgets.dart';
 import 'package:dsh_app/ui/theme/theme.dart';
 import 'package:dsh_app/update/version.dart';
@@ -17,6 +19,16 @@ import '../support/test_fonts.dart';
 class _FixedUpdate extends AppUpdateController {
   @override
   AppUpdateState build() => const AppUpdateState(current: AppVersion(1, 0, 2, build: 42));
+}
+
+class _KeyStorage implements OwnerKeyStorage {
+  final values = <String, String>{};
+
+  @override
+  Future<String?> read(String key) async => values[key];
+
+  @override
+  Future<void> write(String key, String value) async => values[key] = value;
 }
 
 class _StarStore implements StarPromptStore {
@@ -68,6 +80,7 @@ void main() {
           starLinkOpenerProvider.overrideWithValue((uri) => opener(uri)),
           starPromptStoreProvider.overrideWithValue(store),
           starPromptGateProvider.overrideWithValue(false),
+          ownerApprovalKeyProvider.overrideWithValue(OwnerApprovalKey(_KeyStorage())),
         ],
         child: MaterialApp(
           theme: withTestFonts(buildLightTheme()),
@@ -137,6 +150,25 @@ void main() {
     }
     expect(opened.map((uri) => uri.toString()), _profiles.map((profile) => profile.$2));
     expect(store.writes, isEmpty);
+  });
+
+  testWidgets('the release approval key is shown and copied', (tester) async {
+    String? clipboard;
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+      if (call.method == 'Clipboard.setData') clipboard = (call.arguments as Map)['text'] as String?;
+      return null;
+    });
+    addTearDown(() => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, null));
+    await pump(tester);
+    await tap(tester, 'settings-version');
+    expect(find.text('发布批准密钥'), findsWidgets);
+    final pem = tester.widget<SelectableText>(find.byKey(const ValueKey('release-owner-key-pem')));
+    expect(pem.data, startsWith('-----BEGIN PUBLIC KEY-----'));
+    await tester.tap(find.text('复制公钥'));
+    await tester.pumpAndSettle();
+    expect(clipboard, startsWith('-----BEGIN PUBLIC KEY-----'));
+    expect(find.text('公钥已复制'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('the separate project star still opens the repository', (tester) async {

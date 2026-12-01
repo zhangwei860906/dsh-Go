@@ -17,6 +17,7 @@ import '../star/star_prompt_dialog.dart' show openStarProject;
 import '../theme/app_icons.dart';
 import '../theme/theme.dart';
 import '../update/update_tiles.dart';
+import 'release_owner_key_dialog.dart';
 import 'settings_widgets.dart';
 
 /// The installed version as the app shows it: `0.9.6 (10271234)`.
@@ -41,8 +42,13 @@ class AboutPage extends ConsumerWidget {
         SettingsSection(
           children: [
             SettingsTile(
+              key: const ValueKey('settings-version'),
               spot: Spots.version,
               value: Text(version, style: AppType.tabular(theme.textTheme.bodyMedium!)),
+              // The one-time owner-key export must not change this row's pixels:
+              // the settings goldens are pinned to the CI Flutter version.
+              chevron: false,
+              onTap: () => unawaited(showReleaseOwnerKeyDialog(context)),
             ),
             const AppUpdateTiles(),
             SettingsTile(
