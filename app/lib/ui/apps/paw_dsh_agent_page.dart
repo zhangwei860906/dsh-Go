@@ -180,11 +180,12 @@ class _PawDshAgentPageState extends ConsumerState<PawDshAgentPage> {
         }
       });
     } catch (e) {
-      final mapped = e is TimeoutException
-          ? const PawAgentAdmissionException('PAW_TRADING_ROLE_TIMEOUT')
-          : e;
+      // The role probe already reports its own bounded PAW_TRADING_ROLE_TIMEOUT.
+      // A timeout after a verified role is the inventory read; it must show the
+      // retry state instead of claiming the role is unavailable and replacing
+      // the agent with the read-only market page.
       if (_current(authority) && attempt == _attempt) {
-        setState(() => _error = mapped);
+        setState(() => _error = e);
       }
     }
   }
