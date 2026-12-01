@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 // ignore: depend_on_referenced_packages
@@ -6,6 +7,7 @@ import 'package:webview_flutter_platform_interface/webview_flutter_platform_inte
 
 import '../../web/support/fake_webview.dart';
 
+import 'package:dsh_app/state/read_list_identity.dart';
 import 'package:dsh_app/ui/apps/paw_app_page.dart';
 import 'package:dsh_app/ui/theme/theme.dart';
 import 'package:dsh_app/ui/apps/app_center_page.dart';
@@ -15,7 +17,10 @@ void main() {
   testWidgets('app center entry fits a narrow phone', (tester) async {
     await tester.binding.setSurfaceSize(const Size(320, 640));
     addTearDown(() => tester.binding.setSurfaceSize(null));
-    await tester.pumpWidget(MaterialApp(theme: buildLightTheme(), home: const AppCenterPage()));
+    await tester.pumpWidget(ProviderScope(
+      overrides: [readListLiveConnectionProvider.overrideWithValue(null)],
+      child: MaterialApp(theme: buildLightTheme(), home: const AppCenterPage()),
+    ));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('paw-app-entry')), findsOneWidget);
     expect(tester.takeException(), isNull);
@@ -49,7 +54,10 @@ void main() {
     setUp(() => WebViewPlatform.instance = platform = FakeWebViewPlatform());
 
     Future<FakeWebViewController> open(WidgetTester tester) async {
-      await tester.pumpWidget(MaterialApp(theme: buildLightTheme(), home: const AppCenterPage()));
+      await tester.pumpWidget(ProviderScope(
+      overrides: [readListLiveConnectionProvider.overrideWithValue(null)],
+      child: MaterialApp(theme: buildLightTheme(), home: const AppCenterPage()),
+    ));
       await tester.tap(find.byKey(const ValueKey('paw-app-entry')));
       await tester.pump();
       final web = platform.controller;
@@ -86,7 +94,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byKey(fakeWebViewKey), findsNothing);
       expect(web.loads, [PawAppPage.entry]);
-      await tester.tap(find.byType(FilledButton));
+      await tester.tap(find.byType(FilledButton).first);
       await tester.pump();
       expect(web.loads, [PawAppPage.entry, PawAppPage.entry]);
       web.start();
@@ -104,7 +112,7 @@ void main() {
       expect(find.byKey(fakeWebViewKey), findsNothing);
       expect(web.loads, [PawAppPage.entry]);
       expect(web.reloads, 0);
-      expect(find.byType(FilledButton), findsOneWidget);
+      expect(find.byType(FilledButton), findsNWidgets(2));
     });
 
     testWidgets('edge swipe returns from the trading agent in the same WebView', (tester) async {
