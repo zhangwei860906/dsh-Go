@@ -121,13 +121,14 @@ class _PawNativeReadPageState extends State<PawNativeReadPage> {
       expectedSha256: pawExpectedSiteSha256,
     );
     try {
-      await transport.discover();
+      final status = await transport.discover();
       final bytes = await transport.loadArtifact();
       if (!_current(epoch)) return;
       final doc = _document = PawNativeDocument.verified(
         bytes,
         reads: transport.available,
         writes: transport.writes,
+        readOnly: status['read_only'] == true,
         storage: widget.storage,
       );
       final web = WebViewController();

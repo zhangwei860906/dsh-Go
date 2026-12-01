@@ -90,11 +90,13 @@ class PawNativeDocument {
     required Set<String> reads,
     required Set<String> writes,
     required Map<String, Map<String, String>> storage,
+    bool readOnly = false,
   }) {
     if (sha256.convert(bytes).toString() != pawExpectedSiteSha256 ||
         sha256.convert(utf8.encode(pawWorkbenchAdapter)).toString() != pawExpectedAdapterSha256 ||
         reads.length > 100 ||
         writes.length > 100 ||
+        (readOnly && writes.isNotEmpty) ||
         !reads.every(pawReadActionNames.contains) ||
         !writes.every(pawWriteActionNames.contains)) {
       throw const PawHostException('PAW_ARTIFACT_DIGEST_MISMATCH');
@@ -110,7 +112,7 @@ class PawNativeDocument {
     final config = _scriptValue({
       'version': pawExpectedVersion,
       'shared_html_sha256': pawExpectedSiteSha256,
-      'read_only': false,
+      'read_only': readOnly,
       'available_read_actions': caps.toList(),
       'available_write_actions': writesCaps.toList(),
       'storage': {

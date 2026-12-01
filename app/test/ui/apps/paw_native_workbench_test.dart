@@ -30,6 +30,8 @@ class FixtureConnection extends DshConnection {
   final calls = <String>[];
   bool scopeChanged = false;
   bool writeUnknown = false;
+  bool readOnly = false;
+  bool advertiseContradictoryWrite = false;
   final bodies = <Map<String, Object?>>[];
 
   @override
@@ -52,14 +54,14 @@ class FixtureConnection extends DshConnection {
     }
     expect(path.endsWith('/status'), true);
     return _json(200, {
-      'read_only': false,
-      'write_enabled': true,
+      'read_only': readOnly,
+      'write_enabled': !readOnly,
       'version': pawExpectedVersion,
       'shared_html_sha256': pawExpectedSiteSha256,
       'transport': 'dsh-existing-http-v2',
       'scope_binding': 'a' * 64,
       'available_read_actions': ['projects', 'ddc_products'],
-      'available_write_actions': ['save_project'],
+      'available_write_actions': [if (!readOnly || advertiseContradictoryWrite) 'save_project'],
     });
   }
 
@@ -116,6 +118,27 @@ void main() {
     expect(t.available, isEmpty);
     await expectLater(t.read('projects', {}), throwsA(isA<PawHostException>()));
     t.close();
+  });
+  test('V2 read-only carrier admits reads and refuses writes before HTTP dispatch', () async {
+    final conn = FixtureConnection(Uint8List(0))..readOnly = true;
+    addTearDown(conn.close);
+    final transport = PawWorkbenchTransport(conn, expectedVersion: pawExpectedVersion, expectedSha256: pawExpectedSiteSha256);
+    final status = await transport.discover();
+    expect(status['read_only'], true);
+    expect(transport.available, contains('projects'));
+    expect(transport.writes, isEmpty);
+    await transport.read('projects', {});
+    await expectLater(
+      transport.write('save_project', {}),
+      throwsA(isA<PawHostException>().having((e) => e.code, 'code', 'DSH_WRITE_CAPABILITY_UNAVAILABLE')),
+    );
+    expect(conn.bodies.map((body) => body['action']), ['projects']);
+    conn.advertiseContradictoryWrite = true;
+    await expectLater(
+      transport.discover(),
+      throwsA(isA<PawHostException>().having((e) => e.code, 'code', 'PAW_HOST_CONTRACT_MISMATCH')),
+    );
+    expect(transport.available, isEmpty);
   });
   test('scope change after discovery blocks artifact before rendering', () async {
     final conn = FixtureConnection(Uint8List(0));
