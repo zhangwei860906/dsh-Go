@@ -5,9 +5,9 @@ name: CI
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, 'ios/paw-app-container']
   push:
-    branches: [main]
+    branches: [main, 'ios/paw-app-container']
   workflow_dispatch:
 
 permissions:
@@ -37,6 +37,7 @@ jobs:
       runtime: ${{ github.event_name != 'pull_request' || steps.filter.outputs.runtime == 'true' || steps.filter.outputs.memory == 'true' }}
       memory: ${{ github.event_name != 'pull_request' || steps.filter.outputs.memory == 'true' }}
       ios_runtime: ${{ steps.filter.outputs.ios_runtime }}
+      paw_ios: ${{ github.base_ref == 'ios/paw-app-container' || github.ref_name == 'ios/paw-app-container' }}
     steps:
       - id: filter
         if: github.event_name == 'pull_request'
@@ -63,10 +64,10 @@ jobs:
   ios-runtime:
     name: iOS runtime regression
     needs: changes
-    if: github.event_name == 'pull_request' && needs.changes.outputs.ios_runtime == 'true'
+    if: needs.changes.outputs.paw_ios == 'true' || (github.event_name == 'pull_request' && needs.changes.outputs.ios_runtime == 'true')
     uses: ./.github/workflows/ios-compile.yml
     with:
-      regression_only: true
+      regression_only: ${{ needs.changes.outputs.paw_ios != 'true' }}
 
   checks:
     name: Generated files, tooling, SDK, web
@@ -506,5 +507,7 @@ jobs:
           needs.changes.result != 'success' || contains(needs.*.result, 'failure') ||
           contains(needs.*.result, 'cancelled') ||
           (needs.changes.outputs.memory == 'true' && needs.memory-replay.result != 'success') ||
-          (github.event_name == 'pull_request' && needs.changes.outputs.ios_runtime == 'true' && needs.ios-runtime.result != 'success')
+          ((needs.changes.outputs.paw_ios == 'true' ||
+          (github.event_name == 'pull_request' && needs.changes.outputs.ios_runtime == 'true')) &&
+          needs.ios-runtime.result != 'success')
         run: exit 1

@@ -2,6 +2,8 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:dsh_app/state/connection_state.dart';
+import 'package:dsh_app/state/paw_workbench_store.dart';
 import 'package:dsh_app/state/read_list_identity.dart';
 import 'package:dsh_app/ui/apps/paw_app_page.dart';
 import 'package:dsh_app/ui/apps/paw_native_document.dart';
@@ -11,6 +13,8 @@ import 'package:dsh_app/ui/apps/paw_workbench_transport.dart';
 import 'package:dsh_app/ui/apps/paw_workbench_world.dart';
 import 'package:dsh_client/dsh_client.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/legacy.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 import 'package:webview_flutter_platform_interface/webview_flutter_platform_interface.dart';
@@ -233,7 +237,7 @@ void main() {
             isAuthorized: () => true,
             storage: const {'local': {}, 'session': {}},
             onStorageChanged: (_, __, ___, ____) {},
-            onDiscuss: (_, __) async {},
+            onDiscuss: (_, _) async {},
           ),
         ),
         brightness: Brightness.light,
@@ -252,28 +256,71 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
   }, skip: fixture == null);
 
-  testWidgets('third world retains original website if authenticated host is absent', (tester) async {
+  testWidgets('third world reloads the verified host on reconnect without loading the site', (tester) async {
     final web = FakeWebViewPlatform();
     WebViewPlatform.instance = web;
+    final conn = FixtureConnection(File(fixture!).readAsBytesSync());
+    final client = DshClient(conn);
+    addTearDown(client.close);
+    final host = HostConnection(client: client, isLocal: true);
+    final live = StateProvider<HostConnection?>((_) => host);
+
     await tester.pumpWidget(
       goldenApp(
-        home: Scaffold(body: PawWorkbenchWorld(active: true, onExit: () {}, onDiscuss: (_, __) async {})),
+        home: Scaffold(body: PawWorkbenchWorld(active: true, onExit: () {}, onDiscuss: (_, _) async {})),
+        brightness: Brightness.light,
+        overrides: [
+          activeConnectionProvider.overrideWithValue(AsyncData(host)),
+          pawWorkbenchStorageProvider.overrideWith((ref, hostKey) async => const {'local': {}, 'session': {}}),
+          readListLiveConnectionProvider.overrideWith((ref) => ref.watch(live)),
+        ],
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(conn.calls, ['/dsh-go/v1/paw-workbench/status', '/dsh-go/v1/paw-workbench/artifact']);
+    expect(web.controller.loads, isEmpty);
+    final page = tester.widget<PawNativeReadPage>(find.byType(PawNativeReadPage));
+    expect(page.isAuthorized(), isTrue);
+
+    final container = ProviderScope.containerOf(tester.element(find.byType(PawWorkbenchWorld)));
+    container.read(live.notifier).state = null;
+    await tester.pumpAndSettle();
+    expect(page.isAuthorized(), isFalse);
+    expect(find.textContaining('正在恢复'), findsOneWidget);
+
+    container.read(live.notifier).state = host;
+    await tester.pumpAndSettle();
+    expect(conn.calls, [
+      '/dsh-go/v1/paw-workbench/status',
+      '/dsh-go/v1/paw-workbench/artifact',
+      '/dsh-go/v1/paw-workbench/status',
+      '/dsh-go/v1/paw-workbench/artifact',
+    ]);
+    expect(web.controllers, hasLength(2));
+    expect(web.controllers.every((controller) => controller.loads.isEmpty), isTrue);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox.shrink());
+  }, skip: fixture == null);
+
+  testWidgets('third world stays in the app when the host is unavailable', (tester) async {
+    final web = FakeWebViewPlatform();
+    WebViewPlatform.instance = web;
+    var exits = 0;
+    await tester.pumpWidget(
+      goldenApp(
+        home: Scaffold(body: PawWorkbenchWorld(active: true, onExit: () => exits++, onDiscuss: (_, _) async {})),
         brightness: Brightness.light,
         overrides: [readListLiveConnectionProvider.overrideWithValue(null)],
       ),
     );
-    await tester.pump();
-    expect(web.controller.loads, [PawAppPage.workbenchEntry]);
-    web.controller.finish();
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('paw-workbench-host-switch')));
     await tester.pumpAndSettle();
     expect(find.textContaining('当前主机没有可核实'), findsOneWidget);
-    expect(web.controllers, hasLength(1));
-    await tester.tap(find.byKey(const ValueKey('paw-workbench-host-switch')));
+    expect(web.controllers, isEmpty);
+    await tester.tap(find.text('重试'));
     await tester.pumpAndSettle();
-    expect(web.controller.loads, [PawAppPage.workbenchEntry]);
-    expect(web.controller.channels.keys, isNot(contains('PawHostNative')));
+    expect(web.controllers, isEmpty);
+    await tester.tap(find.text('系统首页'));
+    expect(exits, 1);
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox.shrink());
   });

@@ -1,6 +1,7 @@
 import 'package:dsh_app/ui/apps/paw_app_page.dart';
 import 'package:dsh_app/ui/apps/paw_dsh_agent_page.dart';
 import 'package:dsh_app/state/paw_agent_sessions.dart';
+import 'package:dsh_app/state/read_list_identity.dart';
 import 'package:dsh_app/ui/apps/world_portal.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -23,6 +24,7 @@ void main() {
           body: WorldPortal(dsh: TextField(key: dshKey)),
         ),
         brightness: Brightness.light,
+        overrides: [readListLiveConnectionProvider.overrideWithValue(null)],
       ),
     );
     await tester.pump();
@@ -44,9 +46,8 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('PAW 插件工作台').last);
     await tester.pump();
-    expect(web.controllers, hasLength(2));
-    expect(web.controllers.last.loads, [PawAppPage.workbenchEntry]);
-    web.controllers.last.finish();
+    expect(web.controllers, hasLength(1));
+    expect(find.textContaining('当前主机没有可核实'), findsOneWidget);
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('world-switch')));
     await tester.pumpAndSettle();
@@ -57,7 +58,7 @@ void main() {
     await tester.pump();
     await tester.tap(find.byKey(const ValueKey('world-card-trading')));
     await tester.pump();
-    expect(web.controllers, hasLength(2));
+    expect(web.controllers, hasLength(1));
     expect(web.controllers.first.loads, [PawAppPage.entry]);
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox.shrink());

@@ -236,7 +236,7 @@ class _PawNativeReadPageState extends State<PawNativeReadPage> {
               Text(e, style: Theme.of(context).textTheme.bodySmall),
               const SizedBox(height: 12),
               FilledButton(onPressed: _start, child: Text(context.l10n.commonRetry)),
-              TextButton(onPressed: widget.onExit, child: Text(context.l10n.worldWorkbenchOriginalSite)),
+              TextButton(onPressed: widget.onExit, child: Text(context.l10n.worldHome)),
             ],
           ),
         ),
