@@ -154,6 +154,8 @@ class _WorldPortalState extends ConsumerState<WorldPortal> {
           final known = <String>[
             if (value['kind'] != null) 'kind=${value['kind']}',
             if (value['conversation_id'] != null) 'project=${value['conversation_id']}',
+            if (value['project_id'] is String) 'project_id=${value['project_id']}',
+            if (value['revision'] is int) 'revision=${value['revision']}',
             if (value['task_id'] != null) 'task=${value['task_id']}',
             if (value['candidate_ref'] != null) 'candidate=${value['candidate_ref']}',
             if (value['candidate_digest'] != null) 'candidate_digest=${value['candidate_digest']}',

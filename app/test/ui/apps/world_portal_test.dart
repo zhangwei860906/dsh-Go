@@ -1,9 +1,12 @@
+import 'package:dsh_app/state/composer_insert.dart';
 import 'package:dsh_app/ui/apps/paw_app_page.dart';
 import 'package:dsh_app/ui/apps/paw_dsh_agent_page.dart';
+import 'package:dsh_app/ui/apps/paw_workbench_world.dart';
 import 'package:dsh_app/state/paw_agent_sessions.dart';
 import 'package:dsh_app/state/read_list_identity.dart';
 import 'package:dsh_app/ui/apps/world_portal.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:webview_flutter_platform_interface/webview_flutter_platform_interface.dart';
 
@@ -63,6 +66,34 @@ void main() {
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump();
+  });
+
+  testWidgets('workbench preserves the original project and saved revision in the DSH composer', (tester) async {
+    await tester.pumpWidget(
+      goldenApp(
+        home: const Scaffold(body: WorldPortal(dsh: SizedBox())),
+        brightness: Brightness.light,
+        overrides: [readListLiveConnectionProvider.overrideWithValue(null)],
+      ),
+    );
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('world-card-workbench')));
+    await tester.pumpAndSettle();
+    final world = find.byType(PawWorkbenchWorld);
+    final container = ProviderScope.containerOf(tester.element(world));
+    await tester.widget<PawWorkbenchWorld>(world).onDiscuss(
+      '读取本次保存的项目',
+      '{"kind":"project","conversation_id":"conv-demo","project_id":"pawproj-demo","revision":53}',
+    );
+    await tester.pumpAndSettle();
+    final insert = container.read(composerInsertProvider);
+    expect(insert, isNotNull);
+    expect(insert!.token, contains('project=conv-demo'));
+    expect(insert.token, contains('project_id=pawproj-demo'));
+    expect(insert.token, contains('revision=53'));
+    expect(insert.token, contains('读取本次保存的项目'));
+    expect(find.byKey(const ValueKey('world-home')), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('island opens the global native role entry without navigating the trading world', (tester) async {
