@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:dsh_app/state/connection_state.dart';
 import 'package:dsh_app/state/draft_store.dart';
 import 'package:dsh_app/state/hosts_state.dart';
@@ -23,6 +25,9 @@ import '../../chat/support/harness.dart';
 import '../../web/support/fake_webview.dart';
 
 class RoleHost {
+  RoleHost({this.stallInventory = false});
+
+  final bool stallInventory;
   bool registered = true;
   bool current = true;
   String receiptRole = pawTradingAgentPreset;
@@ -55,7 +60,7 @@ class RoleHost {
     'agentAvailable': false,
   };
 
-  late final carrier = FakeRpcCarrier({
+  late final carrier = _RoleCarrier({
     'agentPresets/list': (_) => {
       'presets': [
         {'id': 'standard', 'isDefault': true},
@@ -86,9 +91,27 @@ class RoleHost {
       roles['new-trading'] = newRole;
       return {'sessionId': 'new-trading', 'agentPreset': receiptRole};
     },
-  });
+  }, stallInventory: stallInventory);
   late final client = DshClient.withCarrier(carrier);
   late final authority = PawAgentAuthority(client, () => current);
+}
+
+/// A RoleHost carrier whose inventory read never answers, while the role
+/// probes do: a slow history must not be reported as a missing role.
+class _RoleCarrier extends FakeRpcCarrier {
+  _RoleCarrier(super.handlers, {this.stallInventory = false});
+
+  final bool stallInventory;
+  final _inventory = Completer<RpcResult>();
+
+  @override
+  Future<RpcResult> call(String endpoint, Map<String, Object?> args, {Duration? timeout}) {
+    if (stallInventory && endpoint == 'session/list') {
+      calls.add((endpoint, args));
+      return _inventory.future;
+    }
+    return super.call(endpoint, args, timeout: timeout);
+  }
 }
 
 Matcher admission(String code) => isA<PawAgentAdmissionException>().having((e) => e.code, 'code', code);
@@ -322,6 +345,37 @@ void main() {
     expect(find.byType(PawAgentMobileShell), findsOneWidget);
     expect(find.byType(PawMarketReadView), findsNothing);
     expect(host.carrier.argsOf('session/create'), isEmpty);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump();
+    await host.client.close();
+  });
+
+  testWidgets('a slow inventory read after a verified role retries instead of claiming no role', (tester) async {
+    usePhoneView(tester);
+    WebViewPlatform.instance = FakeWebViewPlatform();
+    final host = RoleHost(stallInventory: true);
+    final harness = ChatHarness(session: 'ordinary');
+    await tester.pumpWidget(
+      testApp(
+        const PawDshAgentPage(),
+        overrides: [
+          ...harness.overrides,
+          pawAgentAuthorityProvider.overrideWithValue(host.authority),
+          modelSelectionScopeProvider.overrideWithValue(Object()),
+        ],
+      ),
+    );
+    await tester.pump();
+    await tester.pump();
+    // The role probes answered; only the inventory read is late. The entry
+    // deadline is 15s: that is a history failure, not a missing role, so the
+    // page must keep the retry gate instead of showing the read-only market.
+    await tester.pump(const Duration(seconds: 16));
+    await tester.pump();
+    expect(host.carrier.argsOf('agentPresets/read'), isNotEmpty);
+    expect(find.byType(PawMarketReadView), findsNothing);
+    expect(find.byType(PawAgentMobileShell), findsNothing);
+    expect(find.byType(FilledButton), findsOneWidget);
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump();
     await host.client.close();

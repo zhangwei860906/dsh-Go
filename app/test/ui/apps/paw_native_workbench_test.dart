@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:dsh_app/state/connection_state.dart';
+import 'package:dsh_app/state/hosts_state.dart';
 import 'package:dsh_app/state/paw_workbench_store.dart';
 import 'package:dsh_app/state/read_list_identity.dart';
 import 'package:dsh_app/ui/apps/paw_app_page.dart';
@@ -16,6 +17,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/legacy.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 import 'package:webview_flutter_platform_interface/webview_flutter_platform_interface.dart';
 
@@ -298,6 +300,117 @@ void main() {
     ]);
     expect(web.controllers, hasLength(2));
     expect(web.controllers.every((controller) => controller.loads.isEmpty), isTrue);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox.shrink());
+  }, skip: fixture == null);
+
+  test('workbench drafts stay host-scoped and survive a restart', () async {
+    SharedPreferences.setMockInitialValues({});
+    final store = PawWorkbenchStore();
+    await store.load('local:default');
+    store.apply('local:default', 'local', 'set', 'paw.draft', 'local-object');
+    store.apply('ssh:studio', 'local', 'set', 'paw.draft', 'remote-object');
+    expect((await store.load('local:default'))['local']!['paw.draft'], 'local-object');
+    expect((await store.load('ssh:studio'))['local']!['paw.draft'], 'remote-object');
+    // A value over the original page limit never evicts a valid draft.
+    store.apply('local:default', 'local', 'set', 'too-big', 'x' * (64 * 1024 + 1));
+    expect((await store.load('local:default'))['local']!.containsKey('too-big'), false);
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    final restarted = PawWorkbenchStore();
+    expect((await restarted.load('local:default'))['local']!['paw.draft'], 'local-object');
+    expect((await restarted.load('ssh:studio'))['local']!['paw.draft'], 'remote-object');
+  });
+
+  testWidgets('switching worlds keeps the loaded page and its object', (tester) async {
+    final web = FakeWebViewPlatform();
+    WebViewPlatform.instance = web;
+    final conn = FixtureConnection(File(fixture!).readAsBytesSync());
+    addTearDown(conn.close);
+    final client = DshClient(conn);
+    addTearDown(client.close);
+    final host = HostConnection(client: client, isLocal: true);
+    final live = StateProvider<HostConnection?>((_) => host);
+    final active = ValueNotifier<bool>(true);
+    addTearDown(active.dispose);
+    await tester.pumpWidget(
+      goldenApp(
+        home: Scaffold(
+          body: ValueListenableBuilder<bool>(
+            valueListenable: active,
+            builder: (_, value, _) => PawWorkbenchWorld(active: value, onExit: () {}, onDiscuss: (_, _) async {}),
+          ),
+        ),
+        brightness: Brightness.light,
+        overrides: [
+          activeConnectionProvider.overrideWithValue(AsyncData(host)),
+          pawWorkbenchStorageProvider.overrideWith((ref, hostKey) async => const {'local': {}, 'session': {}}),
+          readListLiveConnectionProvider.overrideWith((ref) => ref.watch(live)),
+        ],
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(web.controllers, hasLength(1));
+    final loaded = conn.calls.length;
+    active.value = false;
+    await tester.pumpAndSettle();
+    expect(conn.calls, hasLength(loaded));
+    expect(web.controllers, hasLength(1));
+    active.value = true;
+    await tester.pumpAndSettle();
+    expect(conn.calls, hasLength(loaded));
+    expect(web.controllers, hasLength(1));
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox.shrink());
+  }, skip: fixture == null);
+
+  testWidgets('switching connections keeps each host draft bucket', (tester) async {
+    final web = FakeWebViewPlatform();
+    WebViewPlatform.instance = web;
+    final bytes = File(fixture!).readAsBytesSync();
+    final localConn = FixtureConnection(bytes);
+    final sshConn = FixtureConnection(bytes);
+    final localClient = DshClient(localConn);
+    final sshClient = DshClient(sshConn);
+    addTearDown(localClient.close);
+    addTearDown(sshClient.close);
+    final local = HostConnection(client: localClient, isLocal: true);
+    final ssh = HostConnection(client: sshClient, isLocal: false, kind: HostKind.ssh, hostId: 'studio');
+    final live = StateProvider<HostConnection?>((_) => local);
+    final asked = <String>[];
+    const drafts = <String, Map<String, Map<String, String>>>{
+      'local:default': {'local': {'paw.draft': 'local-object'}, 'session': {}},
+      'ssh:studio': {'local': {'paw.draft': 'remote-object'}, 'session': {}},
+    };
+    await tester.pumpWidget(
+      goldenApp(
+        home: Scaffold(body: PawWorkbenchWorld(active: true, onExit: () {}, onDiscuss: (_, _) async {})),
+        brightness: Brightness.light,
+        overrides: [
+          activeConnectionProvider.overrideWithValue(AsyncData(local)),
+          pawWorkbenchStorageProvider.overrideWith((ref, hostKey) async {
+            asked.add(hostKey);
+            return drafts[hostKey]!;
+          }),
+          readListLiveConnectionProvider.overrideWith((ref) => ref.watch(live)),
+        ],
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(asked, ['local:default']);
+    expect(tester.widget<PawNativeReadPage>(find.byType(PawNativeReadPage)).storage['local']!['paw.draft'], 'local-object');
+    final container = ProviderScope.containerOf(tester.element(find.byType(PawWorkbenchWorld)));
+    container.read(live.notifier).state = ssh;
+    await tester.pumpAndSettle();
+    expect(asked, ['local:default', 'ssh:studio']);
+    expect(tester.widget<PawNativeReadPage>(find.byType(PawNativeReadPage)).storage['local']!['paw.draft'], 'remote-object');
+    container.read(live.notifier).state = local;
+    await tester.pumpAndSettle();
+    // The store serves the first host's bucket from memory; switching back
+    // must not reload it from disk or hand the other host's bucket to the page.
+    expect(asked, ['local:default', 'ssh:studio']);
+    expect(tester.widget<PawNativeReadPage>(find.byType(PawNativeReadPage)).storage['local']!['paw.draft'], 'local-object');
+    expect(localConn.calls, hasLength(4));
+    expect(sshConn.calls, hasLength(2));
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox.shrink());
   }, skip: fixture == null);

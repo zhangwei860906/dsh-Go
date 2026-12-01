@@ -57,9 +57,12 @@ class _PawWorkbenchWorldState extends ConsumerState<PawWorkbenchWorld> {
       value.kind == _selected!.kind &&
       value.hostId == _selected!.hostId;
 
-  String get _hostKey {
-    final host = ref.read(activeHostProvider);
-    return pawWorkbenchHostKey(host.kind.name, host.id);
+  /// The draft bucket belongs to the connection that owns this page, so a
+  /// transient or stale host selection can never show another host's drafts.
+  String? get _hostKey {
+    final selected = _selected;
+    if (selected == null) return null;
+    return pawWorkbenchHostKey(selected.kind.name, selected.hostId ?? '');
   }
 
   void _adopt(HostConnection? live) {
@@ -158,7 +161,8 @@ class _PawWorkbenchWorldState extends ConsumerState<PawWorkbenchWorld> {
       return _hostUnavailable(context);
     }
 
-    final hostKey = _hostKey;
+    // The carrier above comes from `_selected`, so its host key exists.
+    final hostKey = _hostKey!;
     final storage = ref.watch(pawWorkbenchStorageProvider(hostKey));
 
     Widget workbench(Map<String, Map<String, String>> value) => PawNativeReadPage(
