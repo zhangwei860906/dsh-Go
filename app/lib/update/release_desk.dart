@@ -436,15 +436,11 @@ Map<String, Object?> _decodeHttp(DshHttpResponse response) {
 class ReleaseDeskTransport {
   /// Accepts either the new wire abstraction or a raw HTTP connection (the
   /// existing widget tests and older callers).
-  ReleaseDeskTransport(Object source, {this.installOrigin = approvedInstallOrigin, this.allowBootstrapInstall = false})
-      : wire = source is ReleaseDeskWire ? source : ReleaseDeskHttpWire(source as DshConnection);
+  ReleaseDeskTransport(Object source, {this.installOrigin = approvedInstallOrigin})
+    : wire = source is ReleaseDeskWire ? source : ReleaseDeskHttpWire(source as DshConnection);
 
   final ReleaseDeskWire wire;
   final String installOrigin;
-  /// Build 26 bootstrap: approve without a pinned handoff and open the signed
-  /// install_url from the notice instead. Default false preserves the old
-  /// fail-closed security contract for configured callers/tests.
-  final bool allowBootstrapInstall;
 
   Future<ReleaseDeskState> read() async {
     final body = await wire.getNotice();
@@ -475,14 +471,12 @@ class ReleaseDeskTransport {
     DateTime Function()? clock,
     bool Function()? canSubmit,
   }) async {
-    // A legacy desk must never receive a signed iOS installation approval.
+    // Require a configured trusted origin before sending any iOS approval.
     final install = notice._installForApproval();
     final origin = install == null ? null : ReleaseInstallationHandoff._trustedOrigin(installOrigin);
-    if (install != null && origin == null && !allowBootstrapInstall) {
+    if (install != null && origin == null) {
       throw const ReleaseDeskException('PAW_RELEASE_INSTALL_ORIGIN_UNCONFIGURED');
     }
-    // An empty origin is the Build 26 bootstrap: the notice's signed install_url
-    // is opened instead of a desk handoff; no Mac installer runs.
     final now = clock ?? DateTime.now;
     final issuedAt = now().millisecondsSinceEpoch ~/ 1000;
     final payload = ownerApprovalPayload(
@@ -502,19 +496,12 @@ class ReleaseDeskTransport {
     return ReleaseApprovalRecord._fromJson(
       response,
       notice: notice,
-      install: (origin == null && allowBootstrapInstall) ? null : install,
+      install: install,
       installOrigin: origin,
       issuedAt: issuedAt,
       receivedAt: now().millisecondsSinceEpoch ~/ 1000,
     );
   }
-}
-
-/// The signed notice may carry the first-install HTTPS page. Build 26 uses it
-/// for the bootstrap OTA; a later build can replace it with the desk handoff.
-String? releaseInstallUrl(String notes) {
-  final match = RegExp(r'install_url:\s*(https://[^\s]+)').firstMatch(notes);
-  return match?.group(1);
 }
 
 final _hex64 = RegExp(r'^[0-9a-f]{64}$');

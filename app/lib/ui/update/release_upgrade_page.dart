@@ -105,11 +105,9 @@ class _ReleaseUpgradePageState extends ConsumerState<ReleaseUpgradePage> {
       _handoffFailure = null;
     });
     try {
-      final installOrigin = ref.read(releaseInstallOriginProvider);
       final record = await ReleaseDeskTransport(
         connection,
-        installOrigin: installOrigin,
-        allowBootstrapInstall: connection is ReleaseDeskRemoteWire && installOrigin.isEmpty,
+        installOrigin: ref.read(releaseInstallOriginProvider),
       ).approve(notice, key: ref.read(ownerApprovalKeyProvider), canSubmit: ownsOffer);
       if (!ownsOffer()) return;
       if (record.installationHandoff case final handoff?) {
@@ -117,14 +115,6 @@ class _ReleaseUpgradePageState extends ConsumerState<ReleaseUpgradePage> {
           if (ownsOffer()) _handedOffTicket = record.ticket;
         } else {
           if (ownsOffer()) _handoffFailure = 'PAW_RELEASE_HANDOFF_UNAVAILABLE';
-        }
-      } else {
-        final installUrl = releaseInstallUrl(notice.notes);
-        if (installUrl != null) {
-          final opened = await launchUrl(Uri.parse(installUrl), mode: LaunchMode.externalApplication)
-              .catchError((Object _) => false);
-          if (opened && ownsOffer()) _handedOffTicket = record.ticket;
-          if (!opened && ownsOffer()) _handoffFailure = 'PAW_RELEASE_INSTALL_PAGE_UNAVAILABLE';
         }
       }
       if (ownsOffer()) setState(() => _state = _load());
