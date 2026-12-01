@@ -1,7 +1,12 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../l10n/l10n.dart';
+import '../../state/composer_insert.dart';
+import '../../state/sessions_state.dart';
 import '../theme/app_icons.dart';
 import 'paw_app_page.dart';
 import 'paw_dsh_agent_page.dart';
@@ -11,17 +16,22 @@ enum AppWorld { home, dsh, trading, workbench }
 
 /// One native portal, with the visited worlds kept mounted. Switching never
 /// restarts the DSH session or recreates an already opened PAW WebView.
-class WorldPortal extends StatefulWidget {
+class WorldPortal extends ConsumerStatefulWidget {
   const WorldPortal({
     super.key,
     required this.dsh,
     this.pawAgentRequested,
     this.pawAgentNewChatRequested,
+    this.pawWorkbenchRequested,
     this.enableAgentIsland = false,
   });
   final Widget dsh;
   final ValueNotifier<bool>? pawAgentRequested;
   final ValueNotifier<bool>? pawAgentNewChatRequested;
+
+  /// `dshgopaw://paw/workbench?route=#/...`: open the third world (and one
+  /// exact page) without exiting the app or rebuilding the page graph.
+  final ValueNotifier<String?>? pawWorkbenchRequested;
   final bool enableAgentIsland;
 
   static bool showHome(BuildContext context) {
@@ -31,27 +41,41 @@ class WorldPortal extends StatefulWidget {
     return true;
   }
 
+  static bool showWorkbench(BuildContext context) {
+    final portal = context.findAncestorStateOfType<_WorldPortalState>();
+    if (portal == null) return false;
+    portal._select(AppWorld.workbench);
+    return true;
+  }
+
   @override
-  State<WorldPortal> createState() => _WorldPortalState();
+  ConsumerState<WorldPortal> createState() => _WorldPortalState();
 }
 
-class _WorldPortalState extends State<WorldPortal> {
+class _WorldPortalState extends ConsumerState<WorldPortal> {
   AppWorld _world = AppWorld.home;
   final Set<AppWorld> _visited = {AppWorld.dsh};
   bool _agentRouteOpen = false;
+  final ValueNotifier<String?> _workbenchRoute = ValueNotifier<String?>(null);
 
   @override
   void initState() {
     super.initState();
     widget.pawAgentRequested?.addListener(_openAgent);
+    widget.pawWorkbenchRequested?.addListener(_openWorkbench);
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) _openAgent();
+      if (mounted) {
+        _openAgent();
+        _openWorkbench();
+      }
     });
   }
 
   @override
   void dispose() {
     widget.pawAgentRequested?.removeListener(_openAgent);
+    widget.pawWorkbenchRequested?.removeListener(_openWorkbench);
+    _workbenchRoute.dispose();
     super.dispose();
   }
 
@@ -77,6 +101,16 @@ class _WorldPortalState extends State<WorldPortal> {
     }
   }
 
+  void _openWorkbench() {
+    final pending = widget.pawWorkbenchRequested;
+    if (!mounted || pending == null) return;
+    final route = pending.value;
+    if (route == null) return;
+    pending.value = null;
+    _workbenchRoute.value = route;
+    _select(AppWorld.workbench);
+  }
+
   void _select(AppWorld world) {
     if (_world == world) return;
     FocusManager.instance.primaryFocus?.unfocus();
@@ -84,6 +118,59 @@ class _WorldPortalState extends State<WorldPortal> {
       _world = world;
       _visited.add(world);
     });
+  }
+
+  /// Composer hand-off: use the CURRENT DSH session (or the new-chat composer
+  /// when none is selected), keep the existing draft and let the person send.
+  Future<void> _discussObject(String text, String? pin) async {
+    final prompt = _handoffPrompt(text, pin);
+    if (!mounted) return;
+    final sessionId = ref.read(currentSessionProvider);
+    ref.read(composerInsertProvider.notifier).request(
+      ComposerInsert(token: prompt, sessionId: sessionId),
+    );
+    _select(AppWorld.dsh);
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    messenger
+      ?..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: const Text('已把 PAW 对象放进当前 DSH 会话的输入框；确认后发送。'),
+          action: SnackBarAction(label: '返回工作台', onPressed: () => _select(AppWorld.workbench)),
+        ),
+      );
+  }
+
+  String _handoffPrompt(String text, String? pin) {
+    final buffer = StringBuffer()..writeln('【PAW 工作台对象】');
+    if (pin != null && pin.isNotEmpty) {
+      try {
+        final value = jsonDecode(pin);
+        if (value is Map) {
+          final known = <String>[
+            if (value['kind'] != null) 'kind=${value['kind']}',
+            if (value['conversation_id'] != null) 'project=${value['conversation_id']}',
+            if (value['task_id'] != null) 'task=${value['task_id']}',
+            if (value['candidate_ref'] != null) 'candidate=${value['candidate_ref']}',
+            if (value['candidate_digest'] != null) 'candidate_digest=${value['candidate_digest']}',
+            if (value['logical_id'] != null) 'logical_id=${value['logical_id']}',
+            if (value['version_id'] != null) 'version_id=${value['version_id']}',
+            if (value['digest'] != null) 'digest=${value['digest']}',
+            if (value['run_id'] != null) 'run_id=${value['run_id']}',
+            if (value['panel'] != null) 'panel=${value['panel']}',
+          ];
+          buffer.writeln(known.isEmpty ? jsonEncode(value) : known.join(' · '));
+        }
+      } catch (_) {
+        // Keep the original text below; a malformed pin is never invented.
+      }
+    }
+    buffer
+      ..writeln(text.length > 2400 ? text.substring(0, 2400) : text)
+      ..writeln()
+      ..writeln('请按上述原编号用 PAW 只读工具回读当前状态后再回答；页面文字不是业务回执，不要执行写入。');
+    final prompt = buffer.toString();
+    return prompt.length > 3500 ? prompt.substring(0, 3500) : prompt;
   }
 
   String _title(BuildContext context, AppWorld world) => switch (world) {
@@ -224,7 +311,12 @@ class _WorldPortalState extends State<WorldPortal> {
               _retained(
                 AppWorld.workbench,
                 _visited.contains(AppWorld.workbench)
-                    ? PawWorkbenchWorld(active: _world == AppWorld.workbench, onExit: () => _select(AppWorld.home))
+                    ? PawWorkbenchWorld(
+                        active: _world == AppWorld.workbench,
+                        onExit: () => _select(AppWorld.home),
+                        onDiscuss: _discussObject,
+                        routeRequested: _workbenchRoute,
+                      )
                     : const SizedBox.shrink(),
               ),
             ],

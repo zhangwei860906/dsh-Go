@@ -12642,7 +12642,7 @@ class L10nZh extends L10n {
   String get worldWorkbenchOriginalSite => '返回原网站';
 
   @override
-  String get worldWorkbenchHostUnavailable => '当前主机没有可核实的 PAW 只读连接，或原授权已变化。请连接并授权原主机后手动重试。';
+  String get worldWorkbenchHostUnavailable => '当前主机没有可核实的 PAW 工作台连接，或原授权已变化。请连接并授权原主机后手动重试。';
 
   @override
   String get pawIslandToggle => '开启或关闭 PAW 灵动岛';
@@ -12740,6 +12740,27 @@ class L10nZh extends L10n {
 
   @override
   String get pawMarketRecheckRole => '重新检查交易智能体角色';
+
+  @override
+  String get worldWorkbenchHostOpen => '从当前主机打开';
+
+  @override
+  String get worldWorkbenchHostOpenFull => '从当前主机打开（完整）';
+
+  @override
+  String get worldWorkbenchReconnecting => '连接中断，正在恢复；页面与草稿已保留。';
+
+  @override
+  String get worldWorkbenchLoginRequired => '原站点需要 Owner 身份登录';
+
+  @override
+  String get worldWorkbenchLogin => '登录 ChatGPT';
+
+  @override
+  String get worldWorkbenchLoginHint => '在系统登录页完成后返回 PAW 工作台。';
+
+  @override
+  String get worldWorkbenchReturn => '返回 PAW 工作台';
 
   @override
   String get performanceTitle => '性能';

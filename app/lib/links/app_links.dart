@@ -85,6 +85,22 @@ class AppLinks {
   final pawAgentRequested = ValueNotifier<bool>(false);
   final pawAgentNewChatRequested = ValueNotifier<bool>(false);
 
+  /// One exact workbench route (`#/...`), or null when the link only asks to
+  /// open the third world. Never a raw URL: the page handles hash routes only.
+  final pawWorkbenchRequested = ValueNotifier<String?>(null);
+
+  static bool isPawWorkbenchLink(Uri uri) {
+    if (uri.scheme != appLinkScheme || uri.host.toLowerCase() != 'paw' || uri.path != '/workbench') return false;
+    if (uri.hasFragment) return false;
+    final query = uri.queryParameters;
+    if (query.isEmpty) return true;
+    if (query.length != 1 || !query.containsKey('route')) return false;
+    return validWorkbenchRoute(query['route']);
+  }
+
+  static bool validWorkbenchRoute(String? route) =>
+      route != null && RegExp(r'^#\/[A-Za-z0-9_./?=&%#-]{1,300}$').hasMatch(route);
+
   static bool isPawAgentLink(Uri uri) {
     if (uri.scheme != appLinkScheme || uri.host.toLowerCase() != 'paw' || uri.path != '/agent') return false;
     if (uri.hasFragment) return false;
@@ -132,6 +148,11 @@ class AppLinks {
       pawAgentRequested.value = true;
       return;
     }
+    if (isPawWorkbenchLink(uri)) {
+      final route = uri.queryParameters['route'];
+      pawWorkbenchRequested.value = validWorkbenchRoute(route) ? route : '#/produce';
+      return;
+    }
     if (_controller.hasListener) {
       _controller.add(uri);
     } else {
@@ -162,6 +183,7 @@ class AppLinks {
     _channel.setMethodCallHandler(null);
     pawAgentRequested.dispose();
     pawAgentNewChatRequested.dispose();
+    pawWorkbenchRequested.dispose();
     _held.removeWhere(_finishSharedFile);
     unawaited(_controller.close());
   }

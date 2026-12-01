@@ -452,6 +452,7 @@ class _RootGateState extends ConsumerState<RootGate> {
                 dsh: landing,
                 pawAgentRequested: ref.watch(appLinksProvider).pawAgentRequested,
                 pawAgentNewChatRequested: ref.watch(appLinksProvider).pawAgentNewChatRequested,
+                pawWorkbenchRequested: ref.watch(appLinksProvider).pawWorkbenchRequested,
                 enableAgentIsland: true,
               )
             : Column(

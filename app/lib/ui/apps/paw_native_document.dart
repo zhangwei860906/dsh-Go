@@ -1,4 +1,7 @@
 // Host-only isolated renderer for the single authoritative PAW page graph.
+// The child is inert bytes in an opaque sandbox; only this parent sees the
+// native channel nonce and only allowlisted action names, bounded arguments,
+// bounded replies and the host-owned storage bridge cross it.
 import 'dart:convert';
 import 'dart:math';
 import 'dart:typed_data';
@@ -6,7 +9,7 @@ import 'dart:typed_data';
 import 'package:crypto/crypto.dart';
 
 import 'paw_native_release.g.dart';
-import 'paw_read_transport.dart';
+import 'paw_workbench_transport.dart';
 
 String _scriptValue(Object? value) =>
     jsonEncode(value)
@@ -21,20 +24,79 @@ String _nonce() {
   return List.generate(24, (_) => random.nextInt(256).toRadixString(16).padLeft(2, '0')).join();
 }
 
+const _maxWire = 600 * 1024;
+const _maxText = 4000;
+const _maxStorageValue = 64 * 1024;
+const _maxStorageKey = 512;
+
+/// One accepted request from the isolated child. [op] is `read`, `write`,
+/// `discuss` or `storage`; storage carries no reply id by design.
+class PawNativeRequest {
+  PawNativeRequest.read(this.id, this.action, this.args)
+      : op = 'read',
+        text = null,
+        pin = null,
+        storage = null,
+        storageOp = null,
+        key = null,
+        value = null;
+  PawNativeRequest.write(this.id, this.action, this.args)
+      : op = 'write',
+        text = null,
+        pin = null,
+        storage = null,
+        storageOp = null,
+        key = null,
+        value = null;
+  PawNativeRequest.discuss(this.id, this.text, this.pin)
+      : op = 'discuss',
+        action = null,
+        args = null,
+        storage = null,
+        storageOp = null,
+        key = null,
+        value = null;
+  PawNativeRequest.storage(this.storage, this.storageOp, this.key, this.value)
+      : op = 'storage',
+        id = null,
+        action = null,
+        args = null,
+        text = null,
+        pin = null;
+  final int? id;
+  final String op;
+  final String? action;
+  final Map<String, Object?>? args;
+  final String? text;
+  final String? pin;
+  final String? storage;
+  final String? storageOp;
+  final String? key;
+  final String? value;
+}
+
 class PawNativeDocument {
-  PawNativeDocument._(this.html, this.nonce, this.available);
+  PawNativeDocument._(this.html, this.nonce, this.readActions, this.writeActions);
   final String html;
   final String nonce;
-  final Set<String> available;
+  final Set<String> readActions;
+  final Set<String> writeActions;
   final Set<int> _pending = {};
   int _lastId = 0;
   bool _closed = false;
 
-  factory PawNativeDocument.verified(Uint8List bytes, Set<String> actions) {
+  factory PawNativeDocument.verified(
+    Uint8List bytes, {
+    required Set<String> reads,
+    required Set<String> writes,
+    required Map<String, Map<String, String>> storage,
+  }) {
     if (sha256.convert(bytes).toString() != pawExpectedSiteSha256 ||
-        sha256.convert(utf8.encode(pawReadonlyAdapter)).toString() != pawExpectedAdapterSha256 ||
-        actions.length > 100 ||
-        !actions.every(pawReadonlyActionNames.contains)) {
+        sha256.convert(utf8.encode(pawWorkbenchAdapter)).toString() != pawExpectedAdapterSha256 ||
+        reads.length > 100 ||
+        writes.length > 100 ||
+        !reads.every(pawReadActionNames.contains) ||
+        !writes.every(pawWriteActionNames.contains)) {
       throw const PawHostException('PAW_ARTIFACT_DIGEST_MISMATCH');
     }
     final source = utf8.decode(bytes);
@@ -43,22 +105,28 @@ class PawNativeDocument {
       throw const PawHostException('PAW_ARTIFACT_INVALID');
     }
     final n = _nonce();
-    final caps = Set<String>.unmodifiable(actions);
+    final caps = Set<String>.unmodifiable(reads);
+    final writesCaps = Set<String>.unmodifiable(writes);
     final config = _scriptValue({
       'version': pawExpectedVersion,
       'shared_html_sha256': pawExpectedSiteSha256,
-      'read_only': true,
+      'read_only': false,
       'available_read_actions': caps.toList(),
-      'available_write_actions': <String>[],
+      'available_write_actions': writesCaps.toList(),
+      'storage': {
+        'local': storage['local'] ?? const <String, String>{},
+        'session': storage['session'] ?? const <String, String>{},
+      },
     });
     final child = source
         .replaceFirst(
           '<head>',
           '<head><meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src \'unsafe-inline\'; style-src \'unsafe-inline\'; img-src data:; connect-src \'none\'; object-src \'none\'; frame-src \'none\'; base-uri \'none\'; form-action \'none\'">',
         )
-        .replaceFirst(marker, '<script>window.__PAW_DSH_BOOT__=$config;$pawReadonlyAdapter</script>\n$marker');
+        .replaceFirst(marker, '<script>window.__PAW_DSH_BOOT__=$config;$pawWorkbenchAdapter</script>\n$marker');
     final childJson = _scriptValue(child);
-    final capsJson = _scriptValue(caps.toList());
+    final readsJson = _scriptValue(caps.toList());
+    final writesJson = _scriptValue(writesCaps.toList());
     // Only the parent can see the channel nonce. The pinned page is in an
     // opaque sandbox without network, same-origin access, popups or forms.
     final wrapper =
@@ -66,56 +134,108 @@ class PawNativeDocument {
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; frame-src 'self' about:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <style>html,body{margin:0;width:100%;height:100%;overflow:hidden}iframe{display:block;border:0;width:100%;height:100%}</style></head>
-<body><iframe id="paw" sandbox="allow-scripts" title="PAW"></iframe><script>
+<body><iframe id="paw" sandbox="allow-scripts allow-same-origin" title="PAW"></iframe><script>
 (()=>{'use strict';
-const nonce="$n",allowed=new Set($capsJson),frame=document.getElementById('paw'),pending=new Set();let last=0;
-window.__pawNativeReply=r=>{if(!r||r.nonce!==nonce||!pending.delete(r.id))return;const {nonce:ignored,...payload}=r;frame.contentWindow.postMessage({type:'paw-dsh-read-reply-v1',...payload},'*');};
+const nonce="$n",reads=new Set($readsJson),writes=new Set($writesJson),frame=document.getElementById('paw'),pending=new Map();let last=0;
+const replyType=op=>op==='read'?'paw-dsh-read-reply-v1':op==='write'?'paw-dsh-write-reply-v1':'paw-dsh-discuss-reply-v1';
+window.__pawNativeReply=r=>{if(!r||r.nonce!==nonce||!Number.isSafeInteger(r.id))return;const op=pending.get(r.id);if(!op)return;pending.delete(r.id);frame.contentWindow.postMessage({type:replyType(op),id:r.id,ok:r.ok===true,payload:r.payload,code:r.code,message:r.message,unknown:r.unknown===true},'*');};
+window.__pawRoute=hash=>{if(typeof hash!=='string'||!/^#\\/[A-Za-z0-9_./?=&%#-]{1,300}\$/.test(hash))return;try{frame.contentWindow.postMessage({type:'paw-dsh-route-v1',hash},'*');}catch{}};
+const send=obj=>{try{window.PawHostNative.postMessage(JSON.stringify({nonce,...obj}));}catch{}};
 window.addEventListener('message',e=>{
- const m=e.data;if(e.source!==frame.contentWindow||e.origin!=='null'||!m||m.type!=='paw-dsh-read-v1'||!Number.isSafeInteger(m.id)||m.id<=last||!allowed.has(m.action)||!m.args||typeof m.args!=='object'||Array.isArray(m.args))return;
- const wire=JSON.stringify({nonce,id:m.id,action:m.action,args:m.args});
- if(new TextEncoder().encode(wire).length>530000||pending.size>=8)return;
- last=m.id;pending.add(m.id);try{window.PawHostNative.postMessage(wire);}catch{window.__pawNativeReply({nonce,id:m.id,ok:false,code:'DSH_HOST_DISPOSED'});}
+ const m=e.data;if(e.source!==frame.contentWindow||e.origin!=='null'||!m||typeof m.type!=='string')return;
+ if(m.type==='paw-dsh-storage-v1'){
+  if(m.storage!=='local'&&m.storage!=='session')return;
+  if(!['set','remove','clear'].includes(m.op))return;
+  const key=typeof m.key==='string'?m.key:'',value=typeof m.value==='string'?m.value:null;
+  if(key.length>512||(value!==null&&value.length>65536))return;
+  send({op:'storage',storage:m.storage,storageOp:m.op,key,value});
+  return;
+ }
+ if(m.type!=='paw-dsh-read-v1'&&m.type!=='paw-dsh-write-v1'&&m.type!=='paw-dsh-discuss-v1')return;
+ if(!Number.isSafeInteger(m.id)||m.id<=last||pending.size>=8)return;
+ if(m.type==='paw-dsh-discuss-v1'){
+  const text=typeof m.text==='string'?m.text:'',pin=typeof m.pin==='string'?m.pin:null;
+  if(!text||text.length>4000||(pin!==null&&pin.length>4000))return;
+  last=m.id;pending.set(m.id,'discuss');send({id:m.id,op:'discuss',text,pin});return;
+ }
+ const write=m.type==='paw-dsh-write-v1',allowed=write?writes:reads;
+ const args=m.args;if(typeof m.action!=='string'||!allowed.has(m.action)||!args||typeof args!=='object'||Array.isArray(args))return;
+ const wire=JSON.stringify(args);if(new TextEncoder().encode(wire).length>512*1024)return;
+ last=m.id;pending.set(m.id,write?'write':'read');send({id:m.id,op:write?'write':'read',action:m.action,args});
 });
 frame.srcdoc=$childJson;
 })();</script></body></html>''';
-    return PawNativeDocument._(wrapper, n, caps);
+    return PawNativeDocument._(wrapper, n, caps, writesCaps);
   }
 
   /// No URL, method, tool name, script or credential is accepted from a page.
-  Map<String, Object?>? accept(String message) {
-    if (_closed || message.length > 530000 || utf8.encode(message).length > 530000 || _pending.length >= 8) return null;
+  PawNativeRequest? accept(String message) {
+    if (_closed || message.length > _maxWire || utf8.encode(message).length > _maxWire) return null;
     try {
       final m = jsonDecode(message);
-      if (m is! Map<String, Object?> ||
-          m.length != 4 ||
-          m['nonce'] != nonce ||
-          m['id'] is! int ||
-          (m['id'] as int) <= _lastId ||
-          m['action'] is! String ||
-          !available.contains(m['action']) ||
-          m['args'] is! Map<String, Object?>) {
-        return null;
+      if (m is! Map<String, Object?> || m['nonce'] != nonce) return null;
+      final op = m['op'];
+      if (op == 'storage') {
+        final storage = m['storage'];
+        final storageOp = m['storageOp'];
+        final key = m['key'];
+        final value = m['value'];
+        if (m.length != 6 ||
+            (storage != 'local' && storage != 'session') ||
+            !const {'set', 'remove', 'clear'}.contains(storageOp) ||
+            key is! String ||
+            key.length > _maxStorageKey ||
+            (value != null && (value is! String || value.length > _maxStorageValue))) {
+          return null;
+        }
+        return PawNativeRequest.storage(storage as String, storageOp as String, key, value as String?);
       }
-      final id = m['id'] as int;
-      _lastId = id;
-      _pending.add(id);
-      return m;
+      final id = m['id'];
+      if (id is! int || id <= _lastId || _pending.length >= 8) return null;
+      if (op == 'read' || op == 'write') {
+        final action = m['action'];
+        final args = m['args'];
+        final allowed = op == 'write' ? writeActions : readActions;
+        if (m.length != 5 || action is! String || !allowed.contains(action) || args is! Map<String, Object?>) return null;
+        _lastId = id;
+        _pending.add(id);
+        return op == 'read' ? PawNativeRequest.read(id, action, args) : PawNativeRequest.write(id, action, args);
+      }
+      if (op == 'discuss') {
+        final text = m['text'];
+        final pin = m['pin'];
+        if (m.length != 5 ||
+            text is! String ||
+            text.isEmpty ||
+            text.length > _maxText ||
+            (pin != null && (pin is! String || pin.length > _maxText))) {
+          return null;
+        }
+        _lastId = id;
+        _pending.add(id);
+        return PawNativeRequest.discuss(id, text, pin as String?);
+      }
+      return null;
     } catch (_) {
       return null;
     }
   }
 
-  String? reply(int id, {Map<String, Object?>? payload, String? code}) {
+  String? reply(int id, {Map<String, Object?>? payload, String? code, String? message, bool unknown = false}) {
     if (_closed || !_pending.remove(id)) return null;
-    final error = code != null && RegExp(r'^(PAW|DSH)_[A-Z_]+$').hasMatch(code) ? code : 'DSH_ORIGINAL_READ_FAILED';
+    final error = code != null && RegExp(r'^(PAW|DSH)_[A-Z_]+$').hasMatch(code) ? code : 'DSH_ORIGINAL_CALL_FAILED';
     final reply = <String, Object?>{'nonce': nonce, 'id': id, 'ok': payload != null};
     if (payload != null) {
       reply['payload'] = payload;
     } else {
       reply['code'] = error;
+      if (message != null && message.isNotEmpty) reply['message'] = message.length > 500 ? message.substring(0, 500) : message;
     }
+    if (unknown) reply['unknown'] = true;
     return 'window.__pawNativeReply?.(${_scriptValue(reply)});';
   }
+
+  String route(String hash) => 'window.__pawRoute?.(${_scriptValue(hash)});';
 
   void close() {
     _closed = true;

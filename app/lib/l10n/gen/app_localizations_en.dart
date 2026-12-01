@@ -13345,7 +13345,7 @@ class L10nEn extends L10n {
 
   @override
   String get worldWorkbenchHostUnavailable =>
-      'The selected host has no verified PAW read-only connection, or its authorization has changed. Reconnect and retry explicitly.';
+      'The selected host has no verified PAW workbench connection, or its authorization has changed. Reconnect and retry explicitly.';
 
   @override
   String get pawIslandToggle => 'Toggle PAW Dynamic Island';
@@ -13446,6 +13446,27 @@ class L10nEn extends L10n {
 
   @override
   String get pawMarketRecheckRole => 'Re-check trading-agent role';
+
+  @override
+  String get worldWorkbenchHostOpen => 'Open from current host';
+
+  @override
+  String get worldWorkbenchHostOpenFull => 'Open from current host (full)';
+
+  @override
+  String get worldWorkbenchReconnecting => 'Connection lost; recovering. The page and your draft are kept.';
+
+  @override
+  String get worldWorkbenchLoginRequired => 'The original site needs the owner sign-in';
+
+  @override
+  String get worldWorkbenchLogin => 'Sign in to ChatGPT';
+
+  @override
+  String get worldWorkbenchLoginHint => 'After the system sign-in, return to the PAW workbench.';
+
+  @override
+  String get worldWorkbenchReturn => 'Back to PAW workbench';
 
   @override
   String get performanceTitle => 'Performance';

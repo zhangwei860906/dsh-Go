@@ -62,6 +62,8 @@ class _PawAppPageState extends State<PawAppPage> {
   Uri? _mainUri;
   bool _loading = true;
   bool _failed = false;
+  bool _loginMode = false;
+  bool _authRequired = false;
   int _progress = 0;
   bool _handlingBack = false;
   DateTime? _lastBackAt;
@@ -80,6 +82,19 @@ class _PawAppPageState extends State<PawAppPage> {
       await _web.setNavigationDelegate(
         NavigationDelegate(
           onNavigationRequest: (request) {
+            if (widget.workbench && request.isMainFrame) {
+              final uri = Uri.tryParse(request.url);
+              if (uri != null && PawAppPage.workbenchSignInHosts.contains(uri.host)) {
+                if (!_loginMode) setState(() => _loginMode = true);
+              } else if (uri != null && uri.host == PawAppPage.workbenchEntry.host) {
+                if (_loginMode || _authRequired) {
+                  setState(() {
+                    _loginMode = false;
+                    _authRequired = false;
+                  });
+                }
+              }
+            }
             final decision = widget.workbench
                 ? PawAppPage.workbenchNavigationPolicy(request)
                 : PawAppPage.navigationPolicy(request);
@@ -95,6 +110,7 @@ class _PawAppPageState extends State<PawAppPage> {
             setState(() {
               _loading = true;
               _failed = false;
+              _authRequired = false;
               _progress = 0;
             });
           },
@@ -104,9 +120,15 @@ class _PawAppPageState extends State<PawAppPage> {
             }
           },
           onPageFinished: (_) {
-            if (mounted) {
-              setState(() => _loading = false);
-            }
+            if (!mounted) return;
+            final uri = _mainUri ?? widget.startUri;
+            setState(() {
+              _loading = false;
+              if (widget.workbench && uri.host == PawAppPage.workbenchEntry.host) {
+                _loginMode = false;
+                _authRequired = false;
+              }
+            });
           },
           onHttpError: (error) {
             if (!mounted) return;
@@ -121,6 +143,7 @@ class _PawAppPageState extends State<PawAppPage> {
             setState(() {
               _loading = false;
               _failed = true;
+              _authRequired = widget.workbench && (code == 401 || code == 403);
             });
           },
           onWebResourceError: (error) {
@@ -149,7 +172,10 @@ class _PawAppPageState extends State<PawAppPage> {
   Future<_BackTarget> _backTarget() async {
     final uri = Uri.tryParse(await _web.currentUrl() ?? '');
     if (widget.workbench) {
-      if (uri == null || uri.host != PawAppPage.workbenchEntry.host) return _BackTarget.host;
+      if (uri == null || (uri.host != PawAppPage.workbenchEntry.host && !PawAppPage.workbenchSignInHosts.contains(uri.host))) {
+        return _BackTarget.host;
+      }
+      if (uri.host != PawAppPage.workbenchEntry.host) return _BackTarget.host;
       return await _web.canGoBack() ? _BackTarget.documentHistory : _BackTarget.host;
     }
     if (uri == null || !PawAppPage._isPawUri(uri)) return _BackTarget.host;
@@ -266,11 +292,33 @@ class _PawAppPageState extends State<PawAppPage> {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Text(
-                        widget.workbench ? l10n.worldWorkbenchLoadFailed : l10n.pawLoadFailed,
+                        _authRequired ? l10n.worldWorkbenchLoginRequired : (widget.workbench ? l10n.worldWorkbenchLoadFailed : l10n.pawLoadFailed),
                         textAlign: TextAlign.center,
                       ),
                       const SizedBox(height: 12),
-                      FilledButton(onPressed: () => _web.loadRequest(widget.startUri), child: Text(l10n.commonRetry)),
+                      if (widget.workbench)
+                        FilledButton(
+                          onPressed: () {
+                            setState(() {
+                              _failed = false;
+                              _loginMode = true;
+                            });
+                            unawaited(_web.loadRequest(Uri.parse('https://chatgpt.com/')));
+                          },
+                          child: Text(l10n.worldWorkbenchLogin),
+                        ),
+                      const SizedBox(height: 8),
+                      FilledButton.tonal(
+                        onPressed: () {
+                          setState(() {
+                            _failed = false;
+                            _loginMode = false;
+                            _authRequired = false;
+                          });
+                          unawaited(_web.loadRequest(widget.startUri));
+                        },
+                        child: Text(l10n.commonRetry),
+                      ),
                       if (widget.workbench)
                         TextButton(
                           onPressed: () => unawaited(launchUrl(widget.startUri, mode: LaunchMode.externalApplication)),
@@ -283,6 +331,31 @@ class _PawAppPageState extends State<PawAppPage> {
                 Align(
                   alignment: Alignment.topCenter,
                   child: LinearProgressIndicator(value: _progress == 0 ? null : _progress / 100, minHeight: 2),
+                ),
+              if (widget.workbench && _loginMode && !_failed)
+                Positioned(
+                  top: 8,
+                  left: 12,
+                  right: 12,
+                  child: Material(
+                    color: Theme.of(context).colorScheme.secondaryContainer,
+                    borderRadius: BorderRadius.circular(10),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                      child: Row(
+                        children: [
+                          Expanded(child: Text(l10n.worldWorkbenchLoginHint, style: Theme.of(context).textTheme.bodySmall)),
+                          TextButton(
+                            onPressed: () {
+                              setState(() => _loginMode = false);
+                              unawaited(_web.loadRequest(widget.startUri));
+                            },
+                            child: Text(l10n.worldWorkbenchReturn),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
                 ),
               Positioned(
                 left: 0,

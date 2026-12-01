@@ -120,9 +120,9 @@ void main() {
       const HttpResponseError(response: WebResourceResponse(uri: null, statusCode: 403)),
     );
     await tester.pumpAndSettle();
-    expect(find.text('工作台未能加载。请确认原账号访问权限或在浏览器打开。'), findsOneWidget);
+    expect(find.text('原站点需要 Owner 身份登录'), findsOneWidget);
     expect(controller.loads, [PawAppPage.workbenchEntry]);
-    await tester.tap(find.byType(FilledButton));
+    await tester.tap(find.text('重试'));
     await tester.pump();
     expect(controller.loads, [PawAppPage.workbenchEntry, PawAppPage.workbenchEntry]);
     controller.start();

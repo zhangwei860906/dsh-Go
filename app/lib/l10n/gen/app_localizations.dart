@@ -23487,7 +23487,7 @@ abstract class L10n {
   /// No description provided for @worldWorkbenchHostUnavailable.
   ///
   /// In zh, this message translates to:
-  /// **'当前主机没有可核实的 PAW 只读连接，或原授权已变化。请连接并授权原主机后手动重试。'**
+  /// **'当前主机没有可核实的 PAW 工作台连接，或原授权已变化。请连接并授权原主机后手动重试。'**
   String get worldWorkbenchHostUnavailable;
 
   /// No description provided for @pawIslandToggle.
@@ -23663,6 +23663,48 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'重新检查交易智能体角色'**
   String get pawMarketRecheckRole;
+
+  /// No description provided for @worldWorkbenchHostOpen.
+  ///
+  /// In zh, this message translates to:
+  /// **'从当前主机打开'**
+  String get worldWorkbenchHostOpen;
+
+  /// No description provided for @worldWorkbenchHostOpenFull.
+  ///
+  /// In zh, this message translates to:
+  /// **'从当前主机打开（完整）'**
+  String get worldWorkbenchHostOpenFull;
+
+  /// No description provided for @worldWorkbenchReconnecting.
+  ///
+  /// In zh, this message translates to:
+  /// **'连接中断，正在恢复；页面与草稿已保留。'**
+  String get worldWorkbenchReconnecting;
+
+  /// No description provided for @worldWorkbenchLoginRequired.
+  ///
+  /// In zh, this message translates to:
+  /// **'原站点需要 Owner 身份登录'**
+  String get worldWorkbenchLoginRequired;
+
+  /// No description provided for @worldWorkbenchLogin.
+  ///
+  /// In zh, this message translates to:
+  /// **'登录 ChatGPT'**
+  String get worldWorkbenchLogin;
+
+  /// No description provided for @worldWorkbenchLoginHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'在系统登录页完成后返回 PAW 工作台。'**
+  String get worldWorkbenchLoginHint;
+
+  /// No description provided for @worldWorkbenchReturn.
+  ///
+  /// In zh, this message translates to:
+  /// **'返回 PAW 工作台'**
+  String get worldWorkbenchReturn;
 
   /// No description provided for @performanceTitle.
   ///

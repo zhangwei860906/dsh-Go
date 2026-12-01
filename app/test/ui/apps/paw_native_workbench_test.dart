@@ -7,7 +7,7 @@ import 'package:dsh_app/ui/apps/paw_app_page.dart';
 import 'package:dsh_app/ui/apps/paw_native_document.dart';
 import 'package:dsh_app/ui/apps/paw_native_read_page.dart';
 import 'package:dsh_app/ui/apps/paw_native_release.g.dart';
-import 'package:dsh_app/ui/apps/paw_read_transport.dart';
+import 'package:dsh_app/ui/apps/paw_workbench_transport.dart';
 import 'package:dsh_app/ui/apps/paw_workbench_world.dart';
 import 'package:dsh_client/dsh_client.dart';
 import 'package:flutter/material.dart';
@@ -23,6 +23,7 @@ class FixtureConnection extends DshConnection {
   final Uint8List artifact;
   final calls = <String>[];
   bool scopeChanged = false;
+  bool writeUnknown = false;
   final bodies = <Map<String, Object?>>[];
 
   @override
@@ -38,29 +39,22 @@ class FixtureConnection extends DshConnection {
     expect(followRedirects, false);
     expect(maxResponseBytes, isNotNull);
     if (path.endsWith('/artifact')) {
-      expect(headers?['x-paw-read-scope'], 'a' * 64);
+      expect(headers?['x-paw-scope'], 'a' * 64);
       return scopeChanged
           ? _json(403, {'code': 'PAW_SCOPE_CHANGED'})
           : DshHttpResponse(200, 'application/octet-stream', artifact);
     }
     expect(path.endsWith('/status'), true);
-    return DshHttpResponse(
-      200,
-      'application/json',
-      Uint8List.fromList(
-        utf8.encode(
-          jsonEncode({
-            'read_only': true,
-            'version': pawExpectedVersion,
-            'shared_html_sha256': pawExpectedSiteSha256,
-            'transport': 'dsh-existing-http-v1',
-            'scope_binding': 'a' * 64,
-            'available_read_actions': ['projects', 'ddc_products'],
-            'available_write_actions': [],
-          }),
-        ),
-      ),
-    );
+    return _json(200, {
+      'read_only': false,
+      'write_enabled': true,
+      'version': pawExpectedVersion,
+      'shared_html_sha256': pawExpectedSiteSha256,
+      'transport': 'dsh-existing-http-v2',
+      'scope_binding': 'a' * 64,
+      'available_read_actions': ['projects', 'ddc_products'],
+      'available_write_actions': ['save_project'],
+    });
   }
 
   DshHttpResponse _json(int status, Map<String, Object?> value) =>
@@ -77,19 +71,24 @@ class FixtureConnection extends DshConnection {
     int? maxResponseBytes,
     DshHttpAbort? abort,
   }) async {
-    expect(path, '/dsh-go/v1/paw-workbench/read');
+    expect(path, anyOf('/dsh-go/v1/paw-workbench/read', '/dsh-go/v1/paw-workbench/write'));
     expect(followRedirects, false);
     expect(maxResponseBytes, 4 * 1024 * 1024);
     final body = jsonDecode(utf8.decode(bytes)) as Map<String, Object?>;
     bodies.add(body);
     expect(body['scope_binding'], 'a' * 64);
-    return scopeChanged
-        ? _json(403, {'code': 'PAW_SCOPE_CHANGED'})
-        : _json(200, {
-            'result': {
-              'structuredContent': {'kind': 'strategy_project_list', 'items': []},
-            },
-          });
+    if (scopeChanged) return _json(403, {'code': 'PAW_SCOPE_CHANGED'});
+    if (path.endsWith('/write')) {
+      if (writeUnknown) return _json(200, {'unknown': true, 'code': 'PAW_WRITE_RESULT_UNKNOWN'});
+      return _json(200, {
+        'result': {'structuredContent': {'kind': 'strategy_project', 'conversation_id': 'conv-1', 'revision': 9}},
+      });
+    }
+    return _json(200, {
+      'result': {
+        'structuredContent': {'kind': 'strategy_project_list', 'items': []},
+      },
+    });
   }
 }
 
@@ -97,10 +96,11 @@ void main() {
   test('scope continuity stays native and a changed lease retires all reads', () async {
     final conn = FixtureConnection(Uint8List(0));
     addTearDown(conn.close);
-    final t = PawReadTransport(conn, expectedVersion: pawExpectedVersion, expectedSha256: pawExpectedSiteSha256);
+    final t = PawWorkbenchTransport(conn, expectedVersion: pawExpectedVersion, expectedSha256: pawExpectedSiteSha256);
     final status = await t.discover();
     expect(status.containsKey('scope_binding'), false);
     expect(t.available, contains('projects'));
+    expect(t.writes, contains('save_project'));
     await t.read('projects', {'limit': 1});
     conn.scopeChanged = true;
     await expectLater(
@@ -109,13 +109,12 @@ void main() {
     );
     expect(t.available, isEmpty);
     await expectLater(t.read('projects', {}), throwsA(isA<PawHostException>()));
-    expect(conn.bodies, hasLength(2));
     t.close();
   });
   test('scope change after discovery blocks artifact before rendering', () async {
     final conn = FixtureConnection(Uint8List(0));
     addTearDown(conn.close);
-    final t = PawReadTransport(conn, expectedVersion: pawExpectedVersion, expectedSha256: pawExpectedSiteSha256);
+    final t = PawWorkbenchTransport(conn, expectedVersion: pawExpectedVersion, expectedSha256: pawExpectedSiteSha256);
     await t.discover();
     conn.scopeChanged = true;
     await expectLater(
@@ -125,8 +124,30 @@ void main() {
     expect(t.available, isEmpty);
     t.close();
   });
+  test('a write never retries and an unknown effect stays explicit', () async {
+    final conn = FixtureConnection(Uint8List(0));
+    addTearDown(conn.close);
+    final t = PawWorkbenchTransport(conn, expectedVersion: pawExpectedVersion, expectedSha256: pawExpectedSiteSha256);
+    await t.discover();
+    await t.write('save_project', {'conversation_id': 'conv-1', 'expected_revision': 8, 'draft': {}});
+    expect(conn.bodies, hasLength(1));
+    expect(conn.bodies.single['action'], 'save_project');
+    conn.writeUnknown = true;
+    final unknown = await t.write('save_project', {'conversation_id': 'conv-1', 'expected_revision': 9, 'draft': {}});
+    expect(unknown['unknown'], true);
+    expect(conn.bodies, hasLength(2));
+    t.close();
+  });
   test('reject unverified product bytes and external navigation', () {
-    expect(() => PawNativeDocument.verified(Uint8List.fromList([1]), {'projects'}), throwsA(isA<PawHostException>()));
+    expect(
+      () => PawNativeDocument.verified(
+        Uint8List.fromList([1]),
+        reads: {'projects'},
+        writes: {'save_project'},
+        storage: const {},
+      ),
+      throwsA(isA<PawHostException>()),
+    );
     expect(
       PawNativeReadPage.navigationPolicy(const NavigationRequest(url: 'https://example.com', isMainFrame: true)),
       NavigationDecision.prevent,
@@ -135,34 +156,67 @@ void main() {
       PawNativeReadPage.navigationPolicy(const NavigationRequest(url: 'about:srcdoc', isMainFrame: false)),
       NavigationDecision.navigate,
     );
+    expect(PawAppPage.workbenchSignInHosts, contains('chatgpt.com'));
   });
   final fixture = Platform.environment['PAW_FRONTEND_SITE_HTML'];
   test('exact canonical document rejects forged, repeated and unauthorized messages', () {
     final bytes = File(fixture!).readAsBytesSync();
-    expect(() => PawNativeDocument.verified(bytes, {'host_paper_confirm'}), throwsA(isA<PawHostException>()));
-    final doc = PawNativeDocument.verified(bytes, {'projects'});
-    expect(doc.html, contains('sandbox="allow-scripts"'));
+    expect(
+      () => PawNativeDocument.verified(bytes, reads: {'host_paper_confirm'}, writes: {'save_project'}, storage: const {}),
+      throwsA(isA<PawHostException>()),
+    );
+    expect(
+      () => PawNativeDocument.verified(bytes, reads: {'projects'}, writes: {'paper_confirm'}, storage: const {}),
+      throwsA(isA<PawHostException>()),
+    );
+    final doc = PawNativeDocument.verified(
+      bytes,
+      reads: {'projects'},
+      writes: {'save_project'},
+      storage: const {
+        'local': {'paw.draft': 'kept'},
+        'session': {},
+      },
+    );
+    expect(doc.html, contains('sandbox="allow-scripts allow-same-origin"'));
     expect(doc.html, contains("connect-src 'none'"));
-    String wire(int id, {String? nonce, String action = 'projects'}) => jsonEncode({
+    expect(doc.html, contains('paw.draft'));
+    String wire(int id, {String? nonce, String op = 'read', String action = 'projects'}) => jsonEncode({
       'nonce': nonce ?? doc.nonce,
       'id': id,
+      'op': op,
       'action': action,
       'args': {'limit': 1},
     });
     expect(doc.accept(wire(1, nonce: 'forged')), isNull);
     expect(doc.accept(wire(1, action: 'host_paper_confirm')), isNull);
-    expect(doc.accept(wire(1))?['action'], 'projects');
+    expect(doc.accept(wire(1))?.action, 'projects');
     expect(doc.accept(wire(1)), isNull);
+    expect(doc.accept(wire(2, op: 'write', action: 'projects')), isNull);
+    expect(doc.accept(wire(2, op: 'write', action: 'save_project'))?.op, 'write');
     final reply = doc.reply(
-      1,
+      2,
       payload: {
         'result': {'content': '</script>'},
       },
     );
     expect(reply, contains(r'\u003c/script\u003e'));
-    expect(doc.reply(1, payload: {}), isNull);
+    expect(doc.reply(2, payload: {}), isNull);
+    // Storage is fire-and-forget and never carries a pending id.
+    expect(
+      doc.accept(jsonEncode({'nonce': doc.nonce, 'op': 'storage', 'storage': 'local', 'storageOp': 'set', 'key': 'k', 'value': 'v'}))?.op,
+      'storage',
+    );
+    expect(
+      doc.accept(jsonEncode({'nonce': doc.nonce, 'op': 'storage', 'storage': 'evil', 'storageOp': 'set', 'key': 'k', 'value': 'v'})),
+      isNull,
+    );
+    final discuss = doc.accept(jsonEncode({'nonce': doc.nonce, 'id': 3, 'op': 'discuss', 'text': '看一下', 'pin': '{"kind":"task"}'}));
+    expect(discuss?.op, 'discuss');
+    expect(doc.reply(3, payload: const {'accepted': true}), isNotNull);
+    expect(doc.route('#/projects'), contains('__pawRoute'));
     doc.close();
-    expect(doc.accept(wire(2)), isNull);
+    expect(doc.accept(wire(4)), isNull);
   }, skip: fixture == null);
 
   testWidgets('native loader uses only dedicated verified document and channel', (tester) async {
@@ -173,7 +227,14 @@ void main() {
     await tester.pumpWidget(
       goldenApp(
         home: Scaffold(
-          body: PawNativeReadPage(connection: conn, onExit: () {}, isAuthorized: () => true),
+          body: PawNativeReadPage(
+            connection: conn,
+            onExit: () {},
+            isAuthorized: () => true,
+            storage: const {'local': {}, 'session': {}},
+            onStorageChanged: (_, __, ___, ____) {},
+            onDiscuss: (_, __) async {},
+          ),
         ),
         brightness: Brightness.light,
       ),
@@ -184,7 +245,7 @@ void main() {
     expect(web.controller.calls, contains('loadHtmlString'));
     expect(web.controller.loads, isEmpty);
     expect(web.controller.channels.keys, ['PawHostNative']);
-    web.controller.post('PawHostNative', jsonEncode({'nonce': 'forged', 'id': 1, 'action': 'projects', 'args': {}}));
+    web.controller.post('PawHostNative', jsonEncode({'nonce': 'forged', 'id': 1, 'op': 'read', 'action': 'projects', 'args': {}}));
     await tester.pump();
     expect(conn.calls, hasLength(2));
     expect(tester.takeException(), isNull);
@@ -196,7 +257,7 @@ void main() {
     WebViewPlatform.instance = web;
     await tester.pumpWidget(
       goldenApp(
-        home: Scaffold(body: PawWorkbenchWorld(active: true, onExit: () {})),
+        home: Scaffold(body: PawWorkbenchWorld(active: true, onExit: () {}, onDiscuss: (_, __) async {})),
         brightness: Brightness.light,
         overrides: [readListLiveConnectionProvider.overrideWithValue(null)],
       ),

@@ -43,6 +43,18 @@ class _Harness {
 }
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  test('workbench link carries one exact hash route and nothing else', () {
+    final links = AppLinks();
+    addTearDown(links.dispose);
+    links.add(Uri.parse('dshgopaw://paw/workbench?route=%23%2Fprojects'));
+    expect(links.pawWorkbenchRequested.value, '#/projects');
+    links.add(Uri.parse('dshgopaw://paw/workbench'));
+    expect(links.pawWorkbenchRequested.value, '#/produce');
+    links.add(Uri.parse('dshgopaw://paw/workbench?route=javascript%3Aalert(1)'));
+    expect(links.pawWorkbenchRequested.value, '#/produce');
+    expect(AppLinks.isPawWorkbenchLink(Uri.parse('dshgopaw://paw/agent')), isFalse);
+  });
   group('AppLinks', () {
     testWidgets('says ready and holds the cold-start link for the first listener, once', (tester) async {
       final calls = <String>[];

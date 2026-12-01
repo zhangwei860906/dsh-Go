@@ -18,7 +18,7 @@
   "worldWorkbenchLoadFailed": "工作台未能加载。请确认原账号访问权限或在浏览器打开。",
   "worldWorkbenchHostRead": "从当前主机打开（只读）",
   "worldWorkbenchOriginalSite": "返回原网站",
-  "worldWorkbenchHostUnavailable": "当前主机没有可核实的 PAW 只读连接，或原授权已变化。请连接并授权原主机后手动重试。",
+  "worldWorkbenchHostUnavailable": "当前主机没有可核实的 PAW 工作台连接，或原授权已变化。请连接并授权原主机后手动重试。",
   "pawIslandToggle": "开启或关闭 PAW 灵动岛",
   "pawIslandStarted": "PAW 灵动岛已开启，点击进入交易智能体。",
   "pawIslandEnded": "PAW 灵动岛已关闭。",
@@ -85,5 +85,12 @@
     }
   },
   "pawMarketLoginRequired": "需要 Owner 登录后才能读取行情；本页不会绕过登录。",
-  "pawMarketRecheckRole": "重新检查交易智能体角色"
+  "pawMarketRecheckRole": "重新检查交易智能体角色",
+  "worldWorkbenchHostOpen": "从当前主机打开",
+  "worldWorkbenchHostOpenFull": "从当前主机打开（完整）",
+  "worldWorkbenchReconnecting": "连接中断，正在恢复；页面与草稿已保留。",
+  "worldWorkbenchLoginRequired": "原站点需要 Owner 身份登录",
+  "worldWorkbenchLogin": "登录 ChatGPT",
+  "worldWorkbenchLoginHint": "在系统登录页完成后返回 PAW 工作台。",
+  "worldWorkbenchReturn": "返回 PAW 工作台"
 }
