@@ -18,6 +18,11 @@ void main() {
       clock.elapse(const Duration(seconds: 5)); // 30 s since the last text.
       await h.drainProbeIfSent();
       clock.elapse(const Duration(seconds: 30));
+      // The answered probe re-armed the window, so this last 30 s allocates a
+      // fresh probe. Answer it before the test ends: a text frame queued after
+      // the tear-down closes the socket is a harness send on a closed sink,
+      // not a reconnected stream.
+      await h.drainProbeIfSent();
 
       expect(h.stream.subscriptionCount, 1);
       expect(h.stream.link, DshGoLink.open);
