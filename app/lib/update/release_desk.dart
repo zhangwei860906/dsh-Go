@@ -12,6 +12,14 @@ import 'package:dsh_client/dsh_client.dart';
 import 'owner_approval.dart';
 
 const releaseDeskRoot = '/dsh-go/v1/paw-release';
+
+/// The owner-signed notice may carry a one-time HTTPS install page in its
+/// notes. Opening it is the phone-side install handoff; the desk never
+/// constructs the URL, it only relays the signed text.
+String? installUrlFromNotes(String notes) {
+  final match = RegExp(r'install_url:\s*(https://[^\s]+)').firstMatch(notes);
+  return match?.group(1);
+}
 const _timeout = Duration(seconds: 15);
 const _maxReply = 64 * 1024;
 

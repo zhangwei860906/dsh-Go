@@ -9,6 +9,7 @@ import 'dart:async';
 import 'package:dsh_client/dsh_client.dart' hide SettingsSection;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../l10n/l10n.dart';
 import '../../state/read_list_identity.dart';
@@ -70,6 +71,12 @@ class _ReleaseUpgradePageState extends ConsumerState<ReleaseUpgradePage> {
     });
     try {
       await ReleaseDeskTransport(connection).approve(notice, key: ref.read(ownerApprovalKeyProvider));
+      final installUrl = installUrlFromNotes(notice.notes);
+      if (installUrl != null) {
+        // The signed notice is the authority for this exact page. iOS Safari
+        // then asks for the system install confirmation; no Mac executor.
+        await launchUrl(Uri.parse(installUrl), mode: LaunchMode.externalApplication);
+      }
       if (!mounted) return;
       setState(() {
         _state = _load();
