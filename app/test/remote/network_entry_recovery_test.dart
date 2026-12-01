@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:dsh_app/remote/link_status.dart' show HostLinkDiagnosticCode;
 import 'package:dsh_app/remote/relay/relay_backend.dart';
 import 'package:dsh_app/remote/secret_store.dart';
 import 'package:dsh_app/runtime/runtime_bridge.dart';
@@ -145,17 +146,26 @@ void main() {
   });
 
   testWidgets('initial host-directory failure retains the network entry and can recover', (tester) async {
-    final backend = _AccountReadBackend()..listError = StateError('private server failure');
+    final backend = _AccountReadBackend()
+      ..listError = const HostLinkError(
+        HostLinkErrorKind.unreachable,
+        'Failed to reach the remote service',
+        detail: 'private server failure',
+        diagnosticCode: HostLinkDiagnosticCode.remoteConnectionFailed,
+      );
     await pump(tester, backend);
     expect(find.byKey(networkEntry), findsOneWidget);
     expect(find.text('没能获取主机列表 · 轻点重试'), findsOneWidget);
     expect(find.textContaining('private server'), findsNothing);
     await tester.tap(find.byKey(networkEntry));
     await frames(tester);
+    expect(find.text('remoteConnectionFailed'), findsOneWidget);
+    expect(find.textContaining('private server failure'), findsNothing);
     backend.listError = null;
     await tester.tap(find.text('没能获取主机列表 · 轻点重试'));
     await frames(tester);
     expect(find.byKey(const ValueKey('remote-row-mac')), findsOneWidget);
+    expect(find.text('remoteConnectionFailed'), findsNothing);
     expect(backend.loginProviderIds, isEmpty);
     expect(backend.logoutCalls, 0);
   });

@@ -92,7 +92,7 @@ void main() {
       expect(s.shown!.canResume, isTrue);
     });
 
-    test('paused and blocked goals are not read; blocked offers neither', () async {
+    test('paused and blocked goals offer resume without a live read', () async {
       final backend = FakeGoalBackend();
       final s = _Setup(
         goal: goalOf(phase: GoalPhase.paused),
@@ -106,7 +106,7 @@ void main() {
       await _settle();
       expect(s.shown!.phase, GoalPhase.blocked);
       expect(s.shown!.canPause, isFalse);
-      expect(s.shown!.canResume, isFalse);
+      expect(s.shown!.canResume, isTrue);
       expect(backend.calls, isEmpty);
     });
 
@@ -194,16 +194,21 @@ void main() {
       expect(s.shown!.goal.objective, '改过的目标');
     });
 
-    test('resume answers armed', () async {
-      final goal = goalOf(phase: GoalPhase.paused);
-      final backend = FakeGoalBackend(canRead: false)..current = goal;
-      final s = _Setup(goal: goal, backend: backend);
-      addTearDown(s.dispose);
-      expect(await s.controller.resume(), isNull);
-      expect(s.shown!.phase, GoalPhase.active);
-      expect(s.shown!.activation, GoalActivation.armed);
-      expect(s.shown!.canPause, isTrue);
-    });
+    for (final phase in [GoalPhase.paused, GoalPhase.blocked]) {
+      test('resume sends the same goal revision and answers armed from ${phase.name}', () async {
+        final goal = goalOf(phase: phase, revision: 18);
+        final backend = FakeGoalBackend(canRead: false)..current = goal;
+        final s = _Setup(goal: goal, backend: backend);
+        addTearDown(s.dispose);
+        expect(s.shown!.canResume, isTrue);
+        expect(await s.controller.resume(), isNull);
+        expect(backend.calls, ['resume s1 goal-1@18']);
+        expect(s.shown!.phase, GoalPhase.active);
+        expect(s.shown!.goal.revision, 19);
+        expect(s.shown!.activation, GoalActivation.armed);
+        expect(s.shown!.canPause, isTrue);
+      });
+    }
 
     test('edit trims; an empty one never leaves the app', () async {
       final goal = goalOf();

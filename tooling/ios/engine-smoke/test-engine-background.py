@@ -6,10 +6,12 @@ Does not start PiP, a phone task, or a real user engine.
 """
 import json
 from pathlib import Path
+import socket
 import subprocess
 import sys
 import tempfile
 import threading
+import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 if sys.platform != 'darwin':
@@ -48,11 +50,43 @@ class Peer(BaseHTTPRequestHandler):
         self.wfile.write(response)
 
 
+class SlowPeer(Peer):
+    def do_GET(self):
+        # The port is listening; the HTTP response misses URLSession's deadline.
+        time.sleep(6)
+        try:
+            super().do_GET()
+        except (BrokenPipeError, ConnectionResetError):
+            pass
+
+
 fixture = r'''
 @main struct BackgroundFixture {
   static func main() throws {
     let queue = DispatchQueue(label: "engine-background-fixture")
-    let lifecycle = EngineLifecycle(queue: queue, updateNative: { _, _ in }, changed: {}, lostServer: {})
+    var restarts = 0
+    var timeoutCount = 0
+    var refusalCount = 0
+    var lifecycle: EngineLifecycle!
+    lifecycle = EngineLifecycle(
+      queue: queue, updateNative: { _, _ in },
+      changed: {
+        let error = lifecycle.status()["error"] as? String
+        if error == "ios_lifecycle_unavailable" { timeoutCount += 1 }
+        if error == "ios_lifecycle_listener_unreachable" { refusalCount += 1 }
+      },
+      lostServer: {
+        restarts += 1
+        lifecycle.runtime(baseUrl: nil, token: nil)
+      })
+    func wait(_ name: String, seconds: Double, until: () -> Bool) throws {
+      let deadline = Date().addingTimeInterval(seconds)
+      while Date() < deadline {
+        if queue.sync(execute: until) { return }
+        Thread.sleep(forTimeInterval: 0.01)
+      }
+      throw NSError(domain: name, code: 1)
+    }
     func phase(_ name: String, _ change: () -> Void) throws {
       queue.sync(execute: change)
       let deadline = Date().addingTimeInterval(5)
@@ -93,13 +127,38 @@ fixture = r'''
     try phase("all-off") { lifecycle.observe(backgroundAudio: false, backgroundLocation: false) }
     try phase("foreground") { lifecycle.observe(foreground: true) }
     try phase("background-again") { lifecycle.observe(foreground: false) }
+
+    let slow = CommandLine.arguments[2]
+    let unavailable = CommandLine.arguments[3]
+    queue.sync {
+      lifecycle.observe(foreground: true)
+      lifecycle.runtime(baseUrl: slow, token: "slow")
+    }
+    try wait("slow-listener", seconds: 14) { timeoutCount >= 2 || restarts > 0 }
+    precondition(queue.sync { restarts == 0 }, "a slow listener was restarted")
+
+    queue.sync { lifecycle.runtime(baseUrl: unavailable, token: "first-failure") }
+    try wait("refused-listener", seconds: 6) { restarts == 1 }
+    let observed = queue.sync { refusalCount }
+    queue.sync { lifecycle.runtime(baseUrl: unavailable, token: "failed-restart") }
+    try wait("failed-restart", seconds: 6) { refusalCount >= observed + 2 || restarts > 1 }
+    precondition(queue.sync { restarts == 1 }, "recovery looped without a healthy ACK")
+
+    try phase("healthy-after-loss") { lifecycle.runtime(baseUrl: CommandLine.arguments[1], token: "healthy") }
+    queue.sync { lifecycle.runtime(baseUrl: unavailable, token: "second-failure") }
+    try wait("new-outage", seconds: 6) { restarts == 2 }
+
   }
 }
 '''
 
 server = ThreadingHTTPServer(('127.0.0.1', 0), Peer)
-thread = threading.Thread(target=server.serve_forever, daemon=True)
-thread.start()
+slow = ThreadingHTTPServer(('127.0.0.1', 0), SlowPeer)
+for listener in (server, slow):
+    threading.Thread(target=listener.serve_forever, daemon=True).start()
+with socket.socket() as unserved:
+    unserved.bind(('127.0.0.1', 0))
+    refused_port = unserved.getsockname()[1]
 try:
     with tempfile.TemporaryDirectory(prefix='dsh-engine-background-') as temporary:
         temporary = Path(temporary)
@@ -107,9 +166,12 @@ try:
         executable = temporary / 'check'
         swift.write_text('import Foundation\n' + production + fixture)
         subprocess.run(['xcrun', 'swiftc', '-swift-version', '5', '-parse-as-library', str(swift), '-o', str(executable)], check=True)
-        run = subprocess.run([str(executable), f'http://127.0.0.1:{server.server_port}'], check=True, text=True, capture_output=True, timeout=60)
+        run = subprocess.run([
+            str(executable), f'http://127.0.0.1:{server.server_port}',
+            f'http://127.0.0.1:{slow.server_port}', f'http://127.0.0.1:{refused_port}',
+        ], check=True, text=True, capture_output=True, timeout=60)
     seen = [json.loads(line) for line in run.stdout.splitlines()]
-    assert len(seen) == 22, 'all source transitions must be acknowledged'
+    assert len(seen) == 23, 'all source transitions must be acknowledged'
     granted = {
         'pip', 'both', 'continued-survives-pip-stop', 'both-again', 'pip-survives-continued-stop',
         'audio', 'audio-and-location', 'location-survives-audio-stop', 'audio-and-pip',
@@ -121,9 +183,10 @@ try:
         post = posts[step['revision']]
         allowed = step['name'] in granted
         assert post['computePermission'] == ('granted' if allowed else 'denied'), step['name']
-        assert post['foreground'] == (step['name'] == 'foreground'), step['name']
+        assert post['foreground'] == (step['name'] in {'foreground', 'healthy-after-loss'}), step['name']
         assert post['operation'] == 'host'
-    print('PASS: 22 production lifecycle messages preserve independent PiP/continued/audio/location sources')
+    print('PASS: 23 lifecycle observations acknowledged; timeout, listener loss and bounded recovery verified')
 finally:
-    server.shutdown()
-    server.server_close()
+    for listener in (server, slow):
+        listener.shutdown()
+        listener.server_close()

@@ -1,7 +1,10 @@
 import 'dart:async';
 
+import 'package:dsh_app/runtime/runtime_bridge.dart';
+import 'package:dsh_app/runtime/runtime_state.dart';
 import 'package:dsh_app/state/attachments.dart';
 import 'package:dsh_app/state/chat_state.dart';
+import 'package:dsh_app/state/connection_state.dart';
 import 'package:dsh_app/state/hosts_state.dart';
 import 'package:dsh_app/state/models_state.dart';
 import 'package:dsh_app/state/sessions_state.dart';
@@ -38,6 +41,21 @@ Future<ChatHarness> mount(WidgetTester tester, ChatState state) async {
   await tester.pumpWidget(testApp(const ChatScreen(), overrides: harness.overrides));
   await pumpFrames(tester, 3);
   return harness;
+}
+
+class _RestartableRuntime extends LocalRuntimeController {
+  var starts = 0;
+  final ready = Completer<void>();
+
+  @override
+  LocalRuntimeState build() => const LocalRuntimeState(status: RuntimeStatus(phase: RuntimePhase.error));
+
+  @override
+  Future<void> start() async {
+    starts++;
+    await ready.future;
+    state = const LocalRuntimeState(status: RuntimeStatus(phase: RuntimePhase.running));
+  }
 }
 
 void main() {
@@ -175,6 +193,124 @@ void main() {
       expect(harness.controllers['s1']!.sent, ['继续']);
     });
   }
+  for (final cause in ['disposed', 'user']) {
+    testWidgets('engine disposal can continue while user stop stays stopped: $cause', (tester) async {
+      final harness = await mount(
+        tester,
+        ChatState(
+          loading: false,
+          items: [
+            user(1, '原文'),
+            notice(kind: 'aborted'),
+          ],
+          turns: [
+            TurnTrace(
+              turn: 1,
+              startSeq: 0,
+              start: DateTime(2026),
+              endSeq: 10,
+              end: DateTime(2026),
+              endReason: TurnEndReason('aborted', cancelCause: cause),
+              spans: const [],
+            ),
+          ],
+        ),
+      );
+      final button = find.widgetWithText(TextButton, '继续');
+      if (cause == 'disposed') {
+        await tester.tap(button);
+        await tester.pump();
+        expect(harness.controllers['s1']!.sent, ['继续']);
+      } else {
+        expect(button, findsNothing);
+        expect(harness.controllers['s1']!.sent, isEmpty);
+      }
+    });
+  }
+
+  for (final hasNewTurn in [false, true]) {
+    testWidgets('continuation waits for the original session snapshot: new turn=$hasNewTurn', (tester) async {
+      final interrupted = ChatState(
+        loading: false,
+        items: [
+          user(1, '原文'),
+          notice(kind: 'interrupted'),
+        ],
+        turns: [turn()],
+        syncing: true,
+        streamLost: true,
+      );
+      final harness = await mount(tester, interrupted);
+      final chat = harness.controllers['s1']!;
+      final ready = Completer<void>();
+      var syncs = 0;
+      chat.onResync = () async {
+        syncs++;
+        await ready.future;
+        chat.emit(
+          ChatState(
+            loading: false,
+            items: interrupted.items,
+            turns: [
+              turn(),
+              if (hasNewTurn)
+                TurnTrace(
+                  turn: 2,
+                  startSeq: 11,
+                  start: DateTime(2026),
+                  endSeq: 20,
+                  end: DateTime(2026),
+                  spans: const [],
+                ),
+            ],
+          ),
+        );
+        return true;
+      };
+      await tester.tap(find.widgetWithText(TextButton, '继续'));
+      await tester.tap(find.widgetWithText(TextButton, '继续'));
+      await tester.pump();
+      expect(syncs, 1);
+      expect(chat.sent, isEmpty);
+      ready.complete();
+      await tester.pump();
+      expect(chat.sent, hasNewTurn ? isEmpty : ['继续']);
+    });
+  }
+
+  testWidgets('continuation starts an exited local engine before sending in the same session', (tester) async {
+    usePhoneView(tester);
+    final runtime = _RestartableRuntime();
+    final harness = ChatHarness(
+      session: 's1',
+      runtime: () => runtime,
+      connectionOverride: activeConnectionProvider.overrideWith((ref) {
+        final running = ref.watch(localRuntimeProvider).status.phase == RuntimePhase.running;
+        return AsyncData<HostConnection?>(running ? fakeConnection : null);
+      }),
+      states: {
+        's1': ChatState(
+          loading: false,
+          items: [
+            user(1, '原文'),
+            notice(kind: 'interrupted'),
+          ],
+          turns: [turn()],
+        ),
+      },
+    );
+    await tester.pumpWidget(testApp(const ChatScreen(), overrides: harness.overrides));
+    await pumpFrames(tester, 3);
+    await tester.tap(find.widgetWithText(TextButton, '继续'));
+    await tester.pump();
+    expect(runtime.starts, 1);
+    expect(harness.controllers['s1']!.sent, isEmpty);
+    runtime.ready.complete();
+    await tester.pump();
+    expect(harness.controllers['s1']!.sent, ['继续']);
+    expect(harness.controllers.keys, contains('s1'));
+  });
+
   testWidgets('a turn with attachments continues without resending attachments', (tester) async {
     final prompt = UserChatItem(
       seq: 1,

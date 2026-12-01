@@ -11,6 +11,8 @@
   "releaseUpgradeNoOffer": "No version is waiting for approval",
   "releaseUpgradeApprove": "Upgrade",
   "releaseUpgradeApproved": "Approved; waiting for the controlled install",
+  "releaseUpgradeHandedOff": "Confirm the installation in the iOS prompt",
+  "releaseUpgradeHandoffFailed": "Approved, but iOS has not opened the installer",
   "releaseUpgradeFailed": "Approval failed",
   "releaseUpgradeRefresh": "Refresh",
   "releaseAcceptanceEntry": "Channel acceptance / device receipt",

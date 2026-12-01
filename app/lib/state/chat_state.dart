@@ -748,6 +748,10 @@ class ChatController extends Notifier<ChatState> {
     return false;
   }
 
+  /// A continuation needs a live snapshot from the current connection.
+  Future<bool> ensureLiveFollow() =>
+      _canControl && _client?.mux.state == DshConnectionState.connected ? Future.value(true) : resync();
+
   /// Reopens the actual follow, even when the mux itself never disconnected.
   /// Deduplicated and bounded; only an applied fresh snapshot is success.
   Future<bool> resync() {
@@ -1780,6 +1784,7 @@ class ChatController extends Notifier<ChatState> {
     void done() {
       if (!settled.isCompleted) settled.complete();
     }
+
     final unlisten = listenSelf((_, next) {
       if (!next.stopping) done();
     });

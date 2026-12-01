@@ -10148,6 +10148,8 @@
   "releaseUpgradeNoOffer": "当前没有待批准的版本",
   "releaseUpgradeApprove": "升级",
   "releaseUpgradeApproved": "已批准，等待受控安装",
+  "releaseUpgradeHandedOff": "请在 iOS 系统提示中确认安装",
+  "releaseUpgradeHandoffFailed": "已批准，iOS 尚未打开安装程序",
   "releaseUpgradeFailed": "批准未完成",
   "releaseUpgradeRefresh": "刷新",
   "releaseAcceptanceEntry": "通道验收 / 生成设备回执",

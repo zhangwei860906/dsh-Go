@@ -300,7 +300,8 @@ private final class EngineLifecycle: NSObject, URLSessionTaskDelegate {
   private var retryDelay = 1.0
   private var retry: DispatchWorkItem?
   private var task: URLSessionTask?
-  private var failures = 0
+  private var refusedConnections = 0
+  private var restartedWhileUnavailable = false
 
   private let queue: DispatchQueue
   private let updateNative: (Bool, Bool) -> Void
@@ -361,7 +362,7 @@ private final class EngineLifecycle: NSObject, URLSessionTaskDelegate {
     updateNative(foreground, continued)
     resetRetry()
     revision += 1
-    failures = 0
+    refusedConnections = 0
     push()
   }
 
@@ -376,7 +377,7 @@ private final class EngineLifecycle: NSObject, URLSessionTaskDelegate {
     requested = -1
     acknowledged = -1
     failure = nil
-    failures = 0
+    refusedConnections = 0
     push()
     if baseUrl == nil { changed() }
   }
@@ -405,10 +406,11 @@ private final class EngineLifecycle: NSObject, URLSessionTaskDelegate {
       guard let self, current() else { return }
       if let code {
         self.failure = code
-        self.failures += 1
-        // Sockets don't always survive a long suspension. When the listener is gone and
-        // the person is looking at the app, the only way back is a new run.
-        if code == "ios_lifecycle_unavailable", self.foreground, self.failures >= 2 {
+        // A slow request after suspension does not mean the loopback listener died.
+        // Restart only after consecutive connection refusals and only once until an ACK.
+        self.refusedConnections = code == "ios_lifecycle_listener_unreachable" ? self.refusedConnections + 1 : 0
+        if self.foreground, self.refusedConnections >= 2, !self.restartedWhileUnavailable {
+          self.restartedWhileUnavailable = true
           self.lostServer()
           return
         }
@@ -424,7 +426,8 @@ private final class EngineLifecycle: NSObject, URLSessionTaskDelegate {
       } else {
         self.acknowledged = revision
         self.failure = nil
-        self.failures = 0
+        self.refusedConnections = 0
+        self.restartedWhileUnavailable = false
       }
       self.changed()
     }
@@ -438,6 +441,11 @@ private final class EngineLifecycle: NSObject, URLSessionTaskDelegate {
     }
   }
 
+  private static func transportFailure(_ error: Error?) -> String {
+    (error as? URLError)?.code == .cannotConnectToHost
+      ? "ios_lifecycle_listener_unreachable" : "ios_lifecycle_unavailable"
+  }
+
   private func authenticate(origin: String, token: String, current: @escaping () -> Bool, done: @escaping (String?) -> Void) {
     var allowed = CharacterSet.alphanumerics
     allowed.insert(charactersIn: "-_")
@@ -447,7 +455,9 @@ private final class EngineLifecycle: NSObject, URLSessionTaskDelegate {
     let request = URLRequest(url: url)
     task = session.dataTask(with: request) { [weak self] _, response, error in
       guard let self, current() else { return }
-      guard error == nil, let http = response as? HTTPURLResponse else { return done("ios_lifecycle_unavailable") }
+      guard error == nil, let http = response as? HTTPURLResponse else {
+        return done(Self.transportFailure(error))
+      }
       let header = http.value(forHTTPHeaderField: "Set-Cookie") ?? ""
       let matches = header.regexMatches(#"dsh-auth-[A-Za-z0-9_-]+=[A-Za-z0-9_.-]+"#)
       guard http.statusCode == 303, matches.count == 1 else { return done("ios_lifecycle_auth") }
@@ -474,7 +484,9 @@ private final class EngineLifecycle: NSObject, URLSessionTaskDelegate {
     request.httpBody = try? JSONSerialization.data(withJSONObject: body)
     task = session.dataTask(with: request) { [weak self] data, response, error in
       guard let self, current() else { return }
-      guard error == nil, let http = response as? HTTPURLResponse else { return done("ios_lifecycle_unavailable") }
+      guard error == nil, let http = response as? HTTPURLResponse else {
+        return done(Self.transportFailure(error))
+      }
       if http.statusCode == 401 { self.cookie = nil }
       guard http.statusCode == 200, let data,
         let ack = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
@@ -1219,7 +1231,7 @@ final class EngineChannel: NSObject, FlutterStreamHandler {
     guard let lastStart, !requestedStop, pending == nil,
       native?.currentState()["phase"] as? String == "running"
     else { return }
-    appendLog("本机引擎的本地服务在后台被系统回收，正在重新启动。", stream: "system")
+    appendLog("连续两次无法连接本机引擎的本地端口，正在重新启动。", stream: "system")
     retirePhone()
     lifecycle.runtime(baseUrl: nil, token: nil)
     skills.stop(runtimeGeneration: runtimeGeneration)

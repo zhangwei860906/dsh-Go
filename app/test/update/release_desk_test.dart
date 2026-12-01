@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:dsh_app/update/owner_approval.dart';
+import 'package:dsh_app/update/paw_ios_release.dart';
 import 'package:dsh_app/update/release_desk.dart';
 import 'package:dsh_client/dsh_client.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -14,6 +15,18 @@ class _MemoryStorage implements OwnerKeyStorage {
 
   @override
   Future<void> write(String key, String value) async => values[key] = value;
+}
+
+class _TrackingKey extends OwnerApprovalKey {
+  _TrackingKey() : super(_MemoryStorage());
+
+  int signatures = 0;
+
+  @override
+  Future<String> signCanonical(Map<String, Object?> payload) {
+    signatures++;
+    return super.signCanonical(payload);
+  }
 }
 
 class _FakeConnection extends DshConnection {
@@ -39,12 +52,24 @@ class _FakeConnection extends DshConnection {
   }
 
   @override
-  Future<DshHttpResponse> postJson(String path, Object? body, {Duration? timeout}) async {
+  Future<DshHttpResponse> postBytes(
+    String path,
+    List<int> bytes, {
+    Map<String, String>? query,
+    String contentType = 'application/octet-stream',
+    Duration? timeout,
+    bool followRedirects = true,
+    int? maxResponseBytes,
+    DshHttpAbort? abort,
+  }) async {
     expect(path, '/dsh-go/v1/paw-release/approve');
-    posted = (body as Map).cast<String, Object?>();
+    expect(contentType, 'application/json');
+    expect(followRedirects, isFalse);
+    expect(maxResponseBytes, isNotNull);
+    posted = (jsonDecode(utf8.decode(bytes)) as Map).cast<String, Object?>();
     return postResponse ??
         _json(200, {
-          'ticket': this.body['notice'] is Map ? (this.body['notice'] as Map)['ticket'] : 'a' * 64,
+          'ticket': body['notice'] is Map ? (body['notice'] as Map)['ticket'] : 'a' * 64,
           'state': 'approved',
           'manifest_sha256': 'b' * 64,
         });
@@ -54,7 +79,13 @@ class _FakeConnection extends DshConnection {
 DshHttpResponse _json(int status, Map<String, Object?> value) =>
     DshHttpResponse(status, 'application/json', Uint8List.fromList(utf8.encode(jsonEncode(value))));
 
-Map<String, Object?> _notice({String sha = 'fixed', String device = 'iphone-16-pro-max', String? ticket}) {
+Map<String, Object?> _notice({
+  String sha = 'fixed',
+  String device = 'iphone-16-pro-max',
+  String? ticket,
+  bool withHandoff = false,
+  bool legacyInstall = false,
+}) {
   final ticketId = ticket ?? 'a' * 64;
   final ones = '1' * 40;
   return {
@@ -64,21 +95,55 @@ Map<String, Object?> _notice({String sha = 'fixed', String device = 'iphone-16-p
     'release_id': 'dsh-go-paw-1.3.1-15',
     'version': '1.3.1+15',
     'notes': 'PAW workbench recovery',
-    'installation': true,
+    'installation': withHandoff || legacyInstall,
     'expected_interruption': 'one in-place upgrade, no data wipe',
     'sources': {'native': '1' * 40, 'trading': '2' * 40, 'workbench': '3' * 40},
     'operations': [
-      {'operation': 'ios.install', 'subject': 'ios:$ones'},
+      {'operation': 'site.deploy', 'subject': 'site:$ones'},
+      if (withHandoff || legacyInstall)
+        {
+          'operation': 'ios.install',
+          'subject': 'ios:$ones',
+          'target': _udid,
+          if (withHandoff) 'artifact_sha256': 'c' * 64,
+        },
     ],
   };
 }
+
+const _origin = 'https://release.example.test';
+const _udid = '00008030-001C35E90290002E';
+const _at = 1764569700;
+final _manifestUrl = [_origin, 'dsh-go/v1/paw-release/install', 'a' * 64, 'A' * 43, 'manifest.plist'].join('/');
+
+DateTime _now() => DateTime.fromMillisecondsSinceEpoch(_at * 1000);
+
+Map<String, Object?> _handoff() => {
+  'schema': 'paw.mobile.release.phone-handoff.v1',
+  'type': 'ios_ad_hoc_ota',
+  'ticket': 'a' * 64,
+  'manifest_sha256': 'b' * 64,
+  'artifact_sha256': 'c' * 64,
+  'owner_device_id': 'iphone-16-pro-max',
+  'target_device_udid': _udid,
+  'version': '1.3.1+15',
+  'expires_at': _at + 120,
+  'manifest_url': _manifestUrl,
+};
+
+Map<String, Object?> _approved({Map<String, Object?>? handoff}) => {
+  'ticket': 'a' * 64,
+  'state': 'approved',
+  'manifest_sha256': 'b' * 64,
+  'installation_handoff': ?handoff,
+};
 
 void main() {
   test('reads the one offer and its notice', () async {
     final connection = _FakeConnection()
       ..body = {
         'channel': 'dsh-go-paw-release',
-        'notice': _notice(),
+        'notice': _notice(withHandoff: true),
         'offer': {'ticket': 'a' * 64, 'state': 'ready'},
       };
     final state = await ReleaseDeskTransport(connection).read();
@@ -88,7 +153,7 @@ void main() {
     expect(notice.ownerDeviceId, 'iphone-16-pro-max');
     expect(notice.version, '1.3.1+15');
     expect(notice.installation, isTrue);
-    expect(notice.operations.single.operation, 'ios.install');
+    expect(notice.operations.map((op) => op.operation), ['site.deploy', 'ios.install']);
   });
 
   test('an approved offer has no notice to approve again', () async {
@@ -97,9 +162,12 @@ void main() {
         'channel': 'dsh-go-paw-release',
         'notice': null,
         'offer': {
-          'ticket': 'a' * 64, 'state': 'approved',
-          'release_id': 'dsh-go-paw-1.3.1-16', 'version': '1.3.1+16',
-          'manifest_sha256': 'b' * 64, 'owner_device_id': 'iphone-16-pro-max',
+          'ticket': 'a' * 64,
+          'state': 'approved',
+          'release_id': 'dsh-go-paw-1.3.1-16',
+          'version': '1.3.1+16',
+          'manifest_sha256': 'b' * 64,
+          'owner_device_id': 'iphone-16-pro-max',
         },
       };
     final state = await ReleaseDeskTransport(connection).read();
@@ -119,8 +187,7 @@ void main() {
       };
     final approvalKey = OwnerApprovalKey(_MemoryStorage());
     final state = await ReleaseDeskTransport(connection).read();
-    final record = await ReleaseDeskTransport(connection)
-        .approve(state.notice!, key: approvalKey, now: DateTime.fromMillisecondsSinceEpoch(1764569700000));
+    final record = await ReleaseDeskTransport(connection).approve(state.notice!, key: approvalKey, clock: _now);
     expect(record.state, 'approved');
     final posted = connection.posted!;
     expect(posted['ticket'], 'a' * 64);
@@ -159,6 +226,196 @@ void main() {
     await expectLater(
       ReleaseDeskTransport(connection).read(),
       throwsA(isA<ReleaseDeskException>().having((e) => e.code, 'code', 'PAW_RELEASE_NOTICE_INVALID')),
+    );
+    expect(connection.posted, isNull);
+  });
+  test('a mixed manifest may hand off its one reviewed iOS install', () async {
+    final connection = _FakeConnection()..postResponse = _json(200, _approved(handoff: _handoff()));
+    final transport = ReleaseDeskTransport(connection, installOrigin: _origin);
+    final record = await transport.approve(
+      ReleaseNotice.fromJson(_notice(withHandoff: true)),
+      key: OwnerApprovalKey(_MemoryStorage()),
+      clock: _now,
+    );
+    final handoff = record.installationHandoff!;
+    expect(handoff.manifest.toString(), _manifestUrl);
+    expect(handoff.isExpiredAt(_now()), isFalse);
+    final installer = pawIosInstallerUri(handoff.manifest);
+    expect(installer.toString(), startsWith('itms-services://?'));
+    expect(installer.queryParameters, {'action': 'download-manifest', 'url': _manifestUrl});
+  });
+
+  test('a service-only notice can be approved with no iOS origin or handoff', () async {
+    final connection = _FakeConnection()..postResponse = _json(200, _approved());
+    final record = await ReleaseDeskTransport(connection)
+        .approve(ReleaseNotice.fromJson(_notice()), key: OwnerApprovalKey(_MemoryStorage()), clock: _now);
+    expect(record.installationHandoff, isNull);
+  });
+
+  for (final origin in ['', 'http://release.example.test', 'https://release.example.test/untrusted']) {
+    test('an invalid install origin is refused before signing or posting: $origin', () async {
+      final connection = _FakeConnection();
+      final key = _TrackingKey();
+      await expectLater(
+        ReleaseDeskTransport(
+          connection,
+          installOrigin: origin,
+        ).approve(ReleaseNotice.fromJson(_notice(withHandoff: true)), key: key, clock: _now),
+        throwsA(isA<ReleaseDeskException>().having((e) => e.code, 'code', 'PAW_RELEASE_INSTALL_ORIGIN_UNCONFIGURED')),
+      );
+      expect(key.signatures, 0);
+      expect(connection.posted, isNull);
+    });
+  }
+
+  test('a legacy iOS install without artifact binding never signs or posts', () async {
+    final connection = _FakeConnection();
+    final key = _TrackingKey();
+    await expectLater(
+      ReleaseDeskTransport(
+        connection,
+        installOrigin: _origin,
+      ).approve(ReleaseNotice.fromJson(_notice(legacyInstall: true)), key: key, clock: _now),
+      throwsA(isA<ReleaseDeskException>().having((e) => e.code, 'code', 'PAW_RELEASE_INSTALL_NOT_PHONE_BOUND')),
+    );
+    expect(key.signatures, 0);
+    expect(connection.posted, isNull);
+  });
+
+  for (final (description, installation, withHandoff, duplicate) in [
+    ('an install operation with installation=false', false, true, false),
+    ('installation=true without any install operation', true, false, false),
+    ('more than one install operation', true, true, true),
+  ]) {
+    test('refuses $description before signing or posting', () async {
+      final connection = _FakeConnection();
+      final key = _TrackingKey();
+      final document = _notice(withHandoff: withHandoff)..['installation'] = installation;
+      if (duplicate) {
+        final operations = document['operations'] as List<Object?>;
+        operations.add(operations.last);
+      }
+      await expectLater(
+        ReleaseDeskTransport(
+          connection,
+          installOrigin: _origin,
+        ).approve(ReleaseNotice.fromJson(document), key: key, clock: _now),
+        throwsA(isA<ReleaseDeskException>().having((e) => e.code, 'code', 'PAW_RELEASE_INSTALL_NOTICE_MISMATCH')),
+      );
+      expect(key.signatures, 0);
+      expect(connection.posted, isNull);
+    });
+  }
+
+  for (final (field, replacement) in [
+    ('ticket', '0' * 64),
+    ('manifest_sha256', '0' * 64),
+    ('artifact_sha256', '0' * 64),
+    ('owner_device_id', 'another-phone'),
+    ('target_device_udid', '00008030-001C35E90290002F'),
+    ('version', '1.3.1+14'),
+    ('schema', 'paw.mobile.release.phone-handoff.v2'),
+    ('type', 'external_url'),
+    ('expires_at', _at),
+    ('expires_at', _at + 181),
+    ('manifest_url', _manifestUrl.replaceFirst('https:', 'http:')),
+    ('manifest_url', _manifestUrl.replaceFirst('release.example.test', 'other.example.test')),
+    ('manifest_url', _manifestUrl.replaceFirst('release.example.test', 'release.example.test:444')),
+    ('manifest_url', _manifestUrl.replaceFirst('https://', 'https://release.example.test@')),
+    ('manifest_url', _manifestUrl.replaceFirst('https://', 'https://@')),
+    ('manifest_url', _manifestUrl.replaceFirst('a' * 64, '0' * 64)),
+    ('manifest_url', _manifestUrl.replaceFirst('A' * 43, 'A' * 42)),
+    ('manifest_url', _manifestUrl.replaceFirst('A' * 43, ['A' * 42, 'B'].join())),
+    ('manifest_url', _manifestUrl.replaceFirst('A' * 43, ['%41', 'A' * 42].join())),
+    ('manifest_url', '$_manifestUrl?next=other'),
+    ('manifest_url', '$_manifestUrl#other'),
+  ]) {
+    test('refuses substituted handoff field $field=$replacement', () async {
+      final document = _handoff()..[field] = replacement;
+      final connection = _FakeConnection()..postResponse = _json(200, _approved(handoff: document));
+      await expectLater(
+        ReleaseDeskTransport(connection, installOrigin: _origin).approve(
+          ReleaseNotice.fromJson(_notice(withHandoff: true)),
+          key: OwnerApprovalKey(_MemoryStorage()),
+          clock: _now,
+        ),
+        throwsA(isA<ReleaseDeskException>().having((e) => e.code, 'code', 'PAW_RELEASE_HANDOFF_INVALID')),
+      );
+    });
+  }
+
+  test('rejects a replayed old handoff that expires before this approval response arrives', () async {
+    final connection = _FakeConnection()..postResponse = _json(200, _approved(handoff: _handoff()));
+    var callCount = 0;
+    DateTime clock() => _now().add(Duration(seconds: callCount++ == 0 ? 60 : 120));
+    await expectLater(
+      ReleaseDeskTransport(connection, installOrigin: _origin).approve(
+        ReleaseNotice.fromJson(_notice(withHandoff: true)),
+        key: OwnerApprovalKey(_MemoryStorage()),
+        clock: clock,
+      ),
+      throwsA(isA<ReleaseDeskException>().having((e) => e.code, 'code', 'PAW_RELEASE_HANDOFF_INVALID')),
+    );
+  });
+
+  test('a configured iOS approval with an absent handoff is refused', () async {
+    final connection = _FakeConnection()..postResponse = _json(200, _approved());
+    await expectLater(
+      ReleaseDeskTransport(connection, installOrigin: _origin).approve(
+        ReleaseNotice.fromJson(_notice(withHandoff: true)),
+        key: OwnerApprovalKey(_MemoryStorage()),
+        clock: _now,
+      ),
+      throwsA(isA<ReleaseDeskException>().having((e) => e.code, 'code', 'PAW_RELEASE_HANDOFF_MISSING')),
+    );
+    expect(connection.posted, isNotNull);
+  });
+
+  test('a service-only approval cannot return an iOS handoff', () async {
+    final connection = _FakeConnection()..postResponse = _json(200, _approved(handoff: _handoff()));
+    await expectLater(
+      ReleaseDeskTransport(
+        connection,
+        installOrigin: _origin,
+      ).approve(ReleaseNotice.fromJson(_notice()), key: OwnerApprovalKey(_MemoryStorage()), clock: _now),
+      throwsA(isA<ReleaseDeskException>().having((e) => e.code, 'code', 'PAW_RELEASE_HANDOFF_INVALID')),
+    );
+  });
+
+  test('approval receipts must still match the reviewed ticket and digest', () async {
+    final document = _approved()..['ticket'] = '0' * 64;
+    final connection = _FakeConnection()..postResponse = _json(200, document);
+    await expectLater(
+      ReleaseDeskTransport(connection)
+          .approve(ReleaseNotice.fromJson(_notice()), key: OwnerApprovalKey(_MemoryStorage()), clock: _now),
+      throwsA(isA<ReleaseDeskException>().having((e) => e.code, 'code', 'PAW_RELEASE_APPROVAL_RESULT_INVALID')),
+    );
+  });
+
+  test('a host change while signing cannot send an approval', () async {
+    final connection = _FakeConnection();
+    var checks = 0;
+    await expectLater(
+      ReleaseDeskTransport(connection).approve(
+        ReleaseNotice.fromJson(_notice()),
+        key: OwnerApprovalKey(_MemoryStorage()),
+        clock: _now,
+        canSubmit: () => checks++ == 0,
+      ),
+      throwsA(isA<ReleaseDeskException>().having((e) => e.code, 'code', 'PAW_RELEASE_HOST_CHANGED')),
+    );
+    expect(connection.posted, isNull);
+  });
+
+  test('a ready offer must refer to exactly the notice shown for approval', () async {
+    final connection = _FakeConnection()
+      ..body = {
+        'notice': _notice(),
+        'offer': {'ticket': '0' * 64, 'state': 'ready'},
+      };
+    await expectLater(
+      ReleaseDeskTransport(connection).read(),
+      throwsA(isA<ReleaseDeskException>().having((e) => e.code, 'code', 'PAW_RELEASE_OFFER_INVALID')),
     );
     expect(connection.posted, isNull);
   });

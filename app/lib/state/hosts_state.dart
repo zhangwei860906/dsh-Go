@@ -616,7 +616,7 @@ class RelayAccountState {
     this.loggingIn = false,
     this.loginUrl,
     this.refreshing = false,
-    this.hostsFailed = false,
+    this.hostListFailure,
     this.error,
   });
 
@@ -634,11 +634,11 @@ class RelayAccountState {
   final Uri? loginUrl;
   final bool refreshing;
 
-  /// The last host listing failed: [hosts] is stale, or empty without
-  /// meaning "no hosts".
-  final bool hostsFailed;
+  /// Why the last host listing failed, without server or credential details.
+  final HostLinkDiagnosticCode? hostListFailure;
   final String? error;
 
+  bool get hostsFailed => hostListFailure != null;
   bool get signedIn => user != null;
 
   RelayHost? hostById(String id) {
@@ -655,7 +655,7 @@ class RelayAccountState {
     bool? loggingIn,
     Uri? Function()? loginUrl,
     bool? refreshing,
-    bool? hostsFailed,
+    HostLinkDiagnosticCode? Function()? hostListFailure,
     String? Function()? error,
   }) => RelayAccountState(
     available: available,
@@ -666,7 +666,7 @@ class RelayAccountState {
     loggingIn: loggingIn ?? this.loggingIn,
     loginUrl: loginUrl != null ? loginUrl() : this.loginUrl,
     refreshing: refreshing ?? this.refreshing,
-    hostsFailed: hostsFailed ?? this.hostsFailed,
+    hostListFailure: hostListFailure == null ? this.hostListFailure : hostListFailure(),
     error: error != null ? error() : this.error,
   );
 }
@@ -691,10 +691,13 @@ class RelayAccountController extends AsyncNotifier<RelayAccountState> {
     if (user == null) return base.copyWith(providers: await _loginProviders(backend));
     try {
       return base.copyWith(user: () => user, hosts: await backend.listHosts());
-    } catch (_) {
-      return base.copyWith(user: () => user, hostsFailed: true);
+    } catch (error) {
+      return base.copyWith(user: () => user, hostListFailure: () => _directoryFailure(error));
     }
   }
+
+  static HostLinkDiagnosticCode _directoryFailure(Object error) =>
+      (error is HostLinkError ? error.diagnosticCode : null) ?? HostLinkDiagnosticCode.unknown;
 
   RelayAccountState get _now => state.value ?? const RelayAccountState();
 
@@ -709,7 +712,14 @@ class RelayAccountController extends AsyncNotifier<RelayAccountState> {
 
   Future<void> _signedOut(int epoch, RelayBackend backend) async {
     state = AsyncData(
-      _now.copyWith(user: () => null, hosts: const [], loggingIn: false, loginUrl: () => null, refreshing: false),
+      _now.copyWith(
+        user: () => null,
+        hosts: const [],
+        hostListFailure: () => null,
+        loggingIn: false,
+        loginUrl: () => null,
+        refreshing: false,
+      ),
     );
     final providers = await _loginProviders(backend);
     if (_isCurrent(epoch, backend)) state = AsyncData(_now.copyWith(providers: providers));
@@ -751,14 +761,20 @@ class RelayAccountController extends AsyncNotifier<RelayAccountState> {
       }
       final user = await session.completed;
       if (!_isCurrent(epoch, backend)) return;
-      var failed = false;
-      final hosts = await backend.listHosts(refresh: true).catchError((Object _) {
-        failed = true;
+      HostLinkDiagnosticCode? failure;
+      final hosts = await backend.listHosts(refresh: true).catchError((Object error) {
+        failure = _directoryFailure(error);
         return const <RelayHost>[];
       });
       if (!_isCurrent(epoch, backend)) return;
       state = AsyncData(
-        _now.copyWith(user: () => user, hosts: hosts, hostsFailed: failed, loggingIn: false, loginUrl: () => null),
+        _now.copyWith(
+          user: () => user,
+          hosts: hosts,
+          hostListFailure: () => failure,
+          loggingIn: false,
+          loginUrl: () => null,
+        ),
       );
     } catch (e) {
       if (!_isCurrent(epoch, backend)) return;
@@ -813,11 +829,13 @@ class RelayAccountController extends AsyncNotifier<RelayAccountState> {
     try {
       final hosts = await backend.listHosts(refresh: true);
       if (!_isCurrent(epoch, backend)) return;
-      state = AsyncData(_now.copyWith(hosts: hosts, hostsFailed: false, refreshing: false, error: () => null));
-    } catch (_) {
+      state = AsyncData(_now.copyWith(hosts: hosts, hostListFailure: () => null, refreshing: false, error: () => null));
+    } catch (error) {
       if (!_isCurrent(epoch, backend)) return;
       await recheck();
-      if (_isCurrent(epoch, backend)) state = AsyncData(_now.copyWith(refreshing: false, hostsFailed: true));
+      if (_isCurrent(epoch, backend) && _now.signedIn) {
+        state = AsyncData(_now.copyWith(refreshing: false, hostListFailure: () => _directoryFailure(error)));
+      }
     }
   }
 }

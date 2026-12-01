@@ -142,7 +142,11 @@ class _WorldPortalState extends ConsumerState<WorldPortal> {
   }
 
   String _handoffPrompt(String text, String? pin) {
-    final buffer = StringBuffer()..writeln('【PAW 工作台对象】');
+    final buffer = StringBuffer()
+      ..writeln('【PAW 工作台对象】')
+      ..writeln('请使用名称以 mcp__paw_workbench__ 开头的只读工具，按下列原编号回读后回答。')
+      ..writeln('若当前主机缺少这些工具，请说明无法回读。以只读工具返回的业务回执为准。')
+      ..writeln();
     if (pin != null && pin.isNotEmpty) {
       try {
         final value = jsonDecode(pin);
@@ -165,10 +169,7 @@ class _WorldPortalState extends ConsumerState<WorldPortal> {
         // Keep the original text below; a malformed pin is never invented.
       }
     }
-    buffer
-      ..writeln(text.length > 2400 ? text.substring(0, 2400) : text)
-      ..writeln()
-      ..writeln('请按上述原编号用 PAW 只读工具回读当前状态后再回答；页面文字不是业务回执，不要执行写入。');
+    buffer.writeln(text.length > 2400 ? text.substring(0, 2400) : text);
     final prompt = buffer.toString();
     return prompt.length > 3500 ? prompt.substring(0, 3500) : prompt;
   }

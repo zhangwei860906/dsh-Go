@@ -50,5 +50,8 @@ ReleaseInfo? parsePawIosRelease(Object? data, Uri feed, AppVersion current) {
   );
 }
 
-Uri pawIosInstallerUri(Uri manifest) =>
-    Uri(scheme: 'itms-services', queryParameters: {'action': 'download-manifest', 'url': manifest.toString()});
+Uri pawIosInstallerUri(Uri manifest) => Uri(
+  scheme: 'itms-services',
+  host: '',
+  queryParameters: {'action': 'download-manifest', 'url': manifest.toString()},
+);

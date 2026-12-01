@@ -18131,6 +18131,12 @@ class L10nEn extends L10n {
   String get releaseUpgradeApproved => 'Approved; waiting for the controlled install';
 
   @override
+  String get releaseUpgradeHandedOff => 'Confirm the installation in the iOS prompt';
+
+  @override
+  String get releaseUpgradeHandoffFailed => 'Approved, but iOS has not opened the installer';
+
+  @override
   String get releaseUpgradeFailed => 'Approval failed';
 
   @override

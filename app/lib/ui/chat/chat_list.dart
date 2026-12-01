@@ -21,12 +21,14 @@ import '../../state/agents_state.dart' show hostSessionsProvider, selectConversa
 import '../../state/app_notes.dart';
 import '../../state/artifacts.dart';
 import '../../state/attachments.dart' show DraftAttachment;
+import '../../state/chat_error_text.dart';
 import '../../state/chat_reveal.dart';
 import '../../state/chat_state.dart';
 import '../../state/connection_state.dart';
+import '../../state/engine_control.dart';
 import '../../companion/companion_reply.dart' show companionHasMarks, companionWithoutMarks;
 import '../../companion/companion_state.dart' show companionSessionFilterProvider;
-import '../../state/hosts_state.dart' show HostKind, activeHostProvider;
+import '../../state/hosts_state.dart' show HostKind, HostRef, activeHostProvider;
 import '../../state/regenerate.dart';
 import '../../state/sessions_state.dart';
 import '../../state/settings_state.dart';
@@ -1468,12 +1470,16 @@ class _ChatListState extends ConsumerState<ChatList> with SingleTickerProviderSt
     final s = ref.read(chatProvider(widget.sessionId));
     if (s.running) return null;
     final code = notice.failure?.code ?? '';
+    final turn = s.turns.where((turn) => turn.endSeq == notice.seq).firstOrNull;
+    final interrupted =
+        notice.kind == 'interrupted' || (notice.kind == 'aborted' && turn?.endReason?.cancelCause == 'disposed');
     final refused = notice.kind == 'error' && (modelRefusalCodes.contains(code) || code == 'CONTEXT_WINDOW_EXCEEDED');
     final repeatable = switch (notice.kind) {
       // 换个说法、再发一次都没用的:Key、余额、账号额度、模型本身用不了。
       'error' =>
         !refused && !const {'AUTH', 'INVALID_CREDENTIAL', 'QUOTA'}.contains(code) && !code.startsWith('ACCOUNT_'),
-      'interrupted' || 'max-tokens' => true,
+      'aborted' || 'interrupted' => interrupted,
+      'max-tokens' => true,
       _ => false,
     };
     if (!repeatable && !refused) return null;
@@ -1488,7 +1494,6 @@ class _ChatListState extends ConsumerState<ChatList> with SingleTickerProviderSt
       return widget.onSwitchModel == null ? null : (label: appL10n.chatSwitchModel, onPressed: _switchModel);
     }
     if (s.pending.isNotEmpty) return null;
-    final turn = s.turns.where((turn) => turn.endSeq == notice.seq).firstOrNull;
     if (turn == null) return null;
     UserChatItem? prompt;
     var worked = false;
@@ -1519,8 +1524,89 @@ class _ChatListState extends ConsumerState<ChatList> with SingleTickerProviderSt
     }
     return (
       label: appL10n.commonContinue,
-      onPressed: () => widget.scopedRole ? _sendScopedText(appL10n.commonContinue) : chat.send(appL10n.commonContinue),
+      onPressed: interrupted
+          ? () => unawaited(_continueInterruptedTurn(notice.seq))
+          : () => widget.scopedRole ? _sendScopedText(appL10n.commonContinue) : chat.send(appL10n.commonContinue),
     );
+  }
+
+  bool _continuingInterruptedTurn = false;
+
+  Future<void> _continueInterruptedTurn(int? endSeq) async {
+    if (endSeq == null || _continuingInterruptedTurn) return;
+    final id = widget.sessionId;
+    final host = ref.read(activeHostProvider);
+    var hostChanged = false;
+    final ownership = ref.listenManual(activeHostProvider, (previous, next) {
+      if (previous != next) hostChanged = true;
+    });
+    bool current() =>
+        mounted &&
+        widget.sessionId == id &&
+        !hostChanged &&
+        (!widget.scopedRole || widget.scopedCurrent?.call() == true);
+
+    void report(String message) {
+      if (!current()) return;
+      if (widget.onToast case final toast?) {
+        toast(message);
+      } else {
+        ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text(message)));
+      }
+    }
+
+    _continuingInterruptedTurn = true;
+    try {
+      if (!await _ensureChatClient(host, current) || !current()) {
+        report(appL10n.stateChatSyncRequired);
+        return;
+      }
+      final chat = ref.read(chatProvider(id).notifier);
+      if (!await chat.ensureLiveFollow()) {
+        report(appL10n.stateChatSyncRequired);
+        return;
+      }
+      if (!current() || !await _admitScopedAction(id) || !current()) return;
+      final state = ref.read(chatProvider(id));
+      if (!state.controlReady ||
+          state.running ||
+          state.pending.isNotEmpty ||
+          state.turns.lastOrNull?.endSeq != endSeq) {
+        return;
+      }
+      final sent = await chat.send(appL10n.commonContinue, deliveryAllowed: current);
+      if (!sent && current()) report(ref.read(chatProvider(id)).error ?? appL10n.stateSendFailed);
+    } on Object catch (error) {
+      report(chatErrorText(error, action: appL10n.stateChatSyncInterrupted));
+    } finally {
+      ownership.close();
+      _continuingInterruptedTurn = false;
+    }
+  }
+
+  Future<bool> _ensureChatClient(HostRef host, bool Function() current) async {
+    bool usable(AsyncValue<HostConnection?> connection) {
+      final mux = connection.value?.client.mux;
+      return !connection.hasError && !connection.isLoading && mux != null && mux.state != DshConnectionState.closed;
+    }
+
+    if (usable(ref.read(activeConnectionProvider))) return true;
+    final ready = Completer<bool>();
+    final connection = ref.listenManual(activeConnectionProvider, (_, next) {
+      if (usable(next) && !ready.isCompleted) ready.complete(true);
+    });
+    try {
+      if (host.isLocal) {
+        await EngineControl.ensureStarted(ProviderScope.containerOf(context, listen: false));
+        if (!current()) return false;
+        if (!usable(ref.read(activeConnectionProvider))) ref.invalidate(localConnectionProvider);
+      } else {
+        ref.read(remoteConnectionProvider(host).notifier).retry();
+      }
+      return await ready.future.timeout(const Duration(seconds: 20), onTimeout: () => false);
+    } finally {
+      connection.close();
+    }
   }
 
   Future<bool> _admitScopedAction(String id) async {

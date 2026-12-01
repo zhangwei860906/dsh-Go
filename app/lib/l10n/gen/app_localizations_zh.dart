@@ -17217,6 +17217,12 @@ class L10nZh extends L10n {
   String get releaseUpgradeApproved => '已批准，等待受控安装';
 
   @override
+  String get releaseUpgradeHandedOff => '请在 iOS 系统提示中确认安装';
+
+  @override
+  String get releaseUpgradeHandoffFailed => '已批准，iOS 尚未打开安装程序';
+
+  @override
   String get releaseUpgradeFailed => '批准未完成';
 
   @override

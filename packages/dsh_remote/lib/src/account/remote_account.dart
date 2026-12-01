@@ -1057,9 +1057,19 @@ class RemoteAccount {
   Future<List<RemoteHost>> listHosts() => _guard(() async {
     final listings = await _withToken(api.listHosts);
     final pins = await _loadPins();
-    return Future.wait(
+    RemoteApiException? missingPeer;
+    final hosts = await Future.wait(
       listings.map((listing) async {
-        final peer = await _withToken((token) => api.device(token, listing.deviceId));
+        final AuthorizedPeer peer;
+        try {
+          peer = await _withToken((token) => api.device(token, listing.deviceId));
+        } on RemoteApiException catch (error) {
+          // Membership can change between the catalog and descriptor reads.
+          // Keep the other verified hosts available in that case.
+          if (error.code != 'DEVICE_NOT_FOUND' && error.code != 'MEMBERSHIP_REQUIRED') rethrow;
+          missingPeer ??= error;
+          return null;
+        }
         final pin = pins[listing.deviceId];
         final key = peer.role == 'host' && identityKeyPattern.hasMatch(peer.identityKey) ? peer.identityKey : null;
         final trust = key == null
@@ -1084,6 +1094,9 @@ class RemoteAccount {
         );
       }),
     );
+    final available = hosts.nonNulls.toList();
+    if (available.isEmpty && missingPeer != null) throw missingPeer!;
+    return available;
   });
 
   /// Forgets a Host's pinned key, so the next connect trusts (or prompts

@@ -1,17 +1,19 @@
 // The one place a unified upgrade is offered. It reads the release desk's
 // notice through the authenticated DSH connection, shows exactly what will
 // change, and turns the user's single tap into the owner-signed approval.
-// It performs no install: the controlled executor does that after the desk
-// records the approval.
+// An authorized iOS handoff presents the system installation confirmation.
 
 import 'dart:async';
+import 'dart:io';
 
 import 'package:dsh_client/dsh_client.dart' hide SettingsSection;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../l10n/l10n.dart';
 import '../../state/read_list_identity.dart';
+import '../../update/paw_ios_release.dart' show pawIosInstallerUri;
 import '../../update/release_desk.dart';
 import 'channel_acceptance_page.dart';
 import '../settings/release_owner_key_dialog.dart';
@@ -27,6 +29,18 @@ final releaseDeskConnectionProvider = Provider<DshConnection?>((ref) {
   return carrier is DshHttpCarrier ? carrier.connection : null;
 });
 
+final releaseInstallOriginProvider = Provider<String>((_) => approvedInstallOrigin);
+
+final releaseIosHandoffProvider = Provider<Future<bool> Function(ReleaseInstallationHandoff)>((_) {
+  return (handoff) {
+    if (!Platform.isIOS || handoff.isExpiredAt(DateTime.now())) return Future.value(false);
+    return launchUrl(
+      pawIosInstallerUri(handoff.manifest),
+      mode: LaunchMode.externalApplication,
+    ).catchError((Object _) => false);
+  };
+});
+
 class ReleaseUpgradePage extends ConsumerStatefulWidget {
   const ReleaseUpgradePage({super.key});
 
@@ -36,8 +50,11 @@ class ReleaseUpgradePage extends ConsumerStatefulWidget {
 
 class _ReleaseUpgradePageState extends ConsumerState<ReleaseUpgradePage> {
   late Future<ReleaseDeskState> _state;
+  DshConnection? _loadedConnection;
   bool _busy = false;
   String? _failure;
+  String? _handedOffTicket;
+  String? _handoffFailure;
 
   @override
   void initState() {
@@ -46,7 +63,7 @@ class _ReleaseUpgradePageState extends ConsumerState<ReleaseUpgradePage> {
   }
 
   Future<ReleaseDeskState> _load() {
-    final connection = ref.read(releaseDeskConnectionProvider);
+    final connection = _loadedConnection = ref.read(releaseDeskConnectionProvider);
     if (connection == null) {
       return Future.error(const ReleaseDeskException('PAW_RELEASE_HOST_REQUIRED'));
     }
@@ -57,27 +74,63 @@ class _ReleaseUpgradePageState extends ConsumerState<ReleaseUpgradePage> {
     if (_busy) return;
     setState(() {
       _failure = null;
+      _handoffFailure = null;
       _state = _load();
     });
   }
 
   Future<void> _approve(ReleaseNotice notice) async {
     final connection = ref.read(releaseDeskConnectionProvider);
-    if (connection == null || _busy) return;
+    if (_busy) return;
+    if (connection == null || !identical(connection, _loadedConnection)) {
+      _refresh();
+      return;
+    }
+    var sameConnection = true;
+    final ownership = ref.listenManual(releaseDeskConnectionProvider, (_, next) {
+      if (!identical(next, connection)) sameConnection = false;
+    });
+    bool ownsOffer() => mounted && sameConnection;
+
     setState(() {
       _busy = true;
       _failure = null;
+      _handoffFailure = null;
     });
     try {
-      await ReleaseDeskTransport(connection).approve(notice, key: ref.read(ownerApprovalKeyProvider));
-      if (!mounted) return;
-      setState(() {
-        _state = _load();
-      });
+      final record = await ReleaseDeskTransport(
+        connection,
+        installOrigin: ref.read(releaseInstallOriginProvider),
+      ).approve(notice, key: ref.read(ownerApprovalKeyProvider), canSubmit: ownsOffer);
+      if (!ownsOffer()) return;
+      if (record.installationHandoff case final handoff?) {
+        if (await ref.read(releaseIosHandoffProvider)(handoff)) {
+          if (ownsOffer()) _handedOffTicket = record.ticket;
+        } else {
+          if (ownsOffer()) _handoffFailure = 'PAW_RELEASE_HANDOFF_UNAVAILABLE';
+        }
+      }
+      if (ownsOffer()) setState(() => _state = _load());
     } on ReleaseDeskException catch (error) {
-      if (mounted) setState(() => _failure = error.code);
+      if (!ownsOffer()) return;
+      setState(() {
+        if (error.code.startsWith('PAW_RELEASE_HANDOFF_')) {
+          _handoffFailure = error.code;
+          _state = _load();
+        } else {
+          _failure = error.code;
+        }
+      });
+    } on Object {
+      if (ownsOffer()) setState(() => _failure = 'PAW_RELEASE_REQUEST_FAILED');
     } finally {
-      if (mounted) setState(() => _busy = false);
+      ownership.close();
+      if (mounted) {
+        setState(() {
+          _busy = false;
+          if (!sameConnection) _state = _load();
+        });
+      }
     }
   }
 
@@ -150,8 +203,13 @@ class _ReleaseUpgradePageState extends ConsumerState<ReleaseUpgradePage> {
         if (offer.releaseId != null) offer.releaseId,
         if (offer.version != null) offer.version,
       ].whereType<String>().join(' · ');
+      final status = switch (_handoffFailure) {
+        final code? => [l10n.releaseUpgradeHandoffFailed, code].join(' · '),
+        null when _handedOffTicket == offer.ticket => l10n.releaseUpgradeHandedOff,
+        null => l10n.releaseUpgradeApproved,
+      };
       return _Message(
-        text: identity.isEmpty ? l10n.releaseUpgradeApproved : '${l10n.releaseUpgradeApproved} · $identity',
+        text: [status, if (identity.isNotEmpty) identity].join(' · '),
         onRefresh: _refresh,
         label: l10n.releaseUpgradeRefresh,
       );

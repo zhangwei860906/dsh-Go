@@ -12,6 +12,7 @@ import 'package:dsh_client/dsh_client.dart';
 import 'owner_approval.dart';
 
 const releaseDeskRoot = '/dsh-go/v1/paw-release';
+const approvedInstallOrigin = String.fromEnvironment('DSH_PAW_IOS_APPROVED_INSTALL_ORIGIN');
 const _timeout = Duration(seconds: 15);
 const _maxReply = 64 * 1024;
 
@@ -112,6 +113,21 @@ class ReleaseNotice {
   final Map<String, String> sources;
   final List<ReleaseOperation> operations;
 
+  ReleaseOperation? _installForApproval() {
+    final installs = operations.where((operation) => operation.operation == 'ios.install').toList(growable: false);
+    if (!installation && installs.isEmpty) return null;
+    if (!installation || installs.length != 1) {
+      throw const ReleaseDeskException('PAW_RELEASE_INSTALL_NOTICE_MISMATCH');
+    }
+    final install = installs.single;
+    final target = install.target;
+    final artifact = install.artifactSha256;
+    if (target == null || !_iosDeviceId.hasMatch(target) || artifact == null || !_hex64.hasMatch(artifact)) {
+      throw const ReleaseDeskException('PAW_RELEASE_INSTALL_NOT_PHONE_BOUND');
+    }
+    return install;
+  }
+
   factory ReleaseNotice.fromJson(Map<String, Object?> value) {
     String text(String name, {int max = 4096}) {
       final field = value[name];
@@ -168,23 +184,34 @@ class ReleaseNotice {
 }
 
 class ReleaseOperation {
-  const ReleaseOperation({required this.operation, required this.subject});
+  const ReleaseOperation({required this.operation, required this.subject, this.target, this.artifactSha256});
 
   final String operation;
   final String subject;
+  final String? target;
+  final String? artifactSha256;
 
   factory ReleaseOperation.fromJson(Map<String, Object?> value) {
     final operation = value['operation'];
     final subject = value['subject'];
+    final target = value['target'];
+    final artifact = value['artifact_sha256'];
     if (operation is! String ||
         operation.isEmpty ||
         operation.length > 64 ||
         subject is! String ||
         subject.isEmpty ||
-        subject.length > 256) {
+        subject.length > 256 ||
+        (target != null && (target is! String || target.isEmpty || target.length > 256)) ||
+        (artifact != null && (artifact is! String || !_hex64.hasMatch(artifact)))) {
       throw const ReleaseDeskException('PAW_RELEASE_NOTICE_INVALID');
     }
-    return ReleaseOperation(operation: operation, subject: subject);
+    return ReleaseOperation(
+      operation: operation,
+      subject: subject,
+      target: target as String?,
+      artifactSha256: artifact as String?,
+    );
   }
 }
 
@@ -196,32 +223,129 @@ class ReleaseDeskState {
 }
 
 class ReleaseApprovalRecord {
-  const ReleaseApprovalRecord({required this.ticket, required this.state, required this.manifestSha256});
+  const ReleaseApprovalRecord._({
+    required this.ticket,
+    required this.state,
+    required this.manifestSha256,
+    this.installationHandoff,
+  });
 
   final String ticket;
   final String state;
   final String manifestSha256;
+  final ReleaseInstallationHandoff? installationHandoff;
 
-  factory ReleaseApprovalRecord.fromJson(Map<String, Object?> value) {
+  factory ReleaseApprovalRecord._fromJson(
+    Map<String, Object?> value, {
+    required ReleaseNotice notice,
+    required ReleaseOperation? install,
+    required Uri? installOrigin,
+    required int issuedAt,
+    required int receivedAt,
+  }) {
     final ticket = value['ticket'];
     final state = value['state'];
     final sha = value['manifest_sha256'];
-    if (ticket is! String ||
-        !_hex64.hasMatch(ticket) ||
-        state is! String ||
-        state != 'approved' ||
-        sha is! String ||
-        !_hex64.hasMatch(sha)) {
+    if (ticket != notice.ticket || state != 'approved' || sha != notice.manifestSha256) {
       throw const ReleaseDeskException('PAW_RELEASE_APPROVAL_RESULT_INVALID');
     }
-    return ReleaseApprovalRecord(ticket: ticket, state: state, manifestSha256: sha);
+    final handoff = value['installation_handoff'];
+    if (install != null && handoff == null) throw const ReleaseDeskException('PAW_RELEASE_HANDOFF_MISSING');
+    return ReleaseApprovalRecord._(
+      ticket: notice.ticket,
+      state: 'approved',
+      manifestSha256: notice.manifestSha256,
+      installationHandoff: handoff == null
+          ? null
+          : ReleaseInstallationHandoff._validated(
+              handoff,
+              notice: notice,
+              install: install,
+              installOrigin: installOrigin,
+              issuedAt: issuedAt,
+              receivedAt: receivedAt,
+            ),
+    );
   }
 }
 
+/// A short-lived HTTPS manifest for the one install approved by this phone.
+class ReleaseInstallationHandoff {
+  const ReleaseInstallationHandoff._({required this.manifest, required this.expiresAt});
+
+  final Uri manifest;
+  final int expiresAt;
+
+  bool isExpiredAt(DateTime time) => time.millisecondsSinceEpoch ~/ 1000 >= expiresAt;
+
+  static ReleaseInstallationHandoff _validated(
+    Object? value, {
+    required ReleaseNotice notice,
+    required ReleaseOperation? install,
+    required Uri? installOrigin,
+    required int issuedAt,
+    required int receivedAt,
+  }) {
+    if (value is! Map<String, Object?>) {
+      throw const ReleaseDeskException('PAW_RELEASE_HANDOFF_INVALID');
+    }
+    final target = install?.target;
+    final artifact = install?.artifactSha256;
+    final expiry = value['expires_at'];
+    if (installOrigin == null ||
+        target == null ||
+        artifact == null ||
+        value['schema'] != 'paw.mobile.release.phone-handoff.v1' ||
+        value['type'] != 'ios_ad_hoc_ota' ||
+        value['ticket'] != notice.ticket ||
+        value['manifest_sha256'] != notice.manifestSha256 ||
+        value['artifact_sha256'] != artifact ||
+        value['owner_device_id'] != notice.ownerDeviceId ||
+        value['target_device_udid'] != target ||
+        value['version'] != notice.version ||
+        expiry is! int ||
+        expiry <= receivedAt ||
+        expiry <= issuedAt ||
+        expiry > issuedAt + 180) {
+      throw const ReleaseDeskException('PAW_RELEASE_HANDOFF_INVALID');
+    }
+    final raw = value['manifest_url'];
+    final manifest = raw is String && raw.length <= 512 ? Uri.tryParse(raw) : null;
+    if (manifest == null ||
+        !_isHttpsWithoutExtras(manifest) ||
+        manifest.origin != installOrigin.origin ||
+        manifest.toString() != raw) {
+      throw const ReleaseDeskException('PAW_RELEASE_HANDOFF_INVALID');
+    }
+    final path = manifest.pathSegments;
+    if (path.length != 7 || !_installToken.hasMatch(path[5])) {
+      throw const ReleaseDeskException('PAW_RELEASE_HANDOFF_INVALID');
+    }
+    final expected = [releaseDeskRoot, 'install', notice.ticket, path[5], 'manifest.plist'].join('/');
+    if (manifest.path != expected) throw const ReleaseDeskException('PAW_RELEASE_HANDOFF_INVALID');
+    return ReleaseInstallationHandoff._(manifest: manifest, expiresAt: expiry);
+  }
+
+  static Uri? _trustedOrigin(String raw) {
+    final uri = Uri.tryParse(raw);
+    if (uri == null || !_isHttpsWithoutExtras(uri) || (uri.path.isNotEmpty && uri.path != '/')) return null;
+    return uri;
+  }
+
+  static bool _isHttpsWithoutExtras(Uri uri) =>
+      uri.scheme == 'https' &&
+      uri.host.isNotEmpty &&
+      uri.userInfo.isEmpty &&
+      !uri.authority.contains('@') &&
+      !uri.hasQuery &&
+      !uri.hasFragment;
+}
+
 class ReleaseDeskTransport {
-  ReleaseDeskTransport(this.connection);
+  ReleaseDeskTransport(this.connection, {this.installOrigin = approvedInstallOrigin});
 
   final DshConnection connection;
+  final String installOrigin;
 
   Future<ReleaseDeskState> read() async {
     final response = await connection.get(
@@ -233,18 +357,39 @@ class ReleaseDeskTransport {
     final body = _decode(response);
     final offer = body['offer'];
     final notice = body['notice'];
-    return ReleaseDeskState(
-      offer: offer is Map ? ReleaseOffer.fromJson(offer.cast<String, Object?>()) : null,
-      notice: notice is Map ? ReleaseNotice.fromJson(notice.cast<String, Object?>()) : null,
-    );
+    final parsedOffer = offer is Map ? ReleaseOffer.fromJson(offer.cast<String, Object?>()) : null;
+    final parsedNotice = notice is Map ? ReleaseNotice.fromJson(notice.cast<String, Object?>()) : null;
+    if (parsedNotice != null &&
+        (parsedOffer == null ||
+            parsedOffer.state != 'ready' ||
+            parsedOffer.ticket != parsedNotice.ticket ||
+            (parsedOffer.version != null && parsedOffer.version != parsedNotice.version) ||
+            (parsedOffer.releaseId != null && parsedOffer.releaseId != parsedNotice.releaseId) ||
+            (parsedOffer.manifestSha256 != null && parsedOffer.manifestSha256 != parsedNotice.manifestSha256) ||
+            (parsedOffer.ownerDeviceId != null && parsedOffer.ownerDeviceId != parsedNotice.ownerDeviceId))) {
+      throw const ReleaseDeskException('PAW_RELEASE_OFFER_INVALID');
+    }
+    return ReleaseDeskState(offer: parsedOffer, notice: parsedNotice);
   }
 
   /// Signs [notice] with this phone's key and submits exactly that document.
   ///
   /// The desk re-verifies the signature and its own state; a refusal here is a
   /// refusal, never retried with a different nonce.
-  Future<ReleaseApprovalRecord> approve(ReleaseNotice notice, {required OwnerApprovalKey key, DateTime? now}) async {
-    final issuedAt = (now ?? DateTime.now()).millisecondsSinceEpoch ~/ 1000;
+  Future<ReleaseApprovalRecord> approve(
+    ReleaseNotice notice, {
+    required OwnerApprovalKey key,
+    DateTime Function()? clock,
+    bool Function()? canSubmit,
+  }) async {
+    // A legacy desk must never receive a signed iOS installation approval.
+    final install = notice._installForApproval();
+    final origin = install == null ? null : ReleaseInstallationHandoff._trustedOrigin(installOrigin);
+    if (install != null && origin == null) {
+      throw const ReleaseDeskException('PAW_RELEASE_INSTALL_ORIGIN_UNCONFIGURED');
+    }
+    final now = clock ?? DateTime.now;
+    final issuedAt = now().millisecondsSinceEpoch ~/ 1000;
     final payload = ownerApprovalPayload(
       manifestSha256: notice.manifestSha256,
       ownerDeviceId: notice.ownerDeviceId,
@@ -252,12 +397,30 @@ class ReleaseDeskTransport {
       issuedAt: issuedAt,
       expiresAt: issuedAt + 600,
     );
+    if (canSubmit?.call() == false) throw const ReleaseDeskException('PAW_RELEASE_HOST_CHANGED');
     final signature = await key.signCanonical(payload);
-    final response = await connection.postJson('$releaseDeskRoot/approve', {
-      'ticket': notice.ticket,
-      'approval': {'payload': payload, 'signature': signature},
-    }, timeout: _timeout);
-    return ReleaseApprovalRecord.fromJson(_decode(response));
+    if (canSubmit?.call() == false) throw const ReleaseDeskException('PAW_RELEASE_HOST_CHANGED');
+    final response = await connection.postBytes(
+      '$releaseDeskRoot/approve',
+      utf8.encode(
+        jsonEncode({
+          'ticket': notice.ticket,
+          'approval': {'payload': payload, 'signature': signature},
+        }),
+      ),
+      contentType: 'application/json',
+      timeout: _timeout,
+      followRedirects: false,
+      maxResponseBytes: _maxReply,
+    );
+    return ReleaseApprovalRecord._fromJson(
+      _decode(response),
+      notice: notice,
+      install: install,
+      installOrigin: origin,
+      issuedAt: issuedAt,
+      receivedAt: now().millisecondsSinceEpoch ~/ 1000,
+    );
   }
 
   Map<String, Object?> _decode(DshHttpResponse response) {
@@ -287,6 +450,8 @@ class ReleaseDeskTransport {
 
 final _hex64 = RegExp(r'^[0-9a-f]{64}$');
 final _hex40 = RegExp(r'^[0-9a-f]{40}$');
+final _installToken = RegExp(r'^[A-Za-z0-9_-]{42}[AEIMQUYcgkosw048]$');
+final _iosDeviceId = RegExp(r'^(?:[0-9A-Fa-f]{8}-[0-9A-Fa-f]{16}|[0-9A-Fa-f]{40})$');
 
 String _nonce() {
   final bytes = Uint8List(32);

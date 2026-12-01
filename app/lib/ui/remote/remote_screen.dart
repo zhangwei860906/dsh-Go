@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../l10n/l10n.dart';
+import '../../remote/link_status.dart' show HostLinkDiagnosticCode;
 import '../../remote/relay/relay_backend.dart';
 import '../../runtime/local_footprint.dart';
 import '../../runtime/runtime_state.dart';
@@ -549,10 +550,15 @@ class _RelayHostsSection extends ConsumerWidget {
     final account = ref.watch(relayAccountProvider).value ?? const RelayAccountState();
     final active = ref.watch(activeHostProvider);
     final notifier = ref.read(relayAccountProvider.notifier);
+    final failure = account.hostListFailure;
+    final diagnostic = failure == null || failure == HostLinkDiagnosticCode.unknown ? null : failure.name;
     return SettingsSection(
       title: 'DSH Remote',
       footer: account.hostsFailed && account.hosts.isNotEmpty
-          ? Text(l10n.remoteErrRefreshHosts, style: TextStyle(color: DshColors.of(context).danger))
+          ? Text(
+              [l10n.remoteErrRefreshHosts, ?diagnostic].join(' · '),
+              style: TextStyle(color: DshColors.of(context).danger),
+            )
           : account.hosts.length > 1
           ? Text(l10n.remoteSwitchWarning)
           : null,
@@ -562,6 +568,7 @@ class _RelayHostsSection extends ConsumerWidget {
             icon: AppIcons.refresh,
             tinted: false,
             title: l10n.remoteErrHostsRetry,
+            subtitle: diagnostic,
             onTap: () => unawaited(notifier.refresh()),
           )
         else if (account.hosts.isEmpty)

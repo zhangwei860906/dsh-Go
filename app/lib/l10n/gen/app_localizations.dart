@@ -31704,6 +31704,18 @@ abstract class L10n {
   /// **'已批准，等待受控安装'**
   String get releaseUpgradeApproved;
 
+  /// No description provided for @releaseUpgradeHandedOff.
+  ///
+  /// In zh, this message translates to:
+  /// **'请在 iOS 系统提示中确认安装'**
+  String get releaseUpgradeHandedOff;
+
+  /// No description provided for @releaseUpgradeHandoffFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'已批准，iOS 尚未打开安装程序'**
+  String get releaseUpgradeHandoffFailed;
+
   /// No description provided for @releaseUpgradeFailed.
   ///
   /// In zh, this message translates to:

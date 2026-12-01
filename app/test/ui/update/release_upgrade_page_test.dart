@@ -6,6 +6,7 @@ import 'package:dsh_app/ui/settings/release_owner_key_dialog.dart';
 import 'package:dsh_app/ui/theme/theme.dart';
 import 'package:dsh_app/ui/update/release_upgrade_page.dart';
 import 'package:dsh_app/update/owner_approval.dart';
+import 'package:dsh_app/update/release_desk.dart';
 import 'package:dsh_client/dsh_client.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -27,6 +28,7 @@ class _FakeConnection extends DshConnection {
   _FakeConnection() : super(Uri.parse('http://127.0.0.1:1'));
 
   bool approved = false;
+  bool hasHandoff = false;
   int reads = 0;
   int posts = 0;
 
@@ -37,11 +39,14 @@ class _FakeConnection extends DshConnection {
     'release_id': 'dsh-go-paw-1.3.1-15',
     'version': '1.3.1+15',
     'notes': 'PAW 工作台恢复',
-    'installation': true,
+    'installation': hasHandoff,
     'expected_interruption': '原地覆盖升级，不清数据',
     'sources': {'native': '1' * 40, 'trading': '2' * 40, 'workbench': '3' * 40},
     'operations': [
-      {'operation': 'ios.install', 'subject': 'ios:${'1' * 40}'},
+      if (hasHandoff)
+        {'operation': 'ios.install', 'subject': 'ios:${'1' * 40}', 'target': _target, 'artifact_sha256': 'c' * 64}
+      else
+        {'operation': 'site.deploy', 'subject': 'workbench'},
     ],
   };
 
@@ -63,25 +68,62 @@ class _FakeConnection extends DshConnection {
   }
 
   @override
-  Future<DshHttpResponse> postJson(String path, Object? body, {Duration? timeout}) async {
+  Future<DshHttpResponse> postBytes(
+    String path,
+    List<int> bytes, {
+    Map<String, String>? query,
+    String contentType = 'application/octet-stream',
+    Duration? timeout,
+    bool followRedirects = true,
+    int? maxResponseBytes,
+    DshHttpAbort? abort,
+  }) async {
     posts += 1;
-    final value = (body as Map).cast<String, Object?>();
+    expect(followRedirects, isFalse);
+    final value = (jsonDecode(utf8.decode(bytes)) as Map).cast<String, Object?>();
     expect(value['ticket'], 'a' * 64);
     final approval = (value['approval'] as Map).cast<String, Object?>();
     expect((approval['payload'] as Map)['manifest_sha256'], 'b' * 64);
     expect((approval['payload'] as Map)['owner_device_id'], 'iphone-16-pro-max');
     approved = true;
-    return _json(200, {'ticket': 'a' * 64, 'state': 'approved', 'manifest_sha256': 'b' * 64});
+    final issuedAt = (approval['payload'] as Map)['issued_at'] as int;
+    return _json(200, {
+      'ticket': 'a' * 64,
+      'state': 'approved',
+      'manifest_sha256': 'b' * 64,
+      if (hasHandoff)
+        'installation_handoff': {
+          'schema': 'paw.mobile.release.phone-handoff.v1',
+          'type': 'ios_ad_hoc_ota',
+          'ticket': 'a' * 64,
+          'manifest_sha256': 'b' * 64,
+          'artifact_sha256': 'c' * 64,
+          'owner_device_id': 'iphone-16-pro-max',
+          'target_device_udid': _target,
+          'version': '1.3.1+15',
+          'expires_at': issuedAt + 120,
+          'manifest_url': _manifestUrl,
+        },
+    });
   }
 
   DshHttpResponse _json(int status, Map<String, Object?> value) =>
       DshHttpResponse(status, 'application/json', Uint8List.fromList(utf8.encode(jsonEncode(value))));
 }
 
+const _origin = 'https://release.example.test';
+const _target = '00008030-001C35E90290002E';
+final _manifestUrl = [_origin, 'dsh-go/v1/paw-release/install', 'a' * 64, 'A' * 43, 'manifest.plist'].join('/');
+
 void main() {
   tearDown(() => AppLocale.use(AppLocale.zhCN));
 
-  Future<void> pump(WidgetTester tester, DshConnection? connection) async {
+  Future<void> pump(
+    WidgetTester tester,
+    DshConnection? connection, {
+    Future<bool> Function(ReleaseInstallationHandoff)? handoff,
+    String origin = '',
+  }) async {
     AppLocale.use(AppLocale.zhCN);
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = const Size(360, 900);
@@ -91,6 +133,8 @@ void main() {
         overrides: [
           releaseDeskConnectionProvider.overrideWithValue(connection),
           ownerApprovalKeyProvider.overrideWithValue(OwnerApprovalKey(_MemoryStorage())),
+          releaseInstallOriginProvider.overrideWithValue(origin),
+          if (handoff != null) releaseIosHandoffProvider.overrideWithValue(handoff),
         ],
         child: MaterialApp(
           theme: withTestFonts(buildLightTheme()),
@@ -111,7 +155,7 @@ void main() {
     // The app shows the same ticket the fixed release chat renders.
     expect(find.text('工单: ${'a' * 64}'), findsOneWidget);
     expect(find.text('PAW 工作台恢复'), findsOneWidget);
-    expect(find.text('ios.install'), findsOneWidget);
+    expect(find.text('site.deploy'), findsOneWidget);
     expect(find.text('当前没有待批准的版本'), findsNothing);
 
     await tester.tap(find.byKey(const ValueKey('release-offer-approve')));
@@ -129,5 +173,49 @@ void main() {
     expect(find.text('需要先连接 Studio 才能读取发布通告'), findsOneWidget);
     expect(find.byKey(const ValueKey('release-offer-approve')), findsNothing);
     expect(tester.takeException(), isNull);
+  });
+  testWidgets('one explicit approval hands off only the approved iOS manifest, and refresh never repeats it', (
+    tester,
+  ) async {
+    final connection = _FakeConnection()..hasHandoff = true;
+    final opened = <Uri>[];
+    await pump(
+      tester,
+      connection,
+      origin: _origin,
+      handoff: (value) async {
+        opened.add(value.manifest);
+        return true;
+      },
+    );
+    expect(opened, isEmpty);
+    await tester.tap(find.byKey(const ValueKey('release-offer-approve')));
+    await tester.pumpAndSettle();
+    expect(opened.single.toString(), _manifestUrl);
+    expect(connection.posts, 1);
+    expect(find.text('请在 iOS 系统提示中确认安装'), findsOneWidget);
+    await tester.tap(find.byType(OutlinedButton));
+    await tester.pumpAndSettle();
+    expect(opened, hasLength(1));
+    expect(connection.posts, 1);
+  });
+
+  testWidgets('an unconfigured iOS handoff is refused without posting or opening', (tester) async {
+    final connection = _FakeConnection()..hasHandoff = true;
+    var calls = 0;
+    await pump(
+      tester,
+      connection,
+      handoff: (_) async {
+        calls++;
+        return true;
+      },
+    );
+    await tester.tap(find.byKey(const ValueKey('release-offer-approve')));
+    await tester.pumpAndSettle();
+    expect(calls, 0);
+    expect(connection.posts, 0);
+    expect(connection.approved, isFalse);
+    expect(find.textContaining('PAW_RELEASE_INSTALL_ORIGIN_UNCONFIGURED'), findsOneWidget);
   });
 }
