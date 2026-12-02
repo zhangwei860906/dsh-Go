@@ -47,7 +47,19 @@ class _LoopbackProfile {
       final path = request.uri.path;
       calls.add(path);
       final response = request.response;
-      if (request.method != 'GET') {
+      if (path == '/api/$_remoteNotice') {
+        final body = jsonDecode(await utf8.decoder.bind(request).join()) as Map;
+        response.headers.contentType = ContentType.json;
+        if (workbenchMounted) {
+          response.write(jsonEncode({
+            'type': 'server-response', 'rpcId': body['rpcId'],
+            'result': {'ok': true, 'value': _emptyDesk},
+          }));
+        } else {
+          response.statusCode = 404;
+          response.write('{}');
+        }
+      } else if (request.method != 'GET') {
         response.statusCode = 405;
       } else if (path == _artifact && workbenchMounted && request.headers.value('x-paw-scope') == scope) {
         response.headers.contentType = ContentType.binary;
@@ -155,7 +167,7 @@ void main() {
             expect(webview.controllers, isEmpty);
             return;
           }
-          expect(wire, isA<ReleaseDeskHttpWire>());
+          expect(wire, isA<ReleaseDeskRemoteWire>());
           await tester.runAsync(() async {
             final state = await ReleaseDeskTransport(wire!).read();
             expect(state.offer, isNull);
@@ -167,11 +179,11 @@ void main() {
               () => webview.controllers.isNotEmpty && webview.controller.calls.contains('loadHtmlString'),
             );
             expect(webview.controller.loads, isEmpty);
-            expect(endpoint.calls, unorderedEquals([_status, _artifact, _notice]));
+            expect(endpoint.calls, unorderedEquals([_status, _artifact, '/api/$_remoteNotice']));
           } else {
             await _until(tester, () => find.textContaining('PAW_ROUTE_NOT_MOUNTED').evaluate().isNotEmpty);
             expect(webview.controllers, isEmpty);
-            expect(endpoint.calls, unorderedEquals([_status, _notice]));
+            expect(endpoint.calls, unorderedEquals([_status, '/api/$_remoteNotice', _notice]));
           }
           expect(other.calls, isEmpty);
         } finally {

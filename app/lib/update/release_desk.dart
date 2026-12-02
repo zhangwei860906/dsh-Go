@@ -382,16 +382,22 @@ class ReleaseDeskHttpWire implements ReleaseDeskWire {
 /// service is namespaced under `settings/` so ds-harness-remote's encrypted
 /// tunnel allow-list carries it without opening an HTTP host or listener.
 class ReleaseDeskRemoteWire implements ReleaseDeskWire {
-  ReleaseDeskRemoteWire(this.client);
+  ReleaseDeskRemoteWire(this.client, {this.legacyHttp});
 
   final DshClient client;
+  final ReleaseDeskHttpWire? legacyHttp;
+  ReleaseDeskHttpWire? _noticeHttp;
 
   Future<Map<String, Object?>> _call(String endpoint, Map<String, Object?> request) async {
     try {
       final value = await client.rpc.call(endpoint, {'request': request}, _timeout);
       if (value is! Map) throw const ReleaseDeskException('PAW_RELEASE_INVALID_RESULT');
       return value.cast<String, Object?>();
+    } on DshHttpException catch (error) {
+      if (error.statusCode == 404) throw const ReleaseDeskException('PAW_RELEASE_REMOTE_METHOD_ABSENT');
+      throw const ReleaseDeskException('PAW_RELEASE_REMOTE_FAILED');
     } on DshRemoteException catch (error) {
+      if (error.code == 'METHOD_NOT_FOUND') throw const ReleaseDeskException('PAW_RELEASE_REMOTE_METHOD_ABSENT');
       final code = RegExp(r'^(PAW|DSH)_[A-Z_]+$').hasMatch(error.code)
           ? error.code
           : 'PAW_RELEASE_REMOTE_REFUSED';
@@ -402,11 +408,24 @@ class ReleaseDeskRemoteWire implements ReleaseDeskWire {
   }
 
   @override
-  Future<Map<String, Object?>> getNotice() => _call('settings/pawReleaseNotice', const {});
+  Future<Map<String, Object?>> getNotice() async {
+    _noticeHttp = null;
+    try {
+      return await _call('settings/pawReleaseNotice', const {});
+    } on ReleaseDeskException catch (error) {
+      final http = legacyHttp;
+      if (http == null || error.code != 'PAW_RELEASE_REMOTE_METHOD_ABSENT') rethrow;
+      final document = await http.getNotice();
+      _noticeHttp = http;
+      return document;
+    }
+  }
 
+  // Approval uses the transport that read the displayed notice. Never retry an
+  // approval via a different endpoint once the request may have reached it.
   @override
   Future<Map<String, Object?>> postApprove(Map<String, Object?> body) =>
-      _call('settings/pawReleaseApprove', body);
+      _noticeHttp?.postApprove(body) ?? _call('settings/pawReleaseApprove', body);
 }
 
 Map<String, Object?> _decodeHttp(DshHttpResponse response) {

@@ -26,13 +26,15 @@ import '../theme/theme.dart';
 final releaseDeskWireProvider = Provider<ReleaseDeskWire?>((ref) {
   final live = ref.watch(readListLiveConnectionProvider);
   final carrier = live?.client.carrier;
-  if (carrier is DshHttpCarrier) return ReleaseDeskHttpWire(carrier.connection);
-  // The Studio host is normally reached over DSH Remote (SSH/relay). The host
-  // service is exposed under settings/ so the existing encrypted carrier can
-  // carry the same desk documents without a second HTTP host.
-  if (live != null && carrier != null && carrier.allowsEndpoint('settings/pawReleaseNotice')) {
-    return ReleaseDeskRemoteWire(live.client);
+  // Use the selected host's remote projection for SSH/relay. Older HTTP
+  // profiles can still read their own desk when the projection isn't mounted.
+  if (live != null && !live.isLocal && carrier != null && carrier.allowsEndpoint('settings/pawReleaseNotice')) {
+    return ReleaseDeskRemoteWire(
+      live.client,
+      legacyHttp: carrier is DshHttpCarrier ? ReleaseDeskHttpWire(carrier.connection) : null,
+    );
   }
+  if (carrier is DshHttpCarrier) return ReleaseDeskHttpWire(carrier.connection);
   return null;
 });
 

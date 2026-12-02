@@ -155,6 +155,64 @@ void main() {
     expect(args, {'request': <String, Object?>{}});
   });
 
+  test('a missing remote notice uses the same legacy host for both read and approval', () async {
+    final carrier = FakeRpcCarrier({});
+    final client = DshClient.withCarrier(carrier);
+    addTearDown(client.close);
+    final http = _FakeConnection()
+      ..body = {
+        'channel': 'dsh-go-paw-release',
+        'notice': _notice(),
+        'offer': {'ticket': 'a' * 64, 'state': 'ready'},
+      };
+    final transport = ReleaseDeskTransport(ReleaseDeskRemoteWire(client, legacyHttp: ReleaseDeskHttpWire(http)));
+    final state = await transport.read();
+    final key = _TrackingKey();
+    await transport.approve(state.notice!, key: key, clock: _now);
+    expect(key.signatures, 1);
+    expect(http.posted!['ticket'], 'a' * 64);
+    expect(carrier.calls.map((call) => call.$1), ['settings/pawReleaseNotice']);
+  });
+
+  test('an explicit remote authorization refusal does not fall back to HTTP', () async {
+    final carrier = FakeRpcCarrier({
+      'settings/pawReleaseNotice': (_) =>
+          throw const DshRemoteException('DSH_ORIGINAL_CONNECTION_REQUIRED', 'owner required'),
+    });
+    final client = DshClient.withCarrier(carrier);
+    addTearDown(client.close);
+    final http = _FakeConnection()..body = {'channel': 'dsh-go-paw-release'};
+    final wire = ReleaseDeskRemoteWire(client, legacyHttp: ReleaseDeskHttpWire(http));
+    await expectLater(
+      wire.getNotice(),
+      throwsA(isA<ReleaseDeskException>().having((e) => e.code, 'code', 'DSH_ORIGINAL_CONNECTION_REQUIRED')),
+    );
+  });
+
+  test('a remote approval error never submits again via legacy HTTP', () async {
+    final carrier = FakeRpcCarrier({
+      'settings/pawReleaseNotice': (_) => {
+        'channel': 'dsh-go-paw-release',
+        'notice': _notice(),
+        'offer': {'ticket': 'a' * 64, 'state': 'ready'},
+      },
+      'settings/pawReleaseApprove': (_) => throw const DshHttpException(404, 'not served'),
+    });
+    final client = DshClient.withCarrier(carrier);
+    addTearDown(client.close);
+    final http = _FakeConnection();
+    final transport = ReleaseDeskTransport(ReleaseDeskRemoteWire(client, legacyHttp: ReleaseDeskHttpWire(http)));
+    final notice = (await transport.read()).notice!;
+    final key = _TrackingKey();
+    await expectLater(
+      transport.approve(notice, key: key, clock: _now),
+      throwsA(isA<ReleaseDeskException>().having((e) => e.code, 'code', 'PAW_RELEASE_REMOTE_METHOD_ABSENT')),
+    );
+    expect(key.signatures, 1);
+    expect(http.posted, isNull);
+    expect(carrier.calls.map((call) => call.$1), ['settings/pawReleaseNotice', 'settings/pawReleaseApprove']);
+  });
+
   test('a remote drop after approval submission does not retry or return an installation handoff', () async {
     final carrier = FakeRpcCarrier({
       'settings/pawReleaseApprove': (_) => throw const DshTransportException('connection dropped'),
