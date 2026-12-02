@@ -42,6 +42,14 @@ struct DSHLiveAttributes: ActivityAttributes {
     /// Words the extension can't look up itself, in the app's language.
     var stopLabel: String
     var staleLabel: String
+    /// G3-B3 (P8): privacy mask for the lock screen / Dynamic Island. true =
+    /// only the masked title and the status are rendered; amounts, positions
+    /// and the chat body never leave the app. Optional so a card started
+    /// before this field existed decodes as nil — and nil counts as masked.
+    var privacyMasked: Bool?
+
+    /// Effective mask. Missing counts as ON: hidden is the safe default (G3-B3).
+    var privacyOn: Bool { privacyMasked ?? true }
 
     var running: Bool { kind == "running" || kind == "waiting" }
 
