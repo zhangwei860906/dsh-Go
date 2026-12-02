@@ -35,11 +35,17 @@ const entryInventoryDeadline = Duration(seconds: 15);
 /// One global, independent trading assistant route. It does not navigate a
 /// retained PAW WebView, infer a Tab/object, or select a generic DSH session.
 class PawDshAgentPage extends ConsumerStatefulWidget {
-  const PawDshAgentPage({super.key, this.newChatRequested});
+  const PawDshAgentPage({super.key, this.newChatRequested, this.onCloseRequested});
 
   /// Set by the island's 「新建对话」 action. It only clears the selection; no
   /// session is created until the user sends the first message.
   final ValueNotifier<bool>? newChatRequested;
+
+  /// G1-03 / G1-06 / G1-09: when hosted by the singleton sheet host
+  /// (`paw_agent_sheet_host.dart`), closing must collapse the sheet (session
+  /// and draft stay in their providers) instead of popping the portal route.
+  /// Standalone (legacy pushed route) keeps `pop`.
+  final VoidCallback? onCloseRequested;
 
   @override
   ConsumerState<PawDshAgentPage> createState() => _PawDshAgentPageState();
@@ -244,7 +250,14 @@ class _PawDshAgentPageState extends ConsumerState<PawDshAgentPage> {
   void _close() {
     ref.read(readAloudProvider.notifier).stop();
     FocusManager.instance.primaryFocus?.unfocus();
-    Navigator.of(context).pop();
+    // G1-03/G1-09: inside the singleton sheet host, close = collapse (keep
+    // session and draft); the legacy standalone route keeps its pop.
+    final onClose = widget.onCloseRequested;
+    if (onClose != null) {
+      onClose();
+    } else {
+      Navigator.of(context).pop();
+    }
   }
 
   @override
