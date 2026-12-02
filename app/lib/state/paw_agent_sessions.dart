@@ -8,6 +8,7 @@ import 'hosts_state.dart';
 import 'models_state.dart';
 import 'read_list_identity.dart';
 import 'sessions_state.dart';
+import 'trading_context_envelope.dart';
 
 /// The original PAW professional role identity. A DSH host must explicitly
 /// register this preset; never substitute its general/default agent.
@@ -91,12 +92,132 @@ class PawAgentAuthority {
         checkCurrent();
         if (projection?.agentPreset == pawTradingAgentPreset) result.add(row);
       } catch (_) {
-        // One unreadable cache is not proof the session belongs elsewhere;
-        // keep the rest of the history rather than failing the whole list.
+        // G2-14 诚实降级：加载失败≠没有历史。One unreadable cache is not proof
+        // the session belongs elsewhere; keep the rest of the history rather
+        // than failing the whole list.
         if (!isCurrent()) rethrow;
       }
     }
     return result..sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
+  }
+
+  /// G2-08/G2-09：历史搜索。先走主机正式历史搜索（标题/正文关键词，含摘要
+  /// 片段）；主机不可用、未开通或命中为空时退回本地缓存（标题/关键词/标的），
+  /// 并以 [PawHistorySearchResult.scope] == localCacheOnly 明说搜索范围。
+  ///
+  /// [localSymbols] 来自信封账本的本机缓存（PawTradingEnvelopeLedgerState.localSymbols），
+  /// 是“仅本地缓存”口径，绝不冒充主机全量。
+  Future<PawHistorySearchResult> searchHistory({
+    required String query,
+    required List<SessionSummary> localRows,
+    required Map<String, String> localSymbols,
+  }) async {
+    final q = query.trim();
+    final needle = q.toLowerCase();
+    final admitted = {for (final row in localRows) row.sessionId};
+    var hostFailed = false;
+    final hostHits = <PawHistorySearchHit>[];
+    if (q.isNotEmpty) {
+      try {
+        checkCurrent();
+        final rows = await client.searchSessions(q);
+        checkCurrent();
+        for (final row in rows) {
+          if (!admitted.contains(row.sessionId)) continue;
+          hostHits.add(PawHistorySearchHit(
+            sessionId: row.sessionId,
+            snippet: row.snippet,
+            symbol: localSymbols[row.sessionId],
+          ));
+        }
+      } on PawAgentAdmissionException {
+        rethrow;
+      } catch (_) {
+        // G2-14 诚实降级：主机搜索失败≠没有历史，退回本地缓存并标注范围。
+        if (!isCurrent()) rethrow;
+        hostFailed = true;
+      }
+    }
+    if (!hostFailed && (q.isEmpty || hostHits.isNotEmpty)) {
+      if (q.isEmpty) {
+        // 空查询 = 全部（最近使用排序由 localRows 已有顺序保证，G2-07）。
+        return PawHistorySearchResult(
+          scope: PawHistorySearchScope.host,
+          hits: [
+            for (final row in localRows)
+              PawHistorySearchHit(sessionId: row.sessionId, snippet: null, symbol: localSymbols[row.sessionId]),
+          ],
+        );
+      }
+      return PawHistorySearchResult(scope: PawHistorySearchScope.host, hits: hostHits);
+    }
+    final local = <PawHistorySearchHit>[
+      for (final row in localRows)
+        if (needle.isEmpty ||
+            (row.title ?? '').toLowerCase().contains(needle) ||
+            (localSymbols[row.sessionId] ?? '').toLowerCase().contains(needle))
+          PawHistorySearchHit(
+            sessionId: row.sessionId,
+            snippet: null,
+            symbol: localSymbols[row.sessionId],
+          ),
+    ];
+    return PawHistorySearchResult(scope: PawHistorySearchScope.localCacheOnly, hits: local);
+  }
+
+  /// G2-12：发送结果不确定时按消息标识（requestId）查回，绝不盲目重发。
+  ///
+  /// 只读主机转写（session/page 分页回读），最多回翻 5 页；读到同 requestId
+  /// 的用户消息即视为已送达（sentOnHost）。查回是读，任何分支都不重发。
+  Future<TradingMessageResolution> resolveMessageStateById(String sessionId, String requestId) async {
+    checkCurrent();
+    if (sessionId.isEmpty || requestId.isEmpty) return TradingMessageResolution.notFound;
+    try {
+      final projection = await client.projections(sessionId);
+      checkCurrent();
+      final asOf = projection?.asOfSeq ?? -1;
+      if (asOf < 0) return TradingMessageResolution.unavailable;
+      var before = asOf;
+      for (var page = 0; page < 5; page++) {
+        final chunk = await client.history(
+          sessionId,
+          throughSeq: asOf,
+          beforeSeq: page == 0 ? null : before,
+          maxMessages: 200,
+        );
+        checkCurrent();
+        for (final event in chunk.events) {
+          if (event.seq < before) before = event.seq;
+          if (event is UserMessageEvent && event.requestId == requestId) {
+            return TradingMessageResolution.sentOnHost;
+          }
+        }
+        if (!chunk.hasMore || chunk.events.isEmpty) break;
+      }
+      return TradingMessageResolution.notFound;
+    } on PawAgentAdmissionException {
+      rethrow;
+    } catch (_) {
+      // 主机读不到 ≠ 没送达（G2-14）：不得据此重发。
+      return TradingMessageResolution.unavailable;
+    }
+  }
+
+  /// G2-13 删除双语义：
+  /// - [PawDeleteScope.hostHistory]：归档主机正式历史（session/archive）；
+  /// - [PawDeleteScope.localCache]：仅清理本机缓存（信封账本/草稿），
+  ///   主机正式历史完全不动；由调用方提供 [clearLocalCache]。
+  Future<void> deleteSession(String id, PawDeleteScope scope,
+      {Future<void> Function()? clearLocalCache}) async {
+    checkCurrent();
+    if (id.isEmpty) throw const PawAgentAdmissionException('PAW_SESSION_REQUIRED');
+    switch (scope) {
+      case PawDeleteScope.hostHistory:
+        await client.archiveSession(id, stopActivity: true);
+        checkCurrent();
+      case PawDeleteScope.localCache:
+        await clearLocalCache?.call();
+    }
   }
 
   static bool isTradingSession(SessionSummary row) =>
@@ -115,6 +236,7 @@ class PawAgentAuthority {
 
   /// Only called by the existing composer after an explicit first send, never
   /// by waking the island, listing history, or closing the page.
+  /// G2-14：断线≠自动新建对话 —— 会话只在用户明确发送第一条消息时创建。
   Future<String> create(bool Function() ownsDraft) async {
     void current() {
       checkCurrent();
@@ -216,3 +338,29 @@ final pawAgentSelectionProvider = NotifierProvider<PawAgentSelection, String?>(P
 final pawAgentPendingModelProvider = NotifierProvider<PendingModelController, ModelSelection?>(
   PendingModelController.new,
 );
+
+/// G2-13 删除双语义：删本地缓存 vs 删主机正式历史，两个动作必须分开确认。
+enum PawDeleteScope { localCache, hostHistory }
+
+/// G2-08/G2-09 历史搜索范围：host = 主机正式历史；localCacheOnly = 仅本地缓存，
+/// UI 必须显式标注（如“仅本地缓存”角标），不得把缓存冒充全量。
+enum PawHistorySearchScope { host, localCacheOnly }
+
+class PawHistorySearchHit {
+  const PawHistorySearchHit({required this.sessionId, this.snippet, this.symbol});
+
+  final String sessionId;
+
+  /// 主机搜索返回的正文摘要片段；本地缓存命中时为 null（无摘要可示，G2-07）。
+  final String? snippet;
+
+  /// 本地信封账本中该会话最近的标的（G2-07 标的列；缓存口径）。
+  final String? symbol;
+}
+
+class PawHistorySearchResult {
+  const PawHistorySearchResult({required this.scope, required this.hits});
+
+  final PawHistorySearchScope scope;
+  final List<PawHistorySearchHit> hits;
+}
