@@ -1,10 +1,4 @@
-// The phone-side half of the unified release loop: a manual, per-channel
-// acceptance record and the `paw.mobile.release.device-receipt.v1` document
-// the Mac executor verifies after an install.
-//
-// This is evidence, not proof of intent. A check exists only because the user
-// tapped "检测当前通道" while that channel was live; the recorder never infers a
-// PASS from a cached or loading state.
+// Signed observations of live connections and session history for post-install verification.
 
 import 'dart:convert';
 import 'dart:io';
@@ -298,6 +292,10 @@ class AcceptanceReceipt {
   Future<File> writeToDirectory(Directory directory) => _write(directory, canonicalJson);
 
   Future<File> writeSignedToDirectory(Directory directory, String runningVersion, OwnerApprovalKey key) async {
+    return _write(directory, canonicalJsonEncode(await signedDocument(runningVersion, key)));
+  }
+
+  Future<Map<String, Object?>> signedDocument(String runningVersion, OwnerApprovalKey key) async {
     if (runningVersion != version) throw const AcceptanceReceiptError('running version differs from offer');
     final end = DateTime.parse(observedAt);
     for (final check in checks.values) {
@@ -309,13 +307,10 @@ class AcceptanceReceipt {
     final payload = {...toJson(), 'running_version': runningVersion};
     final digest = sha256HexOfText(canonicalJsonEncode(payload));
     final signature = await key.signDeviceEvidenceDigest(digest);
-    return _write(
-      directory,
-      canonicalJsonEncode({
-        ...payload,
-        'device_attestation': {'schema': deviceEvidenceSignatureSchema, 'signature': signature},
-      }),
-    );
+    return {
+      ...payload,
+      'device_attestation': {'schema': deviceEvidenceSignatureSchema, 'signature': signature},
+    };
   }
 
   Future<File> _write(Directory directory, String bytes) async {

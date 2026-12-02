@@ -6,13 +6,12 @@
 import 'dart:async';
 import 'dart:io';
 
-import 'package:dsh_client/dsh_client.dart' hide SettingsSection;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../l10n/l10n.dart';
-import '../../state/read_list_identity.dart';
+import 'release_desk_wire.dart';
 import '../../update/paw_ios_release.dart' show pawIosInstallerUri;
 import '../../update/release_desk.dart';
 import 'channel_acceptance_page.dart';
@@ -21,22 +20,7 @@ import '../settings/settings_widgets.dart';
 import '../shell/page_frame.dart';
 import '../theme/theme.dart';
 
-/// The active host's authenticated HTTP connection, or null when the phone is
-/// not connected to a Studio that can answer for the desk.
-final releaseDeskWireProvider = Provider<ReleaseDeskWire?>((ref) {
-  final live = ref.watch(readListLiveConnectionProvider);
-  final carrier = live?.client.carrier;
-  // Use the selected host's remote projection for SSH/relay. Older HTTP
-  // profiles can still read their own desk when the projection isn't mounted.
-  if (live != null && !live.isLocal && carrier != null && carrier.allowsEndpoint('settings/pawReleaseNotice')) {
-    return ReleaseDeskRemoteWire(
-      live.client,
-      legacyHttp: carrier is DshHttpCarrier ? ReleaseDeskHttpWire(carrier.connection) : null,
-    );
-  }
-  if (carrier is DshHttpCarrier) return ReleaseDeskHttpWire(carrier.connection);
-  return null;
-});
+export 'release_desk_wire.dart' show releaseDeskWireProvider;
 
 final releaseInstallOriginProvider = Provider<String>((_) => approvedInstallOrigin);
 

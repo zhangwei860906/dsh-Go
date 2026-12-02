@@ -1,8 +1,12 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:dsh_app/l10n/l10n.dart';
+import 'package:dsh_app/ui/update/automatic_channel_receipt.dart';
+import 'package:dsh_app/ui/settings/release_owner_key_dialog.dart';
+import 'package:dsh_app/update/owner_approval.dart';
 import 'package:dsh_app/diagnostics/diagnostics_channel.dart';
 import 'package:dsh_app/state/read_list_identity.dart';
 import 'package:dsh_app/update/release_desk.dart';
@@ -146,11 +150,167 @@ Finder _status(String kind, String text) =>
 OutlinedButton _exportButton(WidgetTester tester) =>
     tester.widget<OutlinedButton>(find.byKey(const ValueKey('acceptance-export')));
 
+class _KeyStorage implements OwnerKeyStorage {
+  String? value;
+  @override
+  Future<String?> read(String name) async => value;
+  @override
+  Future<void> write(String name, String value) async => this.value = value;
+}
+
+class _StartupWire implements ReleaseDeskWire, ReleaseDeviceReceiptWire {
+  _StartupWire(this.approved, this.lostAck, this.version);
+  bool approved;
+  bool lostAck;
+  bool rejectTime = false;
+  String version;
+  final posted = <Map<String, Object?>>[];
+  int reads = 0;
+  @override
+  Future<Map<String, Object?>> getNotice() async {
+    reads++;
+    return {
+      'offer': {
+        'state': approved ? 'approved' : 'ready',
+        'ticket': _ticket,
+        'release_id': 'release-15',
+        'manifest_sha256': 'b' * 64,
+        'version': version,
+        'owner_device_id': 'iphone-16-pro-max',
+      },
+    };
+  }
+
+  @override
+  Future<Map<String, Object?>> postApprove(Map<String, Object?> body) => throw UnsupportedError('never approve');
+  @override
+  Future<Map<String, Object?>> postDeviceReceipt(Map<String, Object?> body) async {
+    final signed = body['receipt']! as Map<String, Object?>;
+    posted.add(signed);
+    if (rejectTime && posted.length == 1) throw const ReleaseDeskException('PAW_RECEIPT_TIME_INVALID');
+    if (lostAck && posted.length == 1) throw StateError('ack dropped');
+    return {
+      'ok': true,
+      'state': 'received',
+      'ticket': _ticket,
+      'receipt_sha256': sha256HexOfText(canonicalJsonEncode(signed)),
+    };
+  }
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   setUp(() => SharedPreferences.setMockInitialValues({}));
   tearDown(() => AppLocale.use(AppLocale.zhCN));
+
+  for (final scenario in [
+    'success',
+    'ack retry',
+    'time retry',
+    'ready',
+    'wrong build',
+    'empty',
+    'host switch',
+    'preempted',
+  ]) {
+    test('startup observations without settings: $scenario', () async {
+      final wire = _StartupWire(
+        scenario != 'ready',
+        scenario == 'ack retry',
+        scenario == 'wrong build' ? '1.3.1+16' : '1.3.1+15',
+      );
+      wire.rejectTime = scenario == 'time retry';
+      final dir = await Directory.systemTemp.createTemp('startup-evidence-');
+      addTearDown(() => dir.delete(recursive: true));
+      final key = OwnerApprovalKey(_KeyStorage());
+      await key.publicKeyPem();
+      var probes = 0;
+      final seen = Completer<void>(), resume = Completer<void>();
+      final c = ProviderContainer(
+        overrides: [
+          releaseDeskWireProvider.overrideWithValue(wire),
+          readListLiveConnectionProvider.overrideWithValue(_connection()),
+          activeHostProvider.overrideWith(_Host.new),
+          diagnosticsChannelProvider.overrideWithValue(_Diagnostics()),
+          ownerApprovalKeyProvider.overrideWithValue(key),
+          receiptRetryDelaysProvider.overrideWithValue([Duration.zero]),
+          receiptDocumentsDirectoryProvider.overrideWithValue(() async => dir),
+          acceptanceHistoryProbeProvider.overrideWithValue((_) async {
+            probes++;
+            if (scenario == 'preempted') wire.approved = false;
+            if (scenario == 'host switch') {
+              seen.complete();
+              await resume.future;
+            }
+            return scenario == 'empty' ? 0 : 2;
+          }),
+        ],
+      );
+      addTearDown(c.dispose);
+      final sub = c.listen(automaticChannelReceiptProvider, (_, _) {});
+      addTearDown(sub.close);
+      if (scenario == 'host switch') {
+        await seen.future;
+        c.read(activeHostProvider.notifier).select(const HostRef.ssh('away'));
+        resume.complete();
+      }
+      await c.read(automaticChannelReceiptProvider.future);
+      if (scenario == 'success' || scenario == 'ack retry' || scenario == 'time retry') {
+        expect(wire.posted, hasLength(scenario == 'success' ? 1 : 2));
+        if (scenario == 'ack retry') expect(wire.posted.last, same(wire.posted.first));
+        expect(probes, scenario == 'time retry' ? 2 : 1);
+        final digest = sha256HexOfText(canonicalJsonEncode(wire.posted.last));
+        final file = File('${dir.path}/release-receipts/$_ticket/$digest/device-receipt-$_ticket.json');
+        expect(sha256HexOfText(await file.readAsString()), digest);
+        final timing = jsonDecode(await File('${file.path}.timing').readAsString());
+        expect(timing['receipt_sha256'], digest);
+        expect(timing['file_written_at_device_utc'], (await file.stat()).modified.toUtc().toIso8601String());
+        expect(wire.posted.first['running_version'], '1.3.1+15');
+        expect((wire.posted.first['checks'] as Map).keys.toSet(), {'local', 'history'});
+        expect(wire.posted.first['device_attestation'], isA<Map>());
+      } else {
+        expect(wire.posted, isEmpty);
+        if (scenario == 'wrong build' || scenario == 'ready') expect(probes, 0);
+        if (scenario == 'empty') expect(probes, 2);
+      }
+    });
+  }
+
+  test('a selected host without Studio contributes only live observations for the recent approved ticket', () async {
+    final key = OwnerApprovalKey(_KeyStorage());
+    await key.publicKeyPem();
+    final studio = _StartupWire(true, false, '1.3.1+15');
+    final local = _connection();
+    final remote = HostConnection(client: local.client, isLocal: false, kind: HostKind.ssh, hostId: 'studio');
+    final c = ProviderContainer(
+      overrides: [
+        activeHostProvider.overrideWith(_Host.new),
+        releaseDeskWireProvider.overrideWith((ref) => ref.watch(activeHostProvider).isLocal ? null : studio),
+        readListLiveConnectionProvider.overrideWith((ref) => ref.watch(activeHostProvider).isLocal ? local : remote),
+        diagnosticsChannelProvider.overrideWithValue(_Diagnostics()),
+        ownerApprovalKeyProvider.overrideWithValue(key),
+        receiptRetryDelaysProvider.overrideWithValue([]),
+        receiptDocumentsDirectoryProvider.overrideWithValue(() async => throw StateError('no directory')),
+        acceptanceHistoryProbeProvider.overrideWithValue((_) async => 1),
+      ],
+    );
+    addTearDown(c.dispose);
+    final sub = c.listen(automaticChannelReceiptProvider, (_, _) {});
+    addTearDown(sub.close);
+    await c.read(automaticChannelReceiptProvider.future);
+    expect(c.read(processChannelChecksProvider), isEmpty);
+    final selection = c.read(activeHostProvider.notifier);
+    selection.select(const HostRef.ssh('studio'));
+    await c.read(automaticChannelReceiptProvider.future);
+    expect((studio.posted.single['checks'] as Map).keys.toSet(), {'ssh', 'history'});
+    selection.select(HostRef.local);
+    await c.read(automaticChannelReceiptProvider.future);
+    expect(studio.posted, hasLength(1));
+    selection.select(const HostRef.ssh('studio'));
+    await c.read(automaticChannelReceiptProvider.future);
+    expect((studio.posted.last['checks'] as Map).keys.toSet(), {'local', 'ssh', 'history'});
+  });
 
   Future<void> pump(
     WidgetTester tester, {

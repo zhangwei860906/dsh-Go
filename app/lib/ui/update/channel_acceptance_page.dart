@@ -1,16 +1,4 @@
-// Manual per-channel acceptance: the owner records what is real on this phone
-// (the active channel was live and its session list loaded) and exports the
-// `paw.mobile.release.device-receipt.v1` document for the Mac executor.
-//
-// It proves connection + history evidence only. It does not prove that anyone
-// typed a request, and it never turns a loading or cached state into a PASS.
-//
-// A receipt carries only the channels this release touched. Every candidate
-// still needs the install-time channel smoke when its change reaches the
-// channel layer; a release that does not touch it exports nothing at all.
-// The receipt is needed after the install as well: the desk then returns only
-// an `approved` offer (notice: null), whose five identity fields are enough to
-// bind the same receipt. The full notice is used when it is still offered.
+// Manual inspection and retry for the channel observations also collected at iOS startup.
 
 import 'dart:async';
 import 'dart:convert';
@@ -26,31 +14,17 @@ import '../../state/connection_state.dart';
 import '../../state/hosts_state.dart';
 import '../../state/read_list_identity.dart';
 import '../settings/release_owner_key_dialog.dart';
+import '../../update/device_receipt_time.dart';
 import '../../update/acceptance_receipt.dart';
 import '../../update/release_desk.dart';
 import '../settings/settings_widgets.dart';
 import '../shell/page_frame.dart';
 import '../theme/theme.dart';
-import 'release_upgrade_page.dart' show releaseDeskWireProvider;
+import 'automatic_channel_receipt.dart';
+import 'release_desk_wire.dart';
+export 'automatic_channel_receipt.dart' show acceptanceHistoryProbeProvider;
 
 final acceptanceCheckStoreProvider = Provider<AcceptanceCheckStore>((ref) => AcceptanceCheckStore());
-
-/// New process after an install starts with no channel observations. Never
-/// sign the manual display cache in SharedPreferences as fresh evidence.
-final _processChecks = Provider((ref) => <String, Map<String, AcceptanceCheck>>{});
-
-Future<int> _fetchHistoryCount(HostConnection connection) async {
-  final result = await connection.client.rpc.call('session/list', {
-    '_request': <String, Object?>{},
-  }, const Duration(seconds: 10));
-  if (result is! Map || result['items'] is! List) return 0;
-  return (result['items'] as List)
-      .whereType<Map>()
-      .where((item) => item['sessionId'] is String && (item['sessionId'] as String).isNotEmpty)
-      .length;
-}
-
-final acceptanceHistoryProbeProvider = Provider((ref) => _fetchHistoryCount);
 
 /// The five fields a receipt binds, from a ready notice or an approved offer.
 class _ReceiptIdentity {
@@ -160,7 +134,7 @@ class _ChannelAcceptancePageState extends ConsumerState<ChannelAcceptancePage> {
       }
       final checks = identity == null || !approvedOnly
           ? <String, AcceptanceCheck>{}
-          : Map<String, AcceptanceCheck>.of(ref.read(_processChecks)[identity.ticket] ?? {});
+          : Map<String, AcceptanceCheck>.of(ref.read(processChannelChecksProvider)[identity.ticket] ?? {});
       if (!mounted) return;
       setState(() {
         if (_identity?.ticket != identity?.ticket) {
@@ -217,12 +191,7 @@ class _ChannelAcceptancePageState extends ConsumerState<ChannelAcceptancePage> {
         (host.isLocal || host.id == live.hostId);
   }
 
-  Future<String?> _runningVersion() async {
-    final app = (await ref.read(diagnosticsChannelProvider).info()).app;
-    final name = app['versionName'], code = app['versionCode'];
-    if (name is! String || code is! int || code <= 0) return null;
-    return '$name+$code';
-  }
+  Future<String?> _runningVersion() => runningReceiptVersion(ref.read(diagnosticsChannelProvider));
 
   Future<void> _detect() async {
     final identity = _identity;
@@ -267,33 +236,14 @@ class _ChannelAcceptancePageState extends ConsumerState<ChannelAcceptancePage> {
       final observedAt = (widget.clock ?? DateTime.now)();
 
       final path = host.kind == HostKind.relay ? ref.read(relayPathProvider)[host.id]?.name : null;
-      final channel = AcceptanceCheck.capture(
-        ticket: identity.ticket,
-        kind: host.kind.name,
-        hostKind: host.kind.name,
-        hostId: host.id,
-        observedAt: observedAt,
-        path: path,
-      );
-      final history = AcceptanceCheck.capture(
-        ticket: identity.ticket,
-        kind: 'history',
-        hostKind: host.kind.name,
-        hostId: host.id,
-        observedAt: observedAt,
-        sessionCount: sessionCount,
-      );
+      final (channel, history) = captureChannelHistory(identity.ticket, host, observedAt, sessionCount, path);
       final store = ref.read(acceptanceCheckStoreProvider);
       await store.record(identity.ticket, channel);
       await store.record(identity.ticket, history);
       if (!mounted || !_sameConnection(host, connection)) return;
       if (_approvedOnly) {
-        final bucket = ref.read(_processChecks).putIfAbsent(identity.ticket, () => {});
-        bucket.removeWhere(
-          (_, check) => observedAt.difference(DateTime.parse(check.observedAt)) > const Duration(minutes: 2),
-        );
-        bucket[channel.kind] = channel;
-        bucket['history'] = history;
+        final bucket = ref.read(processChannelChecksProvider).putIfAbsent(identity.ticket, () => {});
+        mergeFreshChecks(bucket, channel, history);
       }
       if (!mounted) return;
       setState(() {
@@ -348,11 +298,12 @@ class _ChannelAcceptancePageState extends ConsumerState<ChannelAcceptancePage> {
           ownerDeviceId: identity.ownerDeviceId,
           manifestSha256: identity.manifestSha256,
           observedAt: canonicalTimestamp((widget.clock ?? DateTime.now)()),
-          checks: Map.of(ref.read(_processChecks)[identity.ticket] ?? {}),
+          checks: Map.of(ref.read(processChannelChecksProvider)[identity.ticket] ?? {}),
         );
         final directory = await (widget.documentsDirectory ?? getApplicationDocumentsDirectory)();
         if (!mounted) return;
         final file = await receipt.writeSignedToDirectory(directory, running!, ref.read(ownerApprovalKeyProvider));
+        unawaited(recordDeviceReceiptTime(file, receipt.ticket));
         if (!mounted) return;
         final signed = jsonDecode(await file.readAsString()) as Map<String, Object?>;
         if (!mounted) return;
