@@ -13,17 +13,19 @@
 // bind the same receipt. The full notice is used when it is still offered.
 
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
-import 'package:dsh_client/dsh_client.dart' show SessionSummary;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path_provider/path_provider.dart';
 
+import '../../diagnostics/diagnostics_channel.dart';
 import '../../l10n/l10n.dart';
 import '../../state/connection_state.dart';
 import '../../state/hosts_state.dart';
-import '../../state/sessions_state.dart';
+import '../../state/read_list_identity.dart';
+import '../settings/release_owner_key_dialog.dart';
 import '../../update/acceptance_receipt.dart';
 import '../../update/release_desk.dart';
 import '../settings/settings_widgets.dart';
@@ -32,6 +34,23 @@ import '../theme/theme.dart';
 import 'release_upgrade_page.dart' show releaseDeskWireProvider;
 
 final acceptanceCheckStoreProvider = Provider<AcceptanceCheckStore>((ref) => AcceptanceCheckStore());
+
+/// New process after an install starts with no channel observations. Never
+/// sign the manual display cache in SharedPreferences as fresh evidence.
+final _processChecks = Provider((ref) => <String, Map<String, AcceptanceCheck>>{});
+
+Future<int> _fetchHistoryCount(HostConnection connection) async {
+  final result = await connection.client.rpc.call('session/list', {
+    '_request': <String, Object?>{},
+  }, const Duration(seconds: 10));
+  if (result is! Map || result['items'] is! List) return 0;
+  return (result['items'] as List)
+      .whereType<Map>()
+      .where((item) => item['sessionId'] is String && (item['sessionId'] as String).isNotEmpty)
+      .length;
+}
+
+final acceptanceHistoryProbeProvider = Provider((ref) => _fetchHistoryCount);
 
 /// The five fields a receipt binds, from a ready notice or an approved offer.
 class _ReceiptIdentity {
@@ -104,6 +123,8 @@ class _ChannelAcceptancePageState extends ConsumerState<ChannelAcceptancePage> {
   String? _reason;
   String? _exportedPath;
   String? _exportError;
+  Map<String, Object?>? _pendingReceipt;
+  bool _received = false;
 
   @override
   void initState() {
@@ -137,17 +158,25 @@ class _ChannelAcceptancePageState extends ConsumerState<ChannelAcceptancePage> {
         identity = _ReceiptIdentity.fromOffer(offer!);
         if (identity == null) error = l10n.releaseAcceptanceIdentityIncomplete;
       }
-      final checks = identity == null
-          ? const <String, AcceptanceCheck>{}
-          : await ref.read(acceptanceCheckStoreProvider).read(identity.ticket);
+      final checks = identity == null || !approvedOnly
+          ? <String, AcceptanceCheck>{}
+          : Map<String, AcceptanceCheck>.of(ref.read(_processChecks)[identity.ticket] ?? {});
       if (!mounted) return;
       setState(() {
+        if (_identity?.ticket != identity?.ticket) {
+          _pendingReceipt = null;
+          _received = false;
+          _exportedPath = null;
+        }
         _identity = identity;
         _approvedOnly = approvedOnly;
         _checks = checks;
         _loading = false;
         _loadError = error;
       });
+      if (approvedOnly && await _runningVersion() == identity?.version && mounted) {
+        await _detect();
+      }
     } on ReleaseDeskException catch (error) {
       if (!mounted) return;
       setState(() {
@@ -177,8 +206,24 @@ class _ChannelAcceptancePageState extends ConsumerState<ChannelAcceptancePage> {
   }
 
   /// Resolves the active channel exactly once. A null/failed connection, or an
-  /// empty/unavailable session list, records nothing. Awaiting the provider
+  /// empty/unavailable session list, records nothing. A direct read
   /// future is what keeps a loading state from becoming a PASS.
+  bool _sameConnection(HostRef host, HostConnection connection) {
+    final live = ref.read(readListLiveConnectionProvider);
+    return host == ref.read(activeHostProvider) &&
+        live != null &&
+        identical(live.client, connection.client) &&
+        host.kind == live.kind &&
+        (host.isLocal || host.id == live.hostId);
+  }
+
+  Future<String?> _runningVersion() async {
+    final app = (await ref.read(diagnosticsChannelProvider).info()).app;
+    final name = app['versionName'], code = app['versionCode'];
+    if (name is! String || code is! int || code <= 0) return null;
+    return '$name+$code';
+  }
+
   Future<void> _detect() async {
     final identity = _identity;
     if (identity == null || _busy) return;
@@ -203,19 +248,24 @@ class _ChannelAcceptancePageState extends ConsumerState<ChannelAcceptancePage> {
         setState(() => _reason = l10n.releaseAcceptanceNoConnection);
         return;
       }
-      List<SessionSummary>? sessions;
+      int sessionCount;
       try {
-        sessions = await ref.read(sessionsProvider.future);
+        sessionCount = await ref.read(acceptanceHistoryProbeProvider)(connection);
       } catch (_) {
-        sessions = null;
+        sessionCount = 0;
       }
       if (!mounted) return;
-      if (sessions == null || sessions.isEmpty) {
+      if (sessionCount == 0 || !_sameConnection(host, connection)) {
         setState(() => _reason = l10n.releaseAcceptanceNoHistory);
         return;
       }
+      if (_approvedOnly && await _runningVersion() != identity.version) {
+        if (mounted) setState(() => _reason = l10n.releaseAcceptanceExportFailed);
+        return;
+      }
+      if (!mounted || !_sameConnection(host, connection)) return;
       final observedAt = (widget.clock ?? DateTime.now)();
-      final sessionCount = sessions.length;
+
       final path = host.kind == HostKind.relay ? ref.read(relayPathProvider)[host.id]?.name : null;
       final channel = AcceptanceCheck.capture(
         ticket: identity.ticket,
@@ -236,9 +286,20 @@ class _ChannelAcceptancePageState extends ConsumerState<ChannelAcceptancePage> {
       final store = ref.read(acceptanceCheckStoreProvider);
       await store.record(identity.ticket, channel);
       await store.record(identity.ticket, history);
+      if (!mounted || !_sameConnection(host, connection)) return;
+      if (_approvedOnly) {
+        final bucket = ref.read(_processChecks).putIfAbsent(identity.ticket, () => {});
+        bucket.removeWhere(
+          (_, check) => observedAt.difference(DateTime.parse(check.observedAt)) > const Duration(minutes: 2),
+        );
+        bucket[channel.kind] = channel;
+        bucket['history'] = history;
+      }
       if (!mounted) return;
       setState(() {
         _checks = {..._checks, channel.kind: channel, 'history': history};
+        _pendingReceipt = null;
+        _received = false;
         _reason = l10n.releaseAcceptanceRecorded(hostLabel(host.kind, host.name));
       });
     } catch (_) {
@@ -247,6 +308,7 @@ class _ChannelAcceptancePageState extends ConsumerState<ChannelAcceptancePage> {
     } finally {
       if (mounted) setState(() => _busy = false);
     }
+    if (mounted && _approvedOnly && _hasChecks) await _export();
   }
 
   /// One recorded channel is enough to export; the release gate decides how
@@ -260,22 +322,56 @@ class _ChannelAcceptancePageState extends ConsumerState<ChannelAcceptancePage> {
     setState(() {
       _busy = true;
       _exportError = null;
-      _exportedPath = null;
+      if (_pendingReceipt == null) _exportedPath = null;
     });
     try {
-      final receipt = AcceptanceReceipt.build(
-        ticket: identity.ticket,
-        releaseId: identity.releaseId,
-        version: identity.version,
-        ownerDeviceId: identity.ownerDeviceId,
-        manifestSha256: identity.manifestSha256,
-        observedAt: canonicalTimestamp((widget.clock ?? DateTime.now)()),
-        checks: _checks,
-      );
-      final directory = await (widget.documentsDirectory ?? getApplicationDocumentsDirectory)();
-      final file = await receipt.writeToDirectory(directory);
+      final wire = ref.read(releaseDeskWireProvider);
+      if (!_approvedOnly || wire == null) throw const AcceptanceReceiptError('approved offer required');
+      final offer = (await ReleaseDeskTransport(wire).read()).offer;
       if (!mounted) return;
-      setState(() => _exportedPath = file.path);
+      final running = await _runningVersion();
+      if (!mounted) return;
+      if (offer?.state != 'approved' ||
+          offer?.ticket != identity.ticket ||
+          offer?.manifestSha256 != identity.manifestSha256 ||
+          offer?.ownerDeviceId != identity.ownerDeviceId ||
+          offer?.releaseId != identity.releaseId ||
+          offer?.version != identity.version ||
+          running != identity.version) {
+        throw const AcceptanceReceiptError('active release or running build changed');
+      }
+      if (_pendingReceipt == null) {
+        final receipt = AcceptanceReceipt.build(
+          ticket: identity.ticket,
+          releaseId: identity.releaseId,
+          version: identity.version,
+          ownerDeviceId: identity.ownerDeviceId,
+          manifestSha256: identity.manifestSha256,
+          observedAt: canonicalTimestamp((widget.clock ?? DateTime.now)()),
+          checks: Map.of(ref.read(_processChecks)[identity.ticket] ?? {}),
+        );
+        final directory = await (widget.documentsDirectory ?? getApplicationDocumentsDirectory)();
+        if (!mounted) return;
+        final file = await receipt.writeSignedToDirectory(directory, running!, ref.read(ownerApprovalKeyProvider));
+        if (!mounted) return;
+        final signed = jsonDecode(await file.readAsString()) as Map<String, Object?>;
+        if (!mounted) return;
+        setState(() {
+          _exportedPath = file.path;
+          _pendingReceipt = signed;
+        });
+      }
+      if (!mounted || !identical(ref.read(releaseDeskWireProvider), wire))
+        throw const ReleaseDeskException('PAW_RELEASE_HOST_CHANGED');
+      await ReleaseDeskTransport(wire).submitDeviceReceipt(identity.ticket, _pendingReceipt!);
+      if (!mounted) return;
+      if (!identical(ref.read(releaseDeskWireProvider), wire) || _identity?.ticket != identity.ticket) {
+        throw const ReleaseDeskException('PAW_RELEASE_HOST_CHANGED');
+      }
+      setState(() {
+        _received = true;
+        _reason = l10n.chatCommandFeedbackSubmitted;
+      });
     } catch (_) {
       if (!mounted) return;
       setState(() => _exportError = l10n.releaseAcceptanceExportFailed);
@@ -382,8 +478,8 @@ class _ChannelAcceptancePageState extends ConsumerState<ChannelAcceptancePage> {
             const SizedBox(height: 8),
             OutlinedButton(
               key: const ValueKey('acceptance-export'),
-              onPressed: _hasChecks && !_busy ? _export : null,
-              child: Text(l10n.releaseAcceptanceExport),
+              onPressed: _approvedOnly && _hasChecks && !_busy && !_received ? _export : null,
+              child: Text(_received ? l10n.chatCommandFeedbackSubmitted : (_pendingReceipt == null ? l10n.commonSend : l10n.commonRetry)),
             ),
             if (_reason case final reason?) ...[
               const SizedBox(height: 12),

@@ -3,6 +3,8 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:dsh_app/l10n/l10n.dart';
+import 'package:dsh_app/diagnostics/diagnostics_channel.dart';
+import 'package:dsh_app/state/read_list_identity.dart';
 import 'package:dsh_app/update/release_desk.dart';
 import 'package:dsh_app/state/connection_state.dart';
 import 'package:dsh_app/state/hosts_state.dart';
@@ -71,6 +73,11 @@ class _FakeDesk extends DshConnection {
       ),
     ),
   );
+}
+
+class _Diagnostics extends DiagnosticsChannel {
+  @override
+  Future<NativeDiagnostics> info() async => const NativeDiagnostics(app: {'versionName': '1.3.1', 'versionCode': 15});
 }
 
 class _Host extends ActiveHostController {
@@ -160,6 +167,9 @@ void main() {
       ProviderScope(
         overrides: [
           releaseDeskWireProvider.overrideWithValue(ReleaseDeskHttpWire(_FakeDesk(approvedOnly: approvedOnly))),
+          diagnosticsChannelProvider.overrideWithValue(_Diagnostics()),
+          readListLiveConnectionProvider.overrideWithValue(local),
+          acceptanceHistoryProbeProvider.overrideWithValue((_) async => sessions.length),
           activeHostProvider.overrideWith(_Host.new),
           localConnectionProvider.overrideWith(() => _Local(local)),
           sessionsProvider.overrideWith(() => _Sessions(sessions)),
@@ -198,8 +208,7 @@ void main() {
     expect(find.text('已记录 本机 的通道与会话历史'), findsOneWidget);
     // Two recorded channels are enough: the release gate, not this page,
     // decides how many the change needs.
-    expect(_exportButton(tester).onPressed, isNotNull,
-        reason: 'one recorded channel is enough to export');
+    expect(_exportButton(tester).onPressed, isNull, reason: 'ready is not approved');
 
     final checks = await AcceptanceCheckStore().read(_ticket);
     expect(checks.keys.toSet(), {'local', 'history'});
@@ -207,6 +216,13 @@ void main() {
     expect(checks['local']!.sessionCount, isNull);
     expect(checks['history']!.sessionCount, 1);
     expect(checks['history']!.evidenceSha256, hasLength(64));
+  });
+
+  testWidgets('an old saved PASS is never available to sign in a new process', (tester) async {
+    await AcceptanceCheckStore().record(_ticket, _capture('ssh'));
+    await pump(tester, local: null, sessions: [], approvedOnly: true);
+    expect(_status('ssh', '待检测'), findsOneWidget);
+    expect(_exportButton(tester).onPressed, isNull);
   });
 
   testWidgets('no live connection records nothing', (tester) async {

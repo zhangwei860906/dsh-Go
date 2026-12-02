@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:crypto/crypto.dart' as crypto;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:dsh_app/update/acceptance_receipt.dart';
 import 'package:dsh_app/update/owner_approval.dart';
 
 class _MemoryStorage implements OwnerKeyStorage {
@@ -31,6 +32,66 @@ Map<String, Object?> _payload({
 );
 
 void main() {
+  test('signed evidence verifies with OpenSSL but cannot authorize a release', () async {
+    final temp = await Directory.systemTemp.createTemp('paw-device-evidence-');
+    addTearDown(() => temp.delete(recursive: true));
+    final storage = _MemoryStorage();
+    final key = OwnerApprovalKey(storage);
+    await expectLater(key.signDeviceEvidenceDigest('a' * 64), throwsA(isA<OwnerApprovalError>()));
+    expect(storage.values, isEmpty);
+    final pub = await File('${temp.path}/pub.pem').writeAsString(await key.publicKeyPem());
+    final now = DateTime.now().toUtc();
+    final ticket = 'a' * 64;
+    AcceptanceReceipt build(DateTime observed) => AcceptanceReceipt.build(
+      ticket: ticket,
+      releaseId: 'r',
+      version: '1.3.1+29',
+      ownerDeviceId: 'd',
+      manifestSha256: 'b' * 64,
+      observedAt: canonicalTimestamp(now),
+      checks: {
+        'ssh': AcceptanceCheck.capture(
+          ticket: ticket,
+          kind: 'ssh',
+          hostKind: 'ssh',
+          hostId: 'studio',
+          observedAt: observed,
+        ),
+      },
+    );
+    final receipt = build(now.subtract(const Duration(seconds: 1)));
+    await expectLater(receipt.writeSignedToDirectory(temp, '1.3.1+28', key), throwsA(isA<AcceptanceReceiptError>()));
+    await expectLater(
+      build(now.subtract(const Duration(minutes: 3))).writeSignedToDirectory(temp, '1.3.1+29', key),
+      throwsA(isA<AcceptanceReceiptError>()),
+    );
+    final file = await receipt.writeSignedToDirectory(temp, '1.3.1+29', key);
+    final data = jsonDecode(await file.readAsString()) as Map<String, dynamic>;
+    final attestation = data.remove('device_attestation') as Map<String, dynamic>;
+    expect(data['running_version'], '1.3.1+29');
+    expect(data['checks']['ssh']['observed_at'], receipt.checks['ssh']!.observedAt);
+    final sig = await File('${temp.path}/signature').writeAsBytes(base64Decode(attestation['signature'] as String));
+    final msg = File('${temp.path}/msg');
+    Future<int> verify(String text) async {
+      await msg.writeAsString(text);
+      return (await Process.run('/usr/bin/openssl', [
+        'dgst',
+        '-sha256',
+        '-verify',
+        pub.path,
+        '-signature',
+        sig.path,
+        msg.path,
+      ])).exitCode;
+    }
+
+    String signed() => '$deviceEvidenceSignatureSchema\n${sha256HexOfText(canonicalJsonEncode(data))}';
+    expect(await verify(signed()), 0);
+    expect(await verify(utf8.decode(canonicalOwnerApproval(_payload()))), isNot(0));
+    data['running_version'] = '1.3.1+28';
+    expect(await verify(signed()), isNot(0));
+  });
+
   test('keeps one key across instances and reports the same public key', () async {
     final storage = _MemoryStorage();
     final first = OwnerApprovalKey(storage);
