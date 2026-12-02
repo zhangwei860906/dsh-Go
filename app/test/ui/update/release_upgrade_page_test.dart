@@ -9,6 +9,7 @@ import 'package:dsh_app/update/owner_approval.dart';
 import 'package:dsh_app/update/release_desk.dart';
 import 'package:dsh_client/dsh_client.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -29,6 +30,7 @@ class _FakeConnection extends DshConnection {
 
   bool approved = false;
   bool hasHandoff = false;
+  String notes = 'PAW 工作台恢复';
   int reads = 0;
   int posts = 0;
 
@@ -38,7 +40,7 @@ class _FakeConnection extends DshConnection {
     'owner_device_id': 'iphone-16-pro-max',
     'release_id': 'dsh-go-paw-1.3.1-15',
     'version': '1.3.1+15',
-    'notes': 'PAW 工作台恢复',
+    'notes': notes,
     'installation': hasHandoff,
     'expected_interruption': '原地覆盖升级，不清数据',
     'sources': {'native': '1' * 40, 'trading': '2' * 40, 'workbench': '3' * 40},
@@ -166,6 +168,27 @@ void main() {
     expect(find.text('已批准，等待受控安装'), findsOneWidget);
     expect(find.text('dsh-go-paw-1.3.1-15 · 1.3.1+15'), findsNothing);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('service-only approval never opens an installation URL from notes', (tester) async {
+    final connection = _FakeConnection()..notes = 'PAW 工作台恢复\ninstall_url: https://release.example.test/fixture';
+    const launcher = MethodChannel('plugins.flutter.io/url_launcher');
+    final messenger = tester.binding.defaultBinaryMessenger;
+    final launchCalls = <MethodCall>[];
+    messenger.setMockMethodCallHandler(launcher, (call) async {
+      launchCalls.add(call);
+      return true;
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(launcher, null));
+
+    await pump(tester, connection, origin: _origin);
+    await tester.tap(find.byKey(const ValueKey('release-offer-approve')));
+    await tester.pumpAndSettle();
+
+    expect(connection.posts, 1);
+    expect(connection.approved, isTrue);
+    expect(launchCalls, isEmpty);
+    expect(find.text('请在 iOS 系统提示中确认安装'), findsNothing);
   });
 
   testWidgets('without a Studio connection it says so and offers no upgrade', (tester) async {

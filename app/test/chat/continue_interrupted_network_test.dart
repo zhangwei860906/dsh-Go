@@ -165,7 +165,11 @@ void main() {
           final old = follows.last;
           holdSnapshot = true;
           if (transportDrops) {
-            await tester.runAsync(() => old.socket.ws.close(1001, 'controlled socket loss'));
+            await tester.runAsync(() async {
+              // The close handshake needs client IO and fake-time progress.
+              // Let _pumpUntil drive both before asserting reconnection.
+              unawaited(old.socket.ws.close(1001, 'controlled socket loss'));
+            });
             await _pumpUntil(
               tester,
               () => (client.mux.generation?.number ?? 0) > before && !state().controlReady,

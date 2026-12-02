@@ -88,8 +88,9 @@ class PawWorkbenchTransport {
     final v = _decode(r);
     final read = v['available_read_actions'];
     final write = v['available_write_actions'];
+    final readOnly = v['read_only'];
     if (v['transport'] != 'dsh-existing-http-v2' ||
-        v['read_only'] != false ||
+        readOnly is! bool ||
         v['version'] != expectedVersion ||
         v['shared_html_sha256'] != expectedSha256 ||
         v['scope_binding'] is! String ||
@@ -97,7 +98,8 @@ class PawWorkbenchTransport {
         read is! List ||
         !read.every((x) => x is String && pawReadActionNames.contains(x)) ||
         write is! List ||
-        !write.every((x) => x is String && pawWriteActionNames.contains(x))) {
+        !write.every((x) => x is String && pawWriteActionNames.contains(x)) ||
+        (readOnly && (write.isNotEmpty || v['write_enabled'] != false))) {
       throw const PawHostException('PAW_HOST_CONTRACT_MISMATCH');
     }
     _available = Set<String>.from(read);

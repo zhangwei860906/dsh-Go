@@ -400,17 +400,25 @@ class ReleaseDeskHttpWire implements ReleaseDeskWire, ReleaseDeviceReceiptWire {
 /// service is namespaced under `settings/` so ds-harness-remote's encrypted
 /// tunnel allow-list carries it without opening an HTTP host or listener.
 class ReleaseDeskRemoteWire implements ReleaseDeskWire, ReleaseDeviceReceiptWire {
-  ReleaseDeskRemoteWire(this.client);
+  ReleaseDeskRemoteWire(this.client, {this.legacyHttp});
 
   final DshClient client;
+  final ReleaseDeskHttpWire? legacyHttp;
+  ReleaseDeskHttpWire? _noticeHttp;
 
   Future<Map<String, Object?>> _call(String endpoint, Map<String, Object?> request) async {
     try {
       final value = await client.rpc.call(endpoint, {'request': request}, _timeout);
       if (value is! Map) throw const ReleaseDeskException('PAW_RELEASE_INVALID_RESULT');
       return value.cast<String, Object?>();
+    } on DshHttpException catch (error) {
+      if (error.statusCode == 404) throw const ReleaseDeskException('PAW_RELEASE_REMOTE_METHOD_ABSENT');
+      throw const ReleaseDeskException('PAW_RELEASE_REMOTE_FAILED');
     } on DshRemoteException catch (error) {
-      final code = RegExp(r'^(PAW|DSH)_[A-Z_]+$').hasMatch(error.code) ? error.code : 'PAW_RELEASE_REMOTE_REFUSED';
+      if (error.code == 'METHOD_NOT_FOUND') throw const ReleaseDeskException('PAW_RELEASE_REMOTE_METHOD_ABSENT');
+      final code = RegExp(r'^(PAW|DSH)_[A-Z_]+$').hasMatch(error.code)
+          ? error.code
+          : 'PAW_RELEASE_REMOTE_REFUSED';
       throw ReleaseDeskException(code);
     } on DshException {
       throw const ReleaseDeskException('PAW_RELEASE_REMOTE_FAILED');
@@ -418,14 +426,28 @@ class ReleaseDeskRemoteWire implements ReleaseDeskWire, ReleaseDeviceReceiptWire
   }
 
   @override
+  Future<Map<String, Object?>> getNotice() async {
+    _noticeHttp = null;
+    try {
+      return await _call('settings/pawReleaseNotice', const {});
+    } on ReleaseDeskException catch (error) {
+      final http = legacyHttp;
+      if (http == null || error.code != 'PAW_RELEASE_REMOTE_METHOD_ABSENT') rethrow;
+      final document = await http.getNotice();
+      _noticeHttp = http;
+      return document;
+    }
+  }
+
+  @override
   Future<Map<String, Object?>> postDeviceReceipt(Map<String, Object?> body) =>
-      _call('settings/pawReleaseDeviceReceipt', body);
+      _noticeHttp?.postDeviceReceipt(body) ?? _call('settings/pawReleaseDeviceReceipt', body);
 
+  // Approval uses the transport that read the displayed notice. Never retry an
+  // approval via a different endpoint once the request may have reached it.
   @override
-  Future<Map<String, Object?>> getNotice() => _call('settings/pawReleaseNotice', const {});
-
-  @override
-  Future<Map<String, Object?>> postApprove(Map<String, Object?> body) => _call('settings/pawReleaseApprove', body);
+  Future<Map<String, Object?>> postApprove(Map<String, Object?> body) =>
+      _noticeHttp?.postApprove(body) ?? _call('settings/pawReleaseApprove', body);
 }
 
 Map<String, Object?> _decodeHttp(DshHttpResponse response) {
@@ -455,16 +477,11 @@ Map<String, Object?> _decodeHttp(DshHttpResponse response) {
 class ReleaseDeskTransport {
   /// Accepts either the new wire abstraction or a raw HTTP connection (the
   /// existing widget tests and older callers).
-  ReleaseDeskTransport(Object source, {this.installOrigin = approvedInstallOrigin, this.allowBootstrapInstall = false})
+  ReleaseDeskTransport(Object source, {this.installOrigin = approvedInstallOrigin})
     : wire = source is ReleaseDeskWire ? source : ReleaseDeskHttpWire(source as DshConnection);
 
   final ReleaseDeskWire wire;
   final String installOrigin;
-
-  /// Build 26 bootstrap: approve without a pinned handoff and open the signed
-  /// install_url from the notice instead. Default false preserves the old
-  /// fail-closed security contract for configured callers/tests.
-  final bool allowBootstrapInstall;
 
   Future<ReleaseDeskState> read() async {
     final body = await wire.getNotice();
@@ -513,14 +530,12 @@ class ReleaseDeskTransport {
     DateTime Function()? clock,
     bool Function()? canSubmit,
   }) async {
-    // A legacy desk must never receive a signed iOS installation approval.
+    // Require a configured trusted origin before sending any iOS approval.
     final install = notice._installForApproval();
     final origin = install == null ? null : ReleaseInstallationHandoff._trustedOrigin(installOrigin);
-    if (install != null && origin == null && !allowBootstrapInstall) {
+    if (install != null && origin == null) {
       throw const ReleaseDeskException('PAW_RELEASE_INSTALL_ORIGIN_UNCONFIGURED');
     }
-    // An empty origin is the Build 26 bootstrap: the notice's signed install_url
-    // is opened instead of a desk handoff; no Mac installer runs.
     final now = clock ?? DateTime.now;
     final issuedAt = now().millisecondsSinceEpoch ~/ 1000;
     final payload = ownerApprovalPayload(
@@ -540,19 +555,12 @@ class ReleaseDeskTransport {
     return ReleaseApprovalRecord._fromJson(
       response,
       notice: notice,
-      install: (origin == null && allowBootstrapInstall) ? null : install,
+      install: install,
       installOrigin: origin,
       issuedAt: issuedAt,
       receivedAt: now().millisecondsSinceEpoch ~/ 1000,
     );
   }
-}
-
-/// The signed notice may carry the first-install HTTPS page. Build 26 uses it
-/// for the bootstrap OTA; a later build can replace it with the desk handoff.
-String? releaseInstallUrl(String notes) {
-  final match = RegExp(r'install_url:\s*(https://[^\s]+)').firstMatch(notes);
-  return match?.group(1);
 }
 
 final _hex64 = RegExp(r'^[0-9a-f]{64}$');

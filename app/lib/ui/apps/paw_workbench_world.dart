@@ -11,6 +11,7 @@ import '../../state/paw_workbench_store.dart';
 import '../../state/read_list_epoch.dart';
 import '../../state/read_list_identity.dart';
 import 'paw_app_page.dart';
+import 'paw_native_document.dart';
 import 'paw_native_read_page.dart';
 
 /// Loads the verified PAW workbench through the selected DSH host.
@@ -36,18 +37,34 @@ class _PawWorkbenchWorldState extends ConsumerState<PawWorkbenchWorld> {
   HostConnection? _selected;
   int? _credentialEpoch;
   int _generation = 0;
+  final _routesByHost = <String, String>{};
+  String? _routeWithoutHost;
   StreamSubscription<Object?>? _credentialEvents;
 
   @override
   void initState() {
     super.initState();
     _adopt(ref.read(readListLiveConnectionProvider));
+    widget.routeRequested?.addListener(_captureRequestedRoute);
+    _captureRequestedRoute();
   }
 
   @override
   void dispose() {
+    widget.routeRequested?.removeListener(_captureRequestedRoute);
     unawaited(_credentialEvents?.cancel());
     super.dispose();
+  }
+
+  void _captureRequestedRoute() {
+    final route = widget.routeRequested?.value;
+    if (!isPawWorkbenchRoute(route)) return;
+    final host = _hostKey;
+    if (host == null) {
+      _routeWithoutHost = route;
+    } else {
+      _routesByHost[host] = route!;
+    }
   }
 
   bool _same(HostConnection? value) =>
@@ -75,6 +92,12 @@ class _PawWorkbenchWorldState extends ConsumerState<PawWorkbenchWorld> {
       _credentialEpoch = ref.read(readListCredentialEpochProvider);
       _generation += 1;
     });
+    final host = _hostKey;
+    final pending = _routeWithoutHost;
+    if (host != null && pending != null) {
+      _routesByHost[host] = pending;
+      _routeWithoutHost = null;
+    }
     _credentialEvents = supported?.client.hostEvents.listen((event) {
       if (event is CredentialUpdatedEvent ||
           event is UnknownHostEvent && event.event == 'credentials/record-updated') {
@@ -176,6 +199,8 @@ class _PawWorkbenchWorldState extends ConsumerState<PawWorkbenchWorld> {
           ref.read(pawWorkbenchStoreProvider).apply(hostKey, kind, op, key, value),
       onDiscuss: widget.onDiscuss,
       routeRequested: widget.routeRequested,
+      initialRoute: _routesByHost[hostKey],
+      onRouteChanged: (hash) => _routesByHost[hostKey] = hash,
       active: widget.active,
     );
 

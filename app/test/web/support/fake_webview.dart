@@ -45,6 +45,7 @@ class FakeWebViewController extends PlatformWebViewController {
   final calls = <String>[];
 
   final loads = <Uri>[];
+  final htmlLoads = <String>[];
   final channels = <String, JavaScriptChannelParams>{};
   final scripts = <String>[];
   int reloads = 0;
@@ -60,7 +61,10 @@ class FakeWebViewController extends PlatformWebViewController {
   }
 
   @override
-  Future<void> loadHtmlString(String html, {String? baseUrl}) async => calls.add('loadHtmlString');
+  Future<void> loadHtmlString(String html, {String? baseUrl}) async {
+    calls.add('loadHtmlString');
+    htmlLoads.add(html);
+  }
 
   @override
   Future<void> setJavaScriptMode(JavaScriptMode javaScriptMode) async {}

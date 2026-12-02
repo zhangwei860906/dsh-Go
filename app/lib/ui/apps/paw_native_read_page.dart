@@ -24,6 +24,8 @@ class PawNativeReadPage extends StatefulWidget {
     required this.onDiscuss,
     this.onOriginalSite,
     this.routeRequested,
+    this.initialRoute,
+    this.onRouteChanged,
     this.active = true,
   });
   final DshConnection connection;
@@ -34,6 +36,8 @@ class PawNativeReadPage extends StatefulWidget {
   final Future<void> Function(String text, String? pin) onDiscuss;
   final VoidCallback? onOriginalSite;
   final ValueNotifier<String?>? routeRequested;
+  final String? initialRoute;
+  final ValueChanged<String>? onRouteChanged;
   final bool active;
 
   static NavigationDecision navigationPolicy(NavigationRequest request) {
@@ -55,12 +59,13 @@ class _PawNativeReadPageState extends State<PawNativeReadPage> {
   bool _loading = true;
   int _epoch = 0;
   String? _pendingRoute;
+  String? _lastRoute;
 
   @override
   void initState() {
     super.initState();
     widget.routeRequested?.addListener(_onRoute);
-    _pendingRoute = widget.routeRequested?.value;
+    _lastRoute = widget.initialRoute;
     unawaited(_start());
   }
 
@@ -73,7 +78,8 @@ class _PawNativeReadPageState extends State<PawNativeReadPage> {
 
   void _onRoute() {
     final next = widget.routeRequested?.value;
-    if (next == null) return;
+    if (next == null || !isPawWorkbenchRoute(next)) return;
+    _lastRoute = next;
     final web = _web;
     final doc = _document;
     if (web == null || doc == null) {
@@ -121,14 +127,18 @@ class _PawNativeReadPageState extends State<PawNativeReadPage> {
       expectedSha256: pawExpectedSiteSha256,
     );
     try {
-      await transport.discover();
+      final status = await transport.discover();
       final bytes = await transport.loadArtifact();
       if (!_current(epoch)) return;
+      final initialRoute = _lastRoute;
+      _pendingRoute = null;
       final doc = _document = PawNativeDocument.verified(
         bytes,
         reads: transport.available,
         writes: transport.writes,
+        readOnly: status['read_only'] == true,
         storage: widget.storage,
+        initialRoute: initialRoute,
       );
       final web = WebViewController();
       await web.setJavaScriptMode(JavaScriptMode.unrestricted);
@@ -151,7 +161,7 @@ class _PawNativeReadPageState extends State<PawNativeReadPage> {
         _web = web;
         _loading = false;
       });
-      final route = widget.routeRequested?.value ?? _pendingRoute;
+      final route = _pendingRoute;
       if (route != null) {
         _pendingRoute = null;
         unawaited(web.runJavaScript(doc.route(route)).catchError((Object _) {}));
@@ -173,6 +183,14 @@ class _PawNativeReadPageState extends State<PawNativeReadPage> {
     if (!_current(epoch)) return;
     final m = doc.accept(wire);
     if (m == null) return;
+    if (m.op == 'route') {
+      final hash = m.value!;
+      if (_pendingRoute == null || _pendingRoute == hash) {
+        _lastRoute = hash;
+        widget.onRouteChanged?.call(hash);
+      }
+      return;
+    }
     if (m.op == 'storage') {
       widget.onStorageChanged(m.storage!, m.storageOp!, m.key!, m.value);
       return;

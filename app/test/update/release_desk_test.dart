@@ -7,6 +7,8 @@ import 'package:dsh_app/update/release_desk.dart';
 import 'package:dsh_client/dsh_client.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../chat/support/composer_fakes.dart';
+
 class _MemoryStorage implements OwnerKeyStorage {
   final values = <String, String>{};
 
@@ -139,6 +141,127 @@ Map<String, Object?> _approved({Map<String, Object?>? handoff}) => {
 };
 
 void main() {
+  test('remote wire calls the authenticated notice method and rejects non-object replies', () async {
+    final carrier = FakeRpcCarrier({'settings/pawReleaseNotice': (_) => 'not a desk document'});
+    final client = DshClient.withCarrier(carrier);
+    addTearDown(client.close);
+
+    await expectLater(
+      ReleaseDeskRemoteWire(client).getNotice(),
+      throwsA(isA<ReleaseDeskException>().having((error) => error.code, 'code', 'PAW_RELEASE_INVALID_RESULT')),
+    );
+    final (method, args) = carrier.calls.single;
+    expect(method, 'settings/pawReleaseNotice');
+    expect(args, {'request': <String, Object?>{}});
+  });
+
+  test('a missing remote notice uses the same legacy host for both read and approval', () async {
+    final carrier = FakeRpcCarrier({});
+    final client = DshClient.withCarrier(carrier);
+    addTearDown(client.close);
+    final http = _FakeConnection()
+      ..body = {
+        'channel': 'dsh-go-paw-release',
+        'notice': _notice(),
+        'offer': {'ticket': 'a' * 64, 'state': 'ready'},
+      };
+    final transport = ReleaseDeskTransport(ReleaseDeskRemoteWire(client, legacyHttp: ReleaseDeskHttpWire(http)));
+    final state = await transport.read();
+    final key = _TrackingKey();
+    await transport.approve(state.notice!, key: key, clock: _now);
+    expect(key.signatures, 1);
+    expect(http.posted!['ticket'], 'a' * 64);
+    expect(carrier.calls.map((call) => call.$1), ['settings/pawReleaseNotice']);
+  });
+
+  test('an explicit remote authorization refusal does not fall back to HTTP', () async {
+    final carrier = FakeRpcCarrier({
+      'settings/pawReleaseNotice': (_) =>
+          throw const DshRemoteException('DSH_ORIGINAL_CONNECTION_REQUIRED', 'owner required'),
+    });
+    final client = DshClient.withCarrier(carrier);
+    addTearDown(client.close);
+    final http = _FakeConnection()..body = {'channel': 'dsh-go-paw-release'};
+    final wire = ReleaseDeskRemoteWire(client, legacyHttp: ReleaseDeskHttpWire(http));
+    await expectLater(
+      wire.getNotice(),
+      throwsA(isA<ReleaseDeskException>().having((e) => e.code, 'code', 'DSH_ORIGINAL_CONNECTION_REQUIRED')),
+    );
+  });
+
+  test('a remote approval error never submits again via legacy HTTP', () async {
+    final carrier = FakeRpcCarrier({
+      'settings/pawReleaseNotice': (_) => {
+        'channel': 'dsh-go-paw-release',
+        'notice': _notice(),
+        'offer': {'ticket': 'a' * 64, 'state': 'ready'},
+      },
+      'settings/pawReleaseApprove': (_) => throw const DshHttpException(404, 'not served'),
+    });
+    final client = DshClient.withCarrier(carrier);
+    addTearDown(client.close);
+    final http = _FakeConnection();
+    final transport = ReleaseDeskTransport(ReleaseDeskRemoteWire(client, legacyHttp: ReleaseDeskHttpWire(http)));
+    final notice = (await transport.read()).notice!;
+    final key = _TrackingKey();
+    await expectLater(
+      transport.approve(notice, key: key, clock: _now),
+      throwsA(isA<ReleaseDeskException>().having((e) => e.code, 'code', 'PAW_RELEASE_REMOTE_METHOD_ABSENT')),
+    );
+    expect(key.signatures, 1);
+    expect(http.posted, isNull);
+    expect(carrier.calls.map((call) => call.$1), ['settings/pawReleaseNotice', 'settings/pawReleaseApprove']);
+  });
+
+  test('a remote drop after approval submission does not retry or return an installation handoff', () async {
+    final carrier = FakeRpcCarrier({
+      'settings/pawReleaseApprove': (_) => throw const DshTransportException('connection dropped'),
+    });
+    final client = DshClient.withCarrier(carrier);
+    addTearDown(client.close);
+    final key = _TrackingKey();
+    final transport = ReleaseDeskTransport(ReleaseDeskRemoteWire(client), installOrigin: _origin);
+
+    await expectLater(
+      transport.approve(ReleaseNotice.fromJson(_notice(withHandoff: true)), key: key, clock: _now),
+      throwsA(isA<ReleaseDeskException>().having((error) => error.code, 'code', 'PAW_RELEASE_REMOTE_FAILED')),
+    );
+    expect(key.signatures, 1);
+    expect(carrier.calls.map((call) => call.$1), ['settings/pawReleaseApprove']);
+    final request = carrier.calls.single.$2['request'] as Map;
+    expect(request['ticket'], 'a' * 64);
+    expect((request['approval'] as Map)['payload'], containsPair('manifest_sha256', 'b' * 64));
+  });
+
+  test('an unconfigured remote iOS approval signs nothing and never contacts the desk', () async {
+    final carrier = FakeRpcCarrier({});
+    final client = DshClient.withCarrier(carrier);
+    addTearDown(client.close);
+    final key = _TrackingKey();
+    final transport = ReleaseDeskTransport(ReleaseDeskRemoteWire(client), installOrigin: '');
+
+    await expectLater(
+      transport.approve(ReleaseNotice.fromJson(_notice(withHandoff: true)), key: key, clock: _now),
+      throwsA(
+        isA<ReleaseDeskException>().having((error) => error.code, 'code', 'PAW_RELEASE_INSTALL_ORIGIN_UNCONFIGURED'),
+      ),
+    );
+    expect(key.signatures, 0);
+    expect(carrier.calls, isEmpty);
+  });
+
+  test('remote approval with a pinned origin returns only the verified iOS handoff', () async {
+    final carrier = FakeRpcCarrier({'settings/pawReleaseApprove': (_) => _approved(handoff: _handoff())});
+    final client = DshClient.withCarrier(carrier);
+    addTearDown(client.close);
+    final result = await ReleaseDeskTransport(
+      ReleaseDeskRemoteWire(client),
+      installOrigin: _origin,
+    ).approve(ReleaseNotice.fromJson(_notice(withHandoff: true)), key: _TrackingKey(), clock: _now);
+    expect(result.installationHandoff?.manifest.toString(), _manifestUrl);
+    expect(carrier.calls.map((call) => call.$1), ['settings/pawReleaseApprove']);
+  });
+
   test('reads the one offer and its notice', () async {
     final connection = _FakeConnection()
       ..body = {

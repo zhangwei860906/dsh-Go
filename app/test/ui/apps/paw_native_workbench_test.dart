@@ -30,6 +30,8 @@ class FixtureConnection extends DshConnection {
   final calls = <String>[];
   bool scopeChanged = false;
   bool writeUnknown = false;
+  bool readOnly = false;
+  bool advertiseContradictoryWrite = false;
   final bodies = <Map<String, Object?>>[];
 
   @override
@@ -52,14 +54,14 @@ class FixtureConnection extends DshConnection {
     }
     expect(path.endsWith('/status'), true);
     return _json(200, {
-      'read_only': false,
-      'write_enabled': true,
+      'read_only': readOnly,
+      'write_enabled': !readOnly,
       'version': pawExpectedVersion,
       'shared_html_sha256': pawExpectedSiteSha256,
       'transport': 'dsh-existing-http-v2',
       'scope_binding': 'a' * 64,
       'available_read_actions': ['projects', 'ddc_products'],
-      'available_write_actions': ['save_project'],
+      'available_write_actions': [if (!readOnly || advertiseContradictoryWrite) 'save_project'],
     });
   }
 
@@ -116,6 +118,27 @@ void main() {
     expect(t.available, isEmpty);
     await expectLater(t.read('projects', {}), throwsA(isA<PawHostException>()));
     t.close();
+  });
+  test('V2 read-only carrier admits reads and refuses writes before HTTP dispatch', () async {
+    final conn = FixtureConnection(Uint8List(0))..readOnly = true;
+    addTearDown(conn.close);
+    final transport = PawWorkbenchTransport(conn, expectedVersion: pawExpectedVersion, expectedSha256: pawExpectedSiteSha256);
+    final status = await transport.discover();
+    expect(status['read_only'], true);
+    expect(transport.available, contains('projects'));
+    expect(transport.writes, isEmpty);
+    await transport.read('projects', {});
+    await expectLater(
+      transport.write('save_project', {}),
+      throwsA(isA<PawHostException>().having((e) => e.code, 'code', 'DSH_WRITE_CAPABILITY_UNAVAILABLE')),
+    );
+    expect(conn.bodies.map((body) => body['action']), ['projects']);
+    conn.advertiseContradictoryWrite = true;
+    await expectLater(
+      transport.discover(),
+      throwsA(isA<PawHostException>().having((e) => e.code, 'code', 'PAW_HOST_CONTRACT_MISMATCH')),
+    );
+    expect(transport.available, isEmpty);
   });
   test('scope change after discovery blocks artifact before rendering', () async {
     final conn = FixtureConnection(Uint8List(0));
@@ -258,7 +281,7 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
   }, skip: fixture == null);
 
-  testWidgets('third world reloads the verified host on reconnect without loading the site', (tester) async {
+  testWidgets('third world restores the selected project after reconnect', (tester) async {
     final web = FakeWebViewPlatform();
     WebViewPlatform.instance = web;
     final conn = FixtureConnection(File(fixture!).readAsBytesSync());
@@ -266,10 +289,13 @@ void main() {
     addTearDown(client.close);
     final host = HostConnection(client: client, isLocal: true);
     final live = StateProvider<HostConnection?>((_) => host);
+    final route = ValueNotifier<String?>('#/produce');
+    addTearDown(route.dispose);
+    const originalProject = '#/project/conv-existing-51';
 
     await tester.pumpWidget(
       goldenApp(
-        home: Scaffold(body: PawWorkbenchWorld(active: true, onExit: () {}, onDiscuss: (_, _) async {})),
+        home: Scaffold(body: PawWorkbenchWorld(active: true, onExit: () {}, onDiscuss: (_, _) async {}, routeRequested: route)),
         brightness: Brightness.light,
         overrides: [
           activeConnectionProvider.overrideWithValue(AsyncData(host)),
@@ -283,12 +309,18 @@ void main() {
     expect(web.controller.loads, isEmpty);
     final page = tester.widget<PawNativeReadPage>(find.byType(PawNativeReadPage));
     expect(page.isAuthorized(), isTrue);
+    final first = web.controller;
+    final nonce = RegExp(r'const nonce="([a-f0-9]+)"').firstMatch(first.htmlLoads.single)!.group(1);
+    first.post('PawHostNative', jsonEncode({'nonce': nonce, 'op': 'route', 'hash': originalProject}));
+    await tester.pump();
 
     final container = ProviderScope.containerOf(tester.element(find.byType(PawWorkbenchWorld)));
     container.read(live.notifier).state = null;
     await tester.pumpAndSettle();
     expect(page.isAuthorized(), isFalse);
     expect(find.textContaining('正在恢复'), findsOneWidget);
+    first.post('PawHostNative', jsonEncode({'nonce': nonce, 'op': 'route', 'hash': '#/project/late-route'}));
+    await tester.pump();
 
     container.read(live.notifier).state = host;
     await tester.pumpAndSettle();
@@ -299,6 +331,10 @@ void main() {
       '/dsh-go/v1/paw-workbench/artifact',
     ]);
     expect(web.controllers, hasLength(2));
+    final recovered = web.controllers.last.htmlLoads.single;
+    expect(recovered, contains(originalProject));
+    expect(recovered, isNot(contains('#/project/late-route')));
+    expect(route.value, '#/produce');
     expect(web.controllers.every((controller) => controller.loads.isEmpty), isTrue);
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox.shrink());
