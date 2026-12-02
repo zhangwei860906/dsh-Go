@@ -7,8 +7,10 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
 import '../../l10n/l10n.dart';
+import '../../state/paw_agent_intent.dart';
 import '../../state/read_list_identity.dart';
 import '../web/web_file_chooser.dart';
+import 'paw_agent_sheet_host.dart';
 import 'paw_trading_entry.dart';
 
 /// An isolated app surface: no DSH Web layout CSS, toolbar overlay or timed
@@ -139,6 +141,14 @@ class _PawAppPageState extends ConsumerState<PawAppPage> {
     try {
       await _web.setJavaScriptMode(JavaScriptMode.unrestricted);
       await _chooser.attach(_web);
+      // G1-03/G1-05: the trading page's floating orb (agent-orb.js, in the paw
+      // repo) posts an `open-agent` intent here instead of opening an in-page
+      // agent. The singleton sheet host consumes it; the payload carries the
+      // G2 envelope placeholder fields (`context`). Orb-side JS is described
+      // in `patch-paw-orb.md` for the lead to merge into the paw repo.
+      if (!widget.workbench) {
+        await _web.addJavaScriptChannel('PawAgentOpen', onMessageReceived: _onPawAgentOpen);
+      }
       await _web.setNavigationDelegate(
         NavigationDelegate(
           onNavigationRequest: (request) {
@@ -233,6 +243,15 @@ class _PawAppPageState extends ConsumerState<PawAppPage> {
     }
   }
 
+  /// G1-03/G1-05: the orb's `open-agent` intent → the singleton sheet host.
+  /// Malformed or foreign payloads are dropped; the host is idempotent, so a
+  /// repeated intent focuses the existing sheet without stacking a window.
+  void _onPawAgentOpen(JavaScriptMessage message) {
+    final intent = PawAgentOpenIntent.tryParse(message.message);
+    if (intent == null || !mounted) return;
+    PawAgentSheetHost.deliverIntent(intent);
+  }
+
   Future<_BackTarget> _backTarget() async {
     final uri = Uri.tryParse(await _web.currentUrl() ?? '');
     if (widget.workbench) {
@@ -266,6 +285,10 @@ class _PawAppPageState extends ConsumerState<PawAppPage> {
   }
 
   Future<void> _back() async {
+    // G1-09: while the singleton sheet is visible it owns system back; the
+    // trading history must not step at the same time (the sheet's PopScope
+    // receives the same blocked pop and collapses itself).
+    if (PawAgentSheetHost.isVisible) return;
     if (_handlingBack || !_isCurrent) return;
     final now = DateTime.now();
     final last = _lastBackAt;
