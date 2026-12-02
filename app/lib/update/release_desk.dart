@@ -14,6 +14,18 @@ import 'acceptance_receipt.dart' show canonicalJsonEncode, sha256HexOfText;
 
 const releaseDeskRoot = '/dsh-go/v1/paw-release';
 const approvedInstallOrigin = String.fromEnvironment('DSH_PAW_IOS_APPROVED_INSTALL_ORIGIN');
+
+/// The owner-signed notice may carry a one-time HTTPS install page in its
+/// notes. Opening it is the phone-side install handoff; the desk never
+/// constructs the URL, it only relays the signed text.
+/// Container 1.3.1+25 increment (commit 55729e32): kept as a signed-note URL
+/// relay helper. Its call site in release_upgrade_page.dart was superseded by
+/// Build 2's verified `installationHandoff` flow; the function remains for
+/// contract reference and is covered by release_desk_test.dart.
+String? installUrlFromNotes(String notes) {
+  final match = RegExp(r'install_url:\s*(https://[^\s]+)').firstMatch(notes);
+  return match?.group(1);
+}
 const _timeout = Duration(seconds: 15);
 const _maxReply = 64 * 1024;
 

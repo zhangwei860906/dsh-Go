@@ -262,6 +262,12 @@ void main() {
     expect(carrier.calls.map((call) => call.$1), ['settings/pawReleaseApprove']);
   });
 
+  test('install_url is read only from the signed HTTPS note', () {
+    expect(installUrlFromNotes('x install_url: https://example.test/a?b=1 end'),
+        'https://example.test/a?b=1');
+    expect(installUrlFromNotes('install_url: http://example.test/a'), isNull);
+    expect(installUrlFromNotes('no url here'), isNull);
+  });
   test('reads the one offer and its notice', () async {
     final connection = _FakeConnection()
       ..body = {
