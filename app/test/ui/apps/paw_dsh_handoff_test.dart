@@ -184,6 +184,12 @@ void main() {
     expect(sha256.convert(bytes).toString(), pawExpectedSiteSha256);
     expect(sha256.convert(utf8.encode(pawWorkbenchAdapter)).toString(), pawExpectedAdapterSha256);
     expect(pawExpectedVersion, '23.1.4');
+    // Deferred disposal: pagehide must let its synchronous storage-bridge
+    // messages go out before the bridge is marked disposed. The fake WebView
+    // does not run this JavaScript, so pin the contract in the adapter bytes;
+    // the real Chromium iframe teardown probe is the lead's receipt.
+    expect(pawWorkbenchAdapter, contains('queueMicrotask'));
+    expect(pawWorkbenchAdapter, contains('pagehide'));
   }, skip: fixture == null);
 
   test('the pinned page graph re-reads the project and refuses a moved id or revision before discussing', () {
