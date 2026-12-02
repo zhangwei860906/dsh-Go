@@ -40,6 +40,19 @@ final class IOSLiveActivity {
     return ["supported": true, "allowed": ActivityAuthorizationInfo().areActivitiesEnabled, "settings": true]
   }
 
+  /// G3-B3 (P8): the privacy mask switch for the lock screen / Dynamic
+  /// Island, default true (hidden). Masked content carries only the masked
+  /// title and the status — never amounts, positions or the chat body. A
+  /// push with an explicit `privacyMask` (the in-app setting) decides for
+  /// that update; otherwise the persisted preference holds, and its
+  /// default is true.
+  static let privacyMaskPreference = "paw.island.privacyMask"
+
+  static func privacyMask(for args: [String: Any]) -> Bool {
+    if let explicit = args["privacyMask"] as? Bool { return explicit }
+    return UserDefaults.standard.object(forKey: privacyMaskPreference) as? Bool ?? true
+  }
+
   func live(_ args: [String: Any]) {
     guard #available(iOS 16.2, *) else { return }
     current.apply(args)
@@ -294,13 +307,30 @@ private final class LiveActivityEngine {
     }
     let event = (activity["eventId"] as? String).flatMap { $0.isEmpty || $0.count > 200 ? nil : $0 }
     let art = args["packId"] is String ? (args["artKey"] as? String).flatMap { $0.count <= 200 ? $0 : nil } : nil
+    let chip = text(activity["chip"], 24)
+    // G3-B3 (P8): this is the single funnel — every content update passes
+    // the mask before ActivityKit sees it. Masked = title + status only,
+    // so amounts, positions and the chat body can never reach the island
+    // or the lock screen. publicText is Dart's status-only line, written
+    // for exactly this surface.
+    let masked = IOSLiveActivity.privacyMask(for: args)
+    let shownText: String
+    if masked {
+      let publicStatus = text(activity["publicText"], 120)
+      shownText = publicStatus.isEmpty ? chip : publicStatus
+      PAWIslandTrace.mark("privacy_mask_on")
+    } else {
+      shownText = text(activity["text"], 120)
+      PAWIslandTrace.mark("privacy_mask_off")
+    }
     return State(kind: kind, mood: text(activity["mood"], 24), title: text(activity["title"], 80),
-      text: text(activity["text"], 120), chip: text(activity["chip"], 24), since: since, until: until,
+      text: shownText, chip: chip, since: since, until: until,
       host: host, session: session, event: event, art: art, pixelArt: args["artPixel"] as? Bool ?? false,
       tint: color(args["tint"]) ?? 0xFF6F8FB3, tintDark: color(args["tintDark"]) ?? 0xFF9DB8D9,
       canStop: args["canStop"] as? Bool ?? false,
       stopLabel: text(labels["stop"], 16).isEmpty ? "Stop" : text(labels["stop"], 16),
-      staleLabel: text(labels["stale"], 60).isEmpty ? "Not updating" : text(labels["stale"], 60))
+      staleLabel: text(labels["stale"], 60).isEmpty ? "Not updating" : text(labels["stale"], 60),
+      privacyMasked: masked)
   }
 }
 
@@ -323,6 +353,9 @@ enum PAWIslandTrace {
 /// Separate from the DSH pet activity. The user explicitly requested PAW
 /// availability; restore it only when the app is active, never by bypassing
 /// iOS lifetime or display rules. The in-app control can turn it off.
+/// G3-B3 (P8): its content is static (name + “打开智能体”) — it carries no
+/// account, conversation or market data, so it satisfies the privacy mask
+/// by construction; nothing here is added under any mask setting.
 @available(iOS 16.2, *)
 enum PAWAgentLiveActivity {
   private static let preference = "paw.island.enabled"

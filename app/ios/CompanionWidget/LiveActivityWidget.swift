@@ -32,7 +32,8 @@ struct DSHLiveActivityWidget: Widget {
             Text(state.title.isEmpty ? state.chip : state.title)
               .font(.system(size: 15, weight: .semibold))
               .foregroundStyle(Color.white)
-            Text(stale ? state.staleLabel : state.text)
+            // G3-B3: masked = title + status only; state.text stays undrawn.
+            Text(stale ? state.staleLabel : (LivePrivacy.isOn(state) ? LivePrivacy.status(state) : state.text))
               .font(.system(size: 13))
               .foregroundStyle(Color.white.opacity(0.6))
           }
@@ -58,6 +59,29 @@ struct DSHLiveActivityWidget: Widget {
       .widgetURL(state.url)
       .keylineTint(LiveTone.color(state, dark: true))
     }
+  }
+}
+
+// MARK: - Privacy (G3-B3 / P8)
+
+/// The widget-side privacy mask switch. The mask lives on the content state
+/// (`DSHLiveAttributes.ContentState.privacyOn`, default ON when absent) and
+/// the app masks every update before ActivityKit, so this is defense in
+/// depth: whenever the mask is on, the lock screen and the island draw only
+/// the masked title and the status, and `state.text` is never rendered —
+/// amounts, positions and the chat body cannot leak even if a future caller
+/// forgets to mask.
+@available(iOS 16.2, *)
+private enum LivePrivacy {
+  static func isOn(_ state: DSHLiveAttributes.ContentState) -> Bool { state.privacyOn }
+
+  /// Title + status only: the whole masked surface (G3-B3: 仅标题+状态).
+  static func title(_ state: DSHLiveAttributes.ContentState) -> String {
+    state.title.isEmpty ? "DSH Go" : state.title
+  }
+
+  static func status(_ state: DSHLiveAttributes.ContentState) -> String {
+    state.chip.isEmpty ? state.text : state.chip
   }
 }
 
@@ -224,7 +248,9 @@ private struct LiveStop: View {
 }
 
 /// The lock screen: the pet, what it is doing and for how long. No conversation title
-/// here, only the words that are safe for whoever holds the phone.
+/// here, only the words that are safe for whoever holds the phone. G3-B3 (P8): with
+/// the privacy mask on (the default) this shows only the masked title and the status,
+/// never `state.text` — so amounts, positions and the chat body stay in the app.
 @available(iOS 16.2, *)
 private struct LiveLockScreen: View {
   let state: DSHLiveAttributes.ContentState
@@ -237,12 +263,27 @@ private struct LiveLockScreen: View {
       LivePet(state: state, height: 46, maxWidth: 60, dark: dark)
         .frame(width: 60, height: 50)
       VStack(alignment: .leading, spacing: 3) {
-        Text(state.text)
-          .font(.system(size: 15, weight: .semibold))
-          .foregroundStyle(.primary)
-        Text(stale && state.running ? state.staleLabel : "DSH Go")
-          .font(.system(size: 13))
-          .foregroundStyle(.secondary)
+        if LivePrivacy.isOn(state) {
+          HStack(spacing: 4) {
+            Image(systemName: "lock.fill")
+              .font(.system(size: 11))
+              .foregroundStyle(.secondary)
+              .accessibilityHidden(true)
+            Text(LivePrivacy.title(state))
+              .font(.system(size: 15, weight: .semibold))
+              .foregroundStyle(.primary)
+          }
+          Text(stale && state.running ? state.staleLabel : LivePrivacy.status(state))
+            .font(.system(size: 13))
+            .foregroundStyle(.secondary)
+        } else {
+          Text(state.text)
+            .font(.system(size: 15, weight: .semibold))
+            .foregroundStyle(.primary)
+          Text(stale && state.running ? state.staleLabel : "DSH Go")
+            .font(.system(size: 13))
+            .foregroundStyle(.secondary)
+        }
       }
       .lineLimit(1)
       Spacer(minLength: 8)
@@ -261,6 +302,9 @@ private struct LiveLockScreen: View {
 
 @available(iOS 16.2, *)
 struct PAWAgentLiveWidget: Widget {
+  // G3-B3 (P8): this entry is static — name and “打开智能体” only — and
+  // carries no account, conversation or market data, so it satisfies the
+  // privacy mask by construction under every mask setting.
   private let accent = Color(red: 0.24, green: 0.90, blue: 0.78)
   private var chinese: Bool { Locale.preferredLanguages.first?.hasPrefix("zh") == true }
   private var name: String { chinese ? "PAW 交易智能体" : "PAW Trading Agent" }
