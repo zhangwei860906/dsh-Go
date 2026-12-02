@@ -281,7 +281,7 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
   }, skip: fixture == null);
 
-  testWidgets('third world reloads the verified host on reconnect without loading the site', (tester) async {
+  testWidgets('third world restores the selected project after reconnect', (tester) async {
     final web = FakeWebViewPlatform();
     WebViewPlatform.instance = web;
     final conn = FixtureConnection(File(fixture!).readAsBytesSync());
@@ -289,10 +289,13 @@ void main() {
     addTearDown(client.close);
     final host = HostConnection(client: client, isLocal: true);
     final live = StateProvider<HostConnection?>((_) => host);
+    final route = ValueNotifier<String?>('#/produce');
+    addTearDown(route.dispose);
+    const originalProject = '#/project/conv-existing-51';
 
     await tester.pumpWidget(
       goldenApp(
-        home: Scaffold(body: PawWorkbenchWorld(active: true, onExit: () {}, onDiscuss: (_, _) async {})),
+        home: Scaffold(body: PawWorkbenchWorld(active: true, onExit: () {}, onDiscuss: (_, _) async {}, routeRequested: route)),
         brightness: Brightness.light,
         overrides: [
           activeConnectionProvider.overrideWithValue(AsyncData(host)),
@@ -306,12 +309,18 @@ void main() {
     expect(web.controller.loads, isEmpty);
     final page = tester.widget<PawNativeReadPage>(find.byType(PawNativeReadPage));
     expect(page.isAuthorized(), isTrue);
+    final first = web.controller;
+    final nonce = RegExp(r'const nonce="([a-f0-9]+)"').firstMatch(first.htmlLoads.single)!.group(1);
+    first.post('PawHostNative', jsonEncode({'nonce': nonce, 'op': 'route', 'hash': originalProject}));
+    await tester.pump();
 
     final container = ProviderScope.containerOf(tester.element(find.byType(PawWorkbenchWorld)));
     container.read(live.notifier).state = null;
     await tester.pumpAndSettle();
     expect(page.isAuthorized(), isFalse);
     expect(find.textContaining('正在恢复'), findsOneWidget);
+    first.post('PawHostNative', jsonEncode({'nonce': nonce, 'op': 'route', 'hash': '#/project/late-route'}));
+    await tester.pump();
 
     container.read(live.notifier).state = host;
     await tester.pumpAndSettle();
@@ -322,6 +331,10 @@ void main() {
       '/dsh-go/v1/paw-workbench/artifact',
     ]);
     expect(web.controllers, hasLength(2));
+    final recovered = web.controllers.last.htmlLoads.single;
+    expect(recovered, contains(originalProject));
+    expect(recovered, isNot(contains('#/project/late-route')));
+    expect(route.value, '#/produce');
     expect(web.controllers.every((controller) => controller.loads.isEmpty), isTrue);
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox.shrink());

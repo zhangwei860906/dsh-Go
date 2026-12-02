@@ -28,9 +28,13 @@ const _maxWire = 600 * 1024;
 const _maxText = 4000;
 const _maxStorageValue = 64 * 1024;
 const _maxStorageKey = 512;
+final _routePattern = RegExp(r'^#/[A-Za-z0-9_./?=&%#-]{0,300}$');
+
+bool isPawWorkbenchRoute(String? hash) =>
+    hash != null && _routePattern.hasMatch(hash);
 
 /// One accepted request from the isolated child. [op] is `read`, `write`,
-/// `discuss` or `storage`; storage carries no reply id by design.
+/// `discuss`, `storage` or `route`. Storage and route carry no reply id.
 class PawNativeRequest {
   PawNativeRequest.read(this.id, this.action, this.args)
       : op = 'read',
@@ -63,6 +67,16 @@ class PawNativeRequest {
         args = null,
         text = null,
         pin = null;
+  PawNativeRequest.route(this.value)
+      : op = 'route',
+        id = null,
+        action = null,
+        args = null,
+        text = null,
+        pin = null,
+        storage = null,
+        storageOp = null,
+        key = null;
   final int? id;
   final String op;
   final String? action;
@@ -91,6 +105,7 @@ class PawNativeDocument {
     required Set<String> writes,
     required Map<String, Map<String, String>> storage,
     bool readOnly = false,
+    String? initialRoute,
   }) {
     if (sha256.convert(bytes).toString() != pawExpectedSiteSha256 ||
         sha256.convert(utf8.encode(pawWorkbenchAdapter)).toString() != pawExpectedAdapterSha256 ||
@@ -120,12 +135,29 @@ class PawNativeDocument {
         'session': storage['session'] ?? const <String, String>{},
       },
     });
+    final initialHash = _scriptValue(isPawWorkbenchRoute(initialRoute) ? initialRoute : null);
+    final childRoute = '''
+;(()=>{
+ const initial=$initialHash;
+ if(initial)location.hash=initial;
+ const report=()=>parent.postMessage({type:'paw-dsh-route-changed-v1',hash:location.hash||'#/'},'*');
+ // A fragment-only link would otherwise resolve using the parent's base URL.
+ document.addEventListener('click',event=>{
+  if(event.defaultPrevented||event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
+  const hash=event.target?.closest?.('a[href]')?.getAttribute('href');
+  if(typeof hash!=='string'||!/^#\\/[A-Za-z0-9_./?=&%#-]{0,300}\$/.test(hash))return;
+  event.preventDefault();
+  if(location.hash!==hash)location.hash=hash;
+ });
+ addEventListener('hashchange',report);
+ addEventListener('load',report,{once:true});
+})();''';
     final child = source
         .replaceFirst(
           '<head>',
           '<head><meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src \'unsafe-inline\'; style-src \'unsafe-inline\'; img-src data:; connect-src \'none\'; object-src \'none\'; frame-src \'none\'; base-uri \'none\'; form-action \'none\'">',
         )
-        .replaceFirst(marker, '<script>window.__PAW_DSH_BOOT__=$config;$pawWorkbenchAdapter</script>\n$marker');
+        .replaceFirst(marker, '<script>window.__PAW_DSH_BOOT__=$config;$pawWorkbenchAdapter$childRoute</script>\n$marker');
     final childJson = _scriptValue(child);
     final readsJson = _scriptValue(caps.toList());
     final writesJson = _scriptValue(writesCaps.toList());
@@ -145,6 +177,10 @@ window.__pawRoute=hash=>{if(typeof hash!=='string'||!/^#\\/[A-Za-z0-9_./?=&%#-]{
 const send=obj=>{try{window.PawHostNative.postMessage(JSON.stringify({nonce,...obj}));}catch{}};
 window.addEventListener('message',e=>{
  const m=e.data;if(e.source!==frame.contentWindow||e.origin!=='null'||!m||typeof m.type!=='string')return;
+ if(m.type==='paw-dsh-route-changed-v1'){
+  if(typeof m.hash==='string'&&/^#\\/[A-Za-z0-9_./?=&%#-]{0,300}\$/.test(m.hash))send({op:'route',hash:m.hash});
+  return;
+ }
  if(m.type==='paw-dsh-storage-v1'){
   if(m.storage!=='local'&&m.storage!=='session')return;
   if(!['set','remove','clear'].includes(m.op))return;
@@ -177,6 +213,11 @@ frame.srcdoc=$childJson;
       final m = jsonDecode(message);
       if (m is! Map<String, Object?> || m['nonce'] != nonce) return null;
       final op = m['op'];
+      if (op == 'route') {
+        final hash = m['hash'];
+        if (m.length != 3 || hash is! String || !isPawWorkbenchRoute(hash)) return null;
+        return PawNativeRequest.route(hash);
+      }
       if (op == 'storage') {
         final storage = m['storage'];
         final storageOp = m['storageOp'];
