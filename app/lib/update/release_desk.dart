@@ -397,8 +397,10 @@ class ReleaseDeskHttpWire implements ReleaseDeskWire, ReleaseDeviceReceiptWire {
 }
 
 /// Calls the same desk through the authenticated DSH Remote carrier. The host
-/// service is namespaced under `settings/` so ds-harness-remote's encrypted
-/// tunnel allow-list carries it without opening an HTTP host or listener.
+/// service is namespaced under `settings/` so the ds-harness-remote encrypted
+/// tunnel carries it without opening an HTTP host or listener — provided the
+/// Host build's `HARNESS_REMOTE_ALLOWLIST` includes the same `settings/pawRelease*`
+/// endpoints (ds-harness-remote 0.6.9 does not; see tunnel_carrier.dart).
 class ReleaseDeskRemoteWire implements ReleaseDeskWire, ReleaseDeviceReceiptWire {
   ReleaseDeskRemoteWire(this.client, {this.legacyHttp});
 
