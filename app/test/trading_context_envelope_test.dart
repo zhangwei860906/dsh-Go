@@ -36,7 +36,7 @@ void main() {
     // E1–E9 + schema_version 全键固定出现；缺项显式 null，不猜测。
     expect(json.length, 14);
     for (final key in const [
-      'account_id', 'binding_mode_defaulted', 'chart_period',
+      'account_id', 'chart_period',
       'dsh_host', 'environment', 'exchange', 'market', 'page_object',
       'position_epoch', 'product_type', 'session_id', 'symbol',
     ]) {

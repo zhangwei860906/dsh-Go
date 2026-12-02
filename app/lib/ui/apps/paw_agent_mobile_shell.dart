@@ -419,7 +419,7 @@ class _AgentHistory extends StatelessWidget {
                     final result = searchResult;
                     // G2-07：标题/标的/最后时间/摘要（摘要来自主机搜索片段）。
                     final rows = result == null
-                        ? history
+                        ? (history
                               .where(
                                 (s) =>
                                     !s.isSubagent &&
@@ -428,7 +428,7 @@ class _AgentHistory extends StatelessWidget {
                                         (symbols[s.sessionId] ?? '').toLowerCase().contains(needle)),
                               )
                               .toList()
-                            ..sort((a, b) => b.updatedAt.compareTo(a.updatedAt))
+                            ..sort((a, b) => b.updatedAt.compareTo(a.updatedAt)))
                         : [
                             for (final hit in result.hits)
                               if (byId[hit.sessionId] case final summary?) summary,

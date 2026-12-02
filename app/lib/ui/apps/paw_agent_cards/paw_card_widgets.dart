@@ -190,7 +190,7 @@ class _ReasonLine extends StatelessWidget {
 /// 契约：venue+instrument、FRESH 时间戳、last 价；任一字段缺失显式 null，
 /// 不得补默认值。能力矩阵行情读取=LIVE（BTC 59438 @14:17:22Z FRESH）。
 class PawMarketCard extends StatelessWidget {
-  const PawMarketCard({super.key, required this.envelope, this.lastPrice})
+  PawMarketCard({super.key, required this.envelope, this.lastPrice})
     : assert(envelope.kind == PawCardKind.market, '卡片类型与信封不一致');
 
   final PawCardEnvelope envelope;
@@ -223,7 +223,7 @@ class PawMarketCard extends StatelessWidget {
 /// 契约：account_id、方向/数量、environment(PAPER_SIM/LIVE)；读取失败显示
 /// “持仓未知”而非空列表。
 class PawPositionCard extends StatelessWidget {
-  const PawPositionCard({super.key, required this.envelope, this.side, this.quantity})
+  PawPositionCard({super.key, required this.envelope, this.side, this.quantity})
     : assert(envelope.kind == PawCardKind.position, '卡片类型与信封不一致');
 
   final PawCardEnvelope envelope;
@@ -264,7 +264,7 @@ class PawPositionCard extends StatelessWidget {
 /// 契约：显示账户与窗口受限标注（如“仅显示最近 5 条 / 共 191 条”），
 /// 不得把窗口当全量。
 class PawOrderFillCard extends StatelessWidget {
-  const PawOrderFillCard({super.key, required this.envelope, required this.shown, required this.total})
+  PawOrderFillCard({super.key, required this.envelope, required this.shown, required this.total})
     : assert(envelope.kind == PawCardKind.orderFill, '卡片类型与信封不一致');
 
   final PawCardEnvelope envelope;
@@ -300,7 +300,7 @@ class PawOrderFillCard extends StatelessWidget {
 /// 契约：区分“已知风险 / 依据 / 缺失数据”三段；equity/margin 缺失时显式
 /// 展示“缺失数据”条目；读取失败 ≠ 没有风险。
 class PawRiskCard extends StatelessWidget {
-  const PawRiskCard({super.key, required this.envelope, this.knownRisks = const [], this.equity, this.margin, this.basis})
+  PawRiskCard({super.key, required this.envelope, this.knownRisks = const [], this.equity, this.margin, this.basis})
     : assert(envelope.kind == PawCardKind.risk, '卡片类型与信封不一致');
 
   final PawCardEnvelope envelope;
@@ -352,7 +352,7 @@ class PawRiskCard extends StatelessWidget {
 /// 契约：缺条件时显式列出缺失字段 instrument_id / expiry_at / contracts /
 /// contract_unit_coin / contract_spec_ref；不渲染任何估价。
 class PawOptionCard extends StatelessWidget {
-  const PawOptionCard({super.key, required this.envelope})
+  PawOptionCard({super.key, required this.envelope})
     : assert(envelope.kind == PawCardKind.option, '卡片类型与信封不一致');
 
   final PawCardEnvelope envelope;
@@ -397,7 +397,7 @@ class PawOptionCard extends StatelessWidget {
 /// PROTECTION_LIFECYCLE_DB_MISSING；历史 R13/R14 只能标“历史 PAPER 证据”，
 /// 不得称“当前保护闭环可用/实盘保护已生效”。
 class PawProtectionCard extends StatelessWidget {
-  const PawProtectionCard({super.key, required this.envelope, this.evidence})
+  PawProtectionCard({super.key, required this.envelope, this.evidence})
     : assert(envelope.kind == PawCardKind.protection, '卡片类型与信封不一致');
 
   final PawCardEnvelope envelope;
@@ -433,7 +433,7 @@ class PawProtectionCard extends StatelessWidget {
 /// `paw-option-paper-independent-20261122` 与保护账户
 /// `paw-option-paper-protection-20261125` 不得张冠李戴。
 class PawHistoryReviewCard extends StatelessWidget {
-  const PawHistoryReviewCard({
+  PawHistoryReviewCard({
     super.key,
     required this.envelope,
     required this.optionAccountId,
