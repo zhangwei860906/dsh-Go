@@ -10,6 +10,7 @@ import 'dart:typed_data';
 import 'package:dsh_client/dsh_client.dart';
 
 import 'owner_approval.dart';
+import 'acceptance_receipt.dart' show canonicalJsonEncode, sha256HexOfText;
 
 const releaseDeskRoot = '/dsh-go/v1/paw-release';
 const approvedInstallOrigin = String.fromEnvironment('DSH_PAW_IOS_APPROVED_INSTALL_ORIGIN');
@@ -348,7 +349,11 @@ abstract class ReleaseDeskWire {
   Future<Map<String, Object?>> postApprove(Map<String, Object?> body);
 }
 
-class ReleaseDeskHttpWire implements ReleaseDeskWire {
+abstract interface class ReleaseDeviceReceiptWire {
+  Future<Map<String, Object?>> postDeviceReceipt(Map<String, Object?> body);
+}
+
+class ReleaseDeskHttpWire implements ReleaseDeskWire, ReleaseDeviceReceiptWire {
   ReleaseDeskHttpWire(this.connection);
 
   final DshConnection connection;
@@ -357,6 +362,19 @@ class ReleaseDeskHttpWire implements ReleaseDeskWire {
   Future<Map<String, Object?>> getNotice() async {
     final response = await connection.get(
       '$releaseDeskRoot/notice',
+      timeout: _timeout,
+      followRedirects: false,
+      maxResponseBytes: _maxReply,
+    );
+    return _decodeHttp(response);
+  }
+
+  @override
+  Future<Map<String, Object?>> postDeviceReceipt(Map<String, Object?> body) async {
+    final response = await connection.postBytes(
+      '$releaseDeskRoot/device-receipt',
+      utf8.encode(jsonEncode(body)),
+      contentType: 'application/json',
       timeout: _timeout,
       followRedirects: false,
       maxResponseBytes: _maxReply,
@@ -381,7 +399,7 @@ class ReleaseDeskHttpWire implements ReleaseDeskWire {
 /// Calls the same desk through the authenticated DSH Remote carrier. The host
 /// service is namespaced under `settings/` so ds-harness-remote's encrypted
 /// tunnel allow-list carries it without opening an HTTP host or listener.
-class ReleaseDeskRemoteWire implements ReleaseDeskWire {
+class ReleaseDeskRemoteWire implements ReleaseDeskWire, ReleaseDeviceReceiptWire {
   ReleaseDeskRemoteWire(this.client, {this.legacyHttp});
 
   final DshClient client;
@@ -420,6 +438,10 @@ class ReleaseDeskRemoteWire implements ReleaseDeskWire {
       return document;
     }
   }
+
+  @override
+  Future<Map<String, Object?>> postDeviceReceipt(Map<String, Object?> body) =>
+      _noticeHttp?.postDeviceReceipt(body) ?? _call('settings/pawReleaseDeviceReceipt', body);
 
   // Approval uses the transport that read the displayed notice. Never retry an
   // approval via a different endpoint once the request may have reached it.
@@ -478,6 +500,24 @@ class ReleaseDeskTransport {
       throw const ReleaseDeskException('PAW_RELEASE_OFFER_INVALID');
     }
     return ReleaseDeskState(offer: parsedOffer, notice: parsedNotice);
+  }
+
+  Future<void> submitDeviceReceipt(String ticket, Map<String, Object?> signed) async {
+    final receiptWire = wire;
+    if (receiptWire is! ReleaseDeviceReceiptWire || signed['ticket'] != ticket) {
+      throw const ReleaseDeskException('PAW_RECEIPT_TRANSPORT_UNAVAILABLE');
+    }
+    final expected = sha256HexOfText(canonicalJsonEncode(signed));
+    final result = await (receiptWire as ReleaseDeviceReceiptWire).postDeviceReceipt({
+      'ticket': ticket,
+      'receipt': signed,
+    });
+    if (result['ok'] != true ||
+        result['state'] != 'received' ||
+        result['ticket'] != ticket ||
+        result['receipt_sha256'] != expected) {
+      throw const ReleaseDeskException('PAW_RECEIPT_ACK_MISMATCH');
+    }
   }
 
   /// Signs [notice] with this phone's key and submits exactly that document.

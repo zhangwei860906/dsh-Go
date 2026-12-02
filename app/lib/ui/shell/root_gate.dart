@@ -34,6 +34,7 @@ import '../remote/remote_screen.dart';
 import '../theme/app_icons.dart';
 import '../theme/theme.dart';
 import '../web/mode_home.dart';
+import '../update/automatic_channel_receipt.dart';
 import 'brand_mark.dart';
 import 'usage_upgrade_notice.dart';
 
@@ -346,6 +347,7 @@ class _RootGateState extends ConsumerState<RootGate> {
   @override
   Widget build(BuildContext context) {
     ref.watch(automaticDiagnosticsProvider);
+    if (ref.watch(operatingSystemProvider) == 'ios') ref.watch(automaticChannelReceiptProvider);
     final settings = ref.watch(settingsProvider);
     final runtime = ref.watch(localRuntimeProvider.select((s) => (status: s.status, loaded: s.loaded)));
     final prefs = ref.watch(onboardingPrefsProvider);

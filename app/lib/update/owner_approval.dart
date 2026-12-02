@@ -25,6 +25,8 @@ import '../secrets/secure_storage.dart';
 const ownerApprovalStorageKey = 'paw.release.owner-approval.p256.v1';
 
 /// Must match the authority's `paw.mobile.release.owner-approval.v1`.
+const deviceEvidenceSignatureSchema = 'paw.mobile.release.device-evidence-signature.v1';
+
 const ownerApprovalSchema = 'paw.mobile.release.owner-approval.v1';
 
 /// How long an approval stays valid. The authority rejects anything over 900 s.
@@ -98,7 +100,7 @@ class OwnerApprovalKey {
 
   /// Loads the saved key or creates one. Creation is the only time the seed is
   /// written; reading never rewrites it, so two callers cannot race a rotation.
-  Future<ECPrivateKey> _key() async {
+  Future<ECPrivateKey> _key({bool create = true}) async {
     final saved = await _storage.read(ownerApprovalStorageKey);
     if (saved != null) {
       final seed = base64Decode(saved);
@@ -107,6 +109,7 @@ class OwnerApprovalKey {
       }
       return _privateKeyFrom(seed);
     }
+    if (!create) throw const OwnerApprovalError('no existing owner key for device evidence');
     final seed = Uint8List(32);
     final random = Random.secure();
     for (var i = 0; i < seed.length; i++) {
@@ -160,8 +163,21 @@ class OwnerApprovalKey {
   /// differently (extra fields, reordered keys, a stale window).
   Future<String> signCanonical(Map<String, Object?> payload) async {
     final canonical = canonicalOwnerApproval(payload);
+    return _sign(canonical, await _key());
+  }
+
+  /// Signs readback evidence only, using the existing key without enrolling a device.
+  Future<String> signDeviceEvidenceDigest(String digest) async {
+    if (!RegExp(r'^[0-9a-f]{64}$').hasMatch(digest)) {
+      throw const OwnerApprovalError('invalid device evidence digest');
+    }
+    final bytes = Uint8List.fromList(utf8.encode('$deviceEvidenceSignatureSchema\n$digest'));
+    return _sign(bytes, await _key(create: false));
+  }
+
+  String _sign(Uint8List canonical, ECPrivateKey key) {
     final signer = ECDSASigner(SHA256Digest(), HMac(SHA256Digest(), 64));
-    signer.init(true, PrivateKeyParameter<ECPrivateKey>(await _key()));
+    signer.init(true, PrivateKeyParameter<ECPrivateKey>(key));
     final signature = signer.generateSignature(canonical) as ECSignature;
     return base64Encode(encodeDerSignature(signature.r, signature.s));
   }

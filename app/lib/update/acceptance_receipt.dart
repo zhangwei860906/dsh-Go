@@ -1,16 +1,12 @@
-// The phone-side half of the unified release loop: a manual, per-channel
-// acceptance record and the `paw.mobile.release.device-receipt.v1` document
-// the Mac executor verifies after an install.
-//
-// This is evidence, not proof of intent. A check exists only because the user
-// tapped "检测当前通道" while that channel was live; the recorder never infers a
-// PASS from a cached or loading state.
+// Signed observations of live connections and session history for post-install verification.
 
 import 'dart:convert';
 import 'dart:io';
 
 import 'package:crypto/crypto.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import 'owner_approval.dart';
 
 const acceptanceReceiptSchema = 'paw.mobile.release.device-receipt.v1';
 
@@ -281,7 +277,7 @@ class AcceptanceReceipt {
       // Only recorded channels appear; display order keeps the bytes stable.
       for (final kind in acceptanceCheckKinds)
         if (checks[kind] case final check?)
-          kind: {'result': 'PASS', 'evidence_sha256': check.evidenceSha256},
+          kind: {'result': 'PASS', 'evidence_sha256': check.evidenceSha256, 'observed_at': check.observedAt},
     },
   };
 
@@ -293,12 +289,36 @@ class AcceptanceReceipt {
 
   /// `device-receipt-<ticket>.json` in [directory], written atomically
   /// (temporary file + rename in the same directory).
-  Future<File> writeToDirectory(Directory directory) async {
+  Future<File> writeToDirectory(Directory directory) => _write(directory, canonicalJson);
+
+  Future<File> writeSignedToDirectory(Directory directory, String runningVersion, OwnerApprovalKey key) async {
+    return _write(directory, canonicalJsonEncode(await signedDocument(runningVersion, key)));
+  }
+
+  Future<Map<String, Object?>> signedDocument(String runningVersion, OwnerApprovalKey key) async {
+    if (runningVersion != version) throw const AcceptanceReceiptError('running version differs from offer');
+    final end = DateTime.parse(observedAt);
+    for (final check in checks.values) {
+      final age = end.difference(DateTime.parse(check.observedAt));
+      if (age.isNegative || age > const Duration(minutes: 2)) {
+        throw const AcceptanceReceiptError('collect a fresh observation for each channel');
+      }
+    }
+    final payload = {...toJson(), 'running_version': runningVersion};
+    final digest = sha256HexOfText(canonicalJsonEncode(payload));
+    final signature = await key.signDeviceEvidenceDigest(digest);
+    return {
+      ...payload,
+      'device_attestation': {'schema': deviceEvidenceSignatureSchema, 'signature': signature},
+    };
+  }
+
+  Future<File> _write(Directory directory, String bytes) async {
     await directory.create(recursive: true);
     final target = File('${directory.path}/device-receipt-$ticket.json');
     final temporary = File('${directory.path}/.device-receipt-$ticket.json.tmp');
     try {
-      await temporary.writeAsString(canonicalJson, flush: true);
+      await temporary.writeAsString(bytes, flush: true);
       return await temporary.rename(target.path);
     } catch (_) {
       try {
