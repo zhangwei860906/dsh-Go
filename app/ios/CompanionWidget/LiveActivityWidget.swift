@@ -300,16 +300,52 @@ private struct LiveLockScreen: View {
 }
 
 
+/// Enough digits for a price to be useful in an island, few enough to fit one:
+/// 1,579.4 · 1,579.40 · 1.5794.
+private func pawPriceText(_ value: Double) -> String {
+  let digits = value >= 1000 ? 1 : (value >= 100 ? 2 : 4)
+  let formatter = NumberFormatter()
+  formatter.numberStyle = .decimal
+  formatter.groupingSeparator = ","
+  formatter.minimumFractionDigits = digits
+  formatter.maximumFractionDigits = digits
+  return formatter.string(from: NSNumber(value: value)) ?? String(format: "%.\(digits)f", value)
+}
+
+/// The sign is always drawn: a change without one reads as a gain.
+private func pawPercentText(_ percent: Double) -> String {
+  String(format: "%+.2f%%", percent)
+}
+
+/// Green up, red down — what OKX and Binance show a Chinese UI, so the card
+/// never inverts the reading someone is used to.
+private enum PAWTone {
+  static func color(_ percent: Double) -> Color {
+    if percent > 0.005 { return Color(red: 0.18, green: 0.79, blue: 0.52) }
+    if percent < -0.005 { return Color(red: 0.94, green: 0.38, blue: 0.38) }
+    return Color(white: 0.78)
+  }
+
+  static func arrow(_ percent: Double) -> String {
+    if percent > 0.005 { return "arrow.up.right" }
+    if percent < -0.005 { return "arrow.down.right" }
+    return "minus"
+  }
+}
+
 @available(iOS 16.2, *)
 struct PAWAgentLiveWidget: Widget {
-  // G3-B3 (P8): this entry is static — name and “打开智能体” only — and
-  // carries no account, conversation or market data, so it satisfies the
-  // privacy mask by construction under every mask setting.
+  // The entry is still an entry: the name, the way in, and — while the app can
+  // hear the market — the ETH perpetual's public price next to it. No account,
+  // conversation, position or amount is carried here, so the privacy mask's
+  // promise still holds for everything the agent itself knows; a market price
+  // is public and says nothing about the person reading it.
   private let accent = Color(red: 0.24, green: 0.90, blue: 0.78)
   private var chinese: Bool { Locale.preferredLanguages.first?.hasPrefix("zh") == true }
   private var name: String { chinese ? "PAW 交易智能体" : "PAW Trading Agent" }
   private var action: String { chinese ? "打开智能体" : "Open agent" }
   private var newChat: String { chinese ? "新建对话" : "New chat" }
+  private var pair: String { chinese ? "ETH 永续" : "ETH Perp" }
 
   private var mark: some View {
     Image(systemName: "waveform.path.ecg")
@@ -318,24 +354,78 @@ struct PAWAgentLiveWidget: Widget {
       .accessibilityHidden(true)
   }
 
+  /// One line of price and direction, the way the lock screen shows it.
+  private func quoteLine(_ price: Double, _ percent: Double) -> some View {
+    HStack(spacing: 6) {
+      Text(pawPriceText(price))
+        .font(.subheadline.weight(.semibold))
+        .monospacedDigit()
+        .foregroundStyle(.primary)
+      Text(pawPercentText(percent))
+        .font(.caption.weight(.semibold))
+        .monospacedDigit()
+        .foregroundStyle(PAWTone.color(percent))
+    }
+  }
+
   var body: some WidgetConfiguration {
-    ActivityConfiguration(for: PAWAgentLiveAttributes.self) { _ in
+    ActivityConfiguration(for: PAWAgentLiveAttributes.self) { context in
+      let quote = context.isStale ? nil : context.state.quote(at: Date())
       HStack(spacing: 12) {
         mark
         VStack(alignment: .leading, spacing: 4) {
-          Text(name).font(.headline)
-          Text(action).font(.subheadline).foregroundStyle(.secondary)
+          Text(name).font(.headline).lineLimit(1)
+          if let quote {
+            quoteLine(quote.price, quote.changePct)
+          } else {
+            Text(action).font(.subheadline).foregroundStyle(.secondary)
+          }
         }
         Spacer()
         Image(systemName: "chevron.right").foregroundStyle(.secondary)
       }
       .padding(16)
       .widgetURL(PAWAgentLiveAttributes.url)
-    } dynamicIsland: { _ in
-      DynamicIsland {
+    } dynamicIsland: { context in
+      let quote = context.isStale ? nil : context.state.quote(at: Date())
+      return DynamicIsland {
         DynamicIslandExpandedRegion(.leading) { mark.padding(.leading, 6) }
         DynamicIslandExpandedRegion(.center) {
-          Text(name).font(.subheadline.weight(.semibold)).lineLimit(1)
+          VStack(spacing: 1) {
+            Text(name)
+              .font(.subheadline.weight(.semibold))
+              .lineLimit(1)
+              .minimumScaleFactor(0.8)
+            if let quote {
+              HStack(spacing: 4) {
+                Text(pawPriceText(quote.price))
+                  .font(.system(size: 13, weight: .semibold, design: .rounded))
+                  .monospacedDigit()
+                Text(pair)
+                  .font(.system(size: 9))
+                  .foregroundStyle(.white.opacity(0.45))
+              }
+              .foregroundStyle(.white)
+            } else {
+              Text(pair)
+                .font(.system(size: 10))
+                .foregroundStyle(.white.opacity(0.45))
+            }
+          }
+        }
+        DynamicIslandExpandedRegion(.trailing) {
+          if let quote {
+            HStack(spacing: 2) {
+              Image(systemName: PAWTone.arrow(quote.changePct))
+                .font(.system(size: 10, weight: .bold))
+              Text(pawPercentText(quote.changePct))
+                .font(.system(size: 13, weight: .semibold, design: .rounded))
+                .monospacedDigit()
+            }
+            .foregroundStyle(PAWTone.color(quote.changePct))
+            .padding(.trailing, 4)
+            .padding(.top, 4)
+          }
         }
         DynamicIslandExpandedRegion(.bottom) {
           HStack(spacing: 8) {
@@ -360,7 +450,18 @@ struct PAWAgentLiveWidget: Widget {
       } compactLeading: {
         mark
       } compactTrailing: {
-        Text("PAW").font(.system(size: 11, weight: .bold)).foregroundStyle(accent)
+        // The price replaces 「PAW」: the entry is one tap away either way, and
+        // the number is the thing worth the island's few points of width.
+        if let quote {
+          Text(pawPriceText(quote.price))
+            .font(.system(size: 12, weight: .semibold, design: .rounded))
+            .monospacedDigit()
+            .lineLimit(1)
+            .minimumScaleFactor(0.7)
+            .foregroundStyle(PAWTone.color(quote.changePct))
+        } else {
+          Text("PAW").font(.system(size: 11, weight: .bold)).foregroundStyle(accent)
+        }
       } minimal: {
         mark.accessibilityLabel(name)
       }

@@ -359,6 +359,8 @@ enum PAWIslandTrace {
 @available(iOS 16.2, *)
 enum PAWAgentLiveActivity {
   private static let preference = "paw.island.enabled"
+  /// The phone's own market connection; one socket feeds every card update.
+  private static let feed = MarketQuoteFeed()
 
   @MainActor
   static func ensure() -> String {
@@ -374,6 +376,7 @@ enum PAWAgentLiveActivity {
       $0.activityState == .active || $0.activityState == .stale
     }) {
       PAWIslandTrace.mark("activity_present")
+      startFeed()
       return "started"
     }
     do {
@@ -383,6 +386,7 @@ enum PAWAgentLiveActivity {
         pushType: nil
       )
       PAWIslandTrace.mark("activity_created")
+      startFeed()
       return "started"
     } catch {
       // The error type is sufficient for diagnosis without capturing user data.
@@ -398,6 +402,8 @@ enum PAWAgentLiveActivity {
     }
     if !active.isEmpty {
       UserDefaults.standard.set(false, forKey: preference)
+      feed.stop()
+      feed.onQuote = nil
       for activity in active {
         await activity.end(nil, dismissalPolicy: .immediate)
       }
@@ -406,5 +412,260 @@ enum PAWAgentLiveActivity {
     }
     UserDefaults.standard.set(true, forKey: preference)
     return ensure()
+  }
+
+  /// The card is already up: the feed only has to keep it right.
+  private static func startFeed() {
+    guard feed.onQuote == nil else { return }
+    feed.onQuote = { quote in update(quote) }
+    feed.start()
+  }
+
+  /// Every live card gets the same quote: the card is one per app, but a card
+  /// left over from another scene may still be on screen.
+  private static func update(_ quote: MarketQuoteFeed.Quote) {
+    let activities = Activity<PAWAgentLiveAttributes>.activities.filter {
+      $0.activityState == .active || $0.activityState == .stale
+    }
+    guard !activities.isEmpty else {
+      // Swiped away: nothing to paint, and no reason to keep the socket open.
+      // The next activation asks again (ensure) and starts a fresh one.
+      feed.stop()
+      feed.onQuote = nil
+      return
+    }
+    // The quote's own lifetime as the stale date: once the app stops updating,
+    // iOS drops the price from the card instead of leaving a frozen number.
+    let staleDate = quote.at.addingTimeInterval(PAWAgentLiveAttributes.ContentState.quoteLifetime)
+    for activity in activities {
+      let state = PAWAgentLiveAttributes.ContentState(
+        startedAt: activity.content.state.startedAt,
+        price: quote.price,
+        changePct: quote.changePct,
+        at: quote.at,
+        venue: MarketQuoteFeed.Quote.venue
+      )
+      Task { await activity.update(ActivityContent(state: state, staleDate: staleDate)) }
+    }
+  }
+}
+
+// MARK: - The ETH perpetual's feed
+
+/// The phone's own market connection: Hyperliquid's public websocket, ETH
+/// perp. No key, no account, nothing to sign — a market price is public, and
+/// the card names the venue so nobody mistakes it for another exchange's quote.
+///
+/// Two subscriptions, each doing what it is good at: `bbo` ticks with the book
+/// (about ten a second) and gives the price; `activeAssetCtx` speaks every few
+/// seconds and carries the mark price and the price 24 hours ago, which the
+/// change is measured from. The card is repainted at most once a second — one
+/// repaint per tick would be throttled by iOS and would only make the number
+/// unreadable.
+///
+/// It reconnects by itself: a phone's network comes and goes, and the card
+/// must not stay frozen at whatever it last heard.
+final class MarketQuoteFeed {
+  struct Quote: Equatable {
+    /// The book's middle, or the mark price while the book is quiet.
+    var price: Double
+    /// Price 24 hours ago; the change is measured from it.
+    var prevDay: Double
+    var at: Date
+
+    /// Percent, from the price shown to the price 24 hours ago.
+    var changePct: Double { prevDay > 0 ? (price - prevDay) / prevDay * 100 : 0 }
+
+    /// ETH on the venue's perpetual, USD-margined: one pair, named once.
+    static let symbol = "ETH"
+    static let venue = "HL"
+  }
+
+  /// The card is repainted at most this often, whatever the socket says.
+  private static let paintInterval: TimeInterval = 1
+  /// No message for this long means the socket is dead, even if it looks open.
+  private static let silence: TimeInterval = 25
+  private static let endpoint = URL(string: "wss://api.hyperliquid.xyz/ws")!
+
+  var onQuote: ((Quote) -> Void)?
+
+  private let session: URLSession = .shared
+  private var socket: URLSessionWebSocketTask?
+  private var watchdog: Timer?
+  private var paint: Timer?
+  private var attempt = 0
+  private var stopped = true
+  /// The book's two sides; the price shown is their middle.
+  private var bid = 0.0
+  private var ask = 0.0
+  private var mark = 0.0
+  private var prevDay = 0.0
+  private var lastMessage = Date.distantPast
+  private var lastPing = Date.distantPast
+  private var lastPaint = Date.distantPast
+  /// One line in the log when the first quote arrives, and one per failure:
+  /// enough to tell 「the socket never connected」 from 「the card was not up」.
+  private var logged = false
+
+  private var price: Double { bid > 0 && ask > 0 ? (bid + ask) / 2 : mark }
+  private var quote: Quote? {
+    guard price > 0, prevDay > 0 else { return nil }
+    return Quote(price: price, prevDay: prevDay, at: Date())
+  }
+
+  /// Main thread only, like the background protection: all state lives here.
+  func start() {
+    precondition(Thread.isMainThread)
+    guard stopped else { return }
+    stopped = false
+    connect()
+  }
+
+  func stop() {
+    precondition(Thread.isMainThread)
+    stopped = true
+    watchdog?.invalidate()
+    watchdog = nil
+    paint?.invalidate()
+    paint = nil
+    socket?.cancel(with: .goingAway, reason: nil)
+    socket = nil
+  }
+
+  private func connect() {
+    NSLog("dsh market feed: connecting")
+    let socket = session.webSocketTask(with: Self.endpoint)
+    self.socket = socket
+    socket.resume()
+    attempt += 1
+    subscribe(socket, ["type": "bbo", "coin": Quote.symbol])
+    subscribe(socket, ["type": "activeAssetCtx", "coin": Quote.symbol])
+    receive(socket)
+    armWatchdog()
+  }
+
+  private func subscribe(_ socket: URLSessionWebSocketTask, _ subscription: [String: Any]) {
+    let message: [String: Any] = ["method": "subscribe", "subscription": subscription]
+    guard let data = try? JSONSerialization.data(withJSONObject: message),
+      let text = String(data: data, encoding: .utf8) else { return }
+    socket.send(.string(text)) { _ in }
+  }
+
+  /// One outstanding receive at a time, renewed as each message arrives.
+  private func receive(_ socket: URLSessionWebSocketTask) {
+    socket.receive { [weak self, weak socket] result in
+      DispatchQueue.main.async {
+        guard let self, let socket, self.socket === socket else { return }
+        switch result {
+        case .success(let message):
+          self.lastMessage = Date()
+          switch message {
+          case .string(let text): self.handle(text)
+          case .data(let data):
+            if let text = String(data: data, encoding: .utf8) { self.handle(text) }
+          default: break
+          }
+          self.receive(socket)
+        case .failure(let error):
+          NSLog("dsh market feed: receive failed %@", error.localizedDescription)
+          self.reconnect()
+        }
+      }
+    }
+  }
+
+  private func handle(_ text: String) {
+    guard let data = text.data(using: .utf8),
+      let object = try? JSONSerialization.jsonObject(with: data),
+      let root = object as? [String: Any],
+      let channel = root["channel"] as? String,
+      let payload = root["data"] as? [String: Any] else { return }
+    switch channel {
+    case "bbo":
+      guard payload["coin"] as? String == Quote.symbol,
+        let book = payload["bbo"] as? [[String: Any]], book.count >= 2,
+        let bid = Self.number(book[0]["px"]), let ask = Self.number(book[1]["px"])
+      else { return }
+      self.bid = bid
+      self.ask = ask
+      if !logged {
+        logged = true
+        NSLog("dsh market feed: ETH %.2f", (bid + ask) / 2)
+      }
+      schedulePaint()
+    case "activeAssetCtx":
+      guard payload["coin"] as? String == Quote.symbol,
+        let ctx = payload["ctx"] as? [String: Any] else { return }
+      mark = Self.number(ctx["markPx"]) ?? mark
+      prevDay = Self.number(ctx["prevDayPx"]) ?? prevDay
+      schedulePaint()
+    case "subscriptionResponse":
+      attempt = 0
+    case "error":
+      reconnect()
+    default:
+      break
+    }
+  }
+
+  /// The venue sends its numbers as strings, and a field it omits stays as it
+  /// was: never zero a quote out because one message was thin.
+  private static func number(_ value: Any?) -> Double? {
+    if let number = value as? NSNumber { return number.doubleValue }
+    if let text = value as? String { return Double(text) }
+    return nil
+  }
+
+  private func schedulePaint() {
+    let elapsed = Date().timeIntervalSince(lastPaint)
+    if elapsed >= Self.paintInterval {
+      paintNow()
+      return
+    }
+    guard paint == nil else { return }
+    paint = Timer.scheduledTimer(withTimeInterval: Self.paintInterval - elapsed, repeats: false) { [weak self] _ in
+      DispatchQueue.main.async {
+        guard let self else { return }
+        self.paint = nil
+        self.paintNow()
+      }
+    }
+  }
+
+  private func paintNow() {
+    guard !stopped, let quote else { return }
+    lastPaint = Date()
+    onQuote?(quote)
+  }
+
+  private func armWatchdog() {
+    watchdog?.invalidate()
+    watchdog = Timer.scheduledTimer(withTimeInterval: 5, repeats: true) { [weak self] _ in
+      DispatchQueue.main.async {
+        guard let self, !self.stopped else { return }
+        let now = Date()
+        guard now.timeIntervalSince(self.lastMessage) <= Self.silence else {
+          self.reconnect()
+          return
+        }
+        guard now.timeIntervalSince(self.lastPing) >= 15 else { return }
+        self.lastPing = now
+        self.socket?.sendPing { _ in }
+      }
+    }
+  }
+
+  private func reconnect() {
+    guard !stopped else { return }
+    watchdog?.invalidate()
+    watchdog = nil
+    socket?.cancel(with: .goingAway, reason: nil)
+    socket = nil
+    // 2, 4, 8 … capped at 30 s: a phone that lost signal must not spin.
+    let delay = min(30, pow(2, Double(min(attempt, 5))))
+    DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in
+      guard let self, !self.stopped else { return }
+      self.connect()
+    }
   }
 }
