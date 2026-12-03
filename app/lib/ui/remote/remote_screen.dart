@@ -179,6 +179,18 @@ class _RemoteScreenState extends ConsumerState<RemoteScreen> {
         SettingsSection(
           title: l10n.remoteConnectionSettings,
           children: [
+            SettingsTile(
+              key: const ValueKey('remote-relay-server'),
+              icon: AppIcons.webConsole,
+              tinted: false,
+              title: l10n.remoteSelfHostedServer,
+              subtitle: ref.watch(relayServerProvider) ?? defaultRelayServer,
+              onTap:
+                  ref.watch(relayBackendProvider).available &&
+                      !(ref.watch(relayAccountProvider).value?.loggingIn ?? false)
+                  ? () => showSelfHostedLogin(context)
+                  : null,
+            ),
             // Only meaningful once there is a host to come back to.
             if (ssh.isNotEmpty || signedIn)
               SettingsSwitchTile(
