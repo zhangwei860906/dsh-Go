@@ -12841,6 +12841,9 @@ class L10nZh extends L10n {
   String get pawAgentTitle => '交易智能体';
 
   @override
+  String get pawOnlineAgent => 'PAW 在线交易智能体';
+
+  @override
   String get pawAgentHistory => '历史对话';
 
   @override
@@ -12877,7 +12880,7 @@ class L10nZh extends L10n {
   String get pawAgentCall => '语音通话';
 
   @override
-  String get pawAgentConnectDsh => '请先连接 DSH 主机。';
+  String get pawAgentConnectDsh => '连接 DSH 主机后可使用 Studio 会话。';
 
   @override
   String get pawAgentRoleUnavailable => '当前 DSH 主机尚未登记交易智能体角色。不会自动使用普通助手。';

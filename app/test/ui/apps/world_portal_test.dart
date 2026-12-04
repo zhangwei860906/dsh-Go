@@ -160,10 +160,54 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 350));
     expect(find.byType(PawDshAgentPage), findsOneWidget);
-    expect(find.text('请先连接 DSH 主机。'), findsOneWidget);
+    expect(find.text('连接 DSH 主机后可使用 Studio 会话。'), findsOneWidget);
     expect(web.controllers, hasLength(1));
     expect(trading.loads, [PawAppPage.entry]);
     expect(trading.scripts, scriptsBeforeIsland);
+    // The PAW route is reachable without a Studio host. No synthetic context,
+    // DSH bridge, draft, or credentials are passed to the new WebView.
+    await tester.tap(find.byKey(const ValueKey('paw-online-agent-entry')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 350));
+    final online = web.controllers.last;
+    final entry = PawAppPage.onlineAgentEntry;
+    expect(online.loads, [entry]);
+    expect(entry.queryParameters, {'project': 'trading', 'route': 'agent'});
+    expect(online.channels, isNot(contains('PawAgentOpen')));
+    expect(online.scripts, isEmpty);
+    online.start();
+    online.delegate!.onHttpError!(HttpResponseError(
+      request: WebResourceRequest(uri: entry),
+      response: const WebResourceResponse(uri: null, statusCode: 401),
+    ));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(FilledButton).first);
+    await tester.pump();
+    final login = online.loads.last;
+    expect(login.origin, entry.origin);
+    expect(login.path, '/v2/agent-ui/login');
+    expect(login.queryParameters['next'], '/v2/agent-ui/index.html?project=trading&route=agent');
+    online.finish();
+    await tester.pumpAndSettle();
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('paw-online-agent-entry')).hitTestable(), findsOneWidget);
+    expect(trading.loads, [PawAppPage.entry]);
+    expect(trading.scripts, scriptsBeforeIsland);
+    // A successful same-origin load stays on the agent, skips login and
+    // closes without unloading the original trading page or the Studio sheet.
+    await tester.tap(find.byKey(const ValueKey('paw-online-agent-entry')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 350));
+    final warm = web.controllers.last;
+    warm.start();
+    warm.finish();
+    await tester.pumpAndSettle();
+    expect(warm.loads, [entry]);
+    expect(warm.channels, isNot(contains('PawAgentOpen')));
+    await tester.tap(find.byType(CloseButton));
+    await tester.pumpAndSettle();
+    expect(find.byType(PawDshAgentPage), findsOneWidget);
     // Repeated island taps do not stack a second route.
     request.value = true;
     await tester.pump();
@@ -172,7 +216,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(PawDshAgentPage), findsNothing);
     expect(find.byKey(const ValueKey('world-home')), findsOneWidget);
-    expect(web.controllers, hasLength(1));
+    expect(web.controllers, hasLength(3));
     expect(trading.loads, [PawAppPage.entry]);
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox.shrink());

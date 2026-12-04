@@ -14241,6 +14241,9 @@ class L10nEn extends L10n {
   String get pawAgentTitle => 'Trading Agent';
 
   @override
+  String get pawOnlineAgent => 'PAW online trading agent';
+
+  @override
   String get pawAgentHistory => 'Chat history';
 
   @override
@@ -14277,7 +14280,7 @@ class L10nEn extends L10n {
   String get pawAgentCall => 'Voice call';
 
   @override
-  String get pawAgentConnectDsh => 'Connect to a DSH host first.';
+  String get pawAgentConnectDsh => 'Connect to a DSH host to use Studio conversations.';
 
   @override
   String get pawAgentRoleUnavailable =>

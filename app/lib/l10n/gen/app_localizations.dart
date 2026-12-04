@@ -23581,6 +23581,12 @@ abstract class L10n {
   /// **'交易智能体'**
   String get pawAgentTitle;
 
+  /// No description provided for @pawOnlineAgent.
+  ///
+  /// In zh, this message translates to:
+  /// **'PAW 在线交易智能体'**
+  String get pawOnlineAgent;
+
   /// No description provided for @pawAgentHistory.
   ///
   /// In zh, this message translates to:
@@ -23644,7 +23650,7 @@ abstract class L10n {
   /// No description provided for @pawAgentConnectDsh.
   ///
   /// In zh, this message translates to:
-  /// **'请先连接 DSH 主机。'**
+  /// **'连接 DSH 主机后可使用 Studio 会话。'**
   String get pawAgentConnectDsh;
 
   /// No description provided for @pawAgentRoleUnavailable.

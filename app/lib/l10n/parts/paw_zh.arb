@@ -28,6 +28,7 @@
   "pawIslandFailed": "灵动岛未能开启，请重试。",
   "pawIslandOpenFailed": "智能体入口暂不可用，请在 PAW 内处理当前页面后重试。",
   "pawAgentTitle": "交易智能体",
+  "pawOnlineAgent": "PAW 在线交易智能体",
   "pawAgentHistory": "历史对话",
   "pawAgentHistorySearch": "搜索历史对话",
   "pawAgentNewChat": "新建对话",
@@ -59,7 +60,7 @@
       }
     }
   },
-  "pawAgentConnectDsh": "请先连接 DSH 主机。",
+  "pawAgentConnectDsh": "连接 DSH 主机后可使用 Studio 会话。",
   "pawAgentRoleUnavailable": "当前 DSH 主机尚未登记交易智能体角色。不会自动使用普通助手。",
   "pawAgentRoleUnverified": "交易智能体身份或会话无法核实，请重试。",
   "pawAgentRoleLoading": "正在核对交易智能体身份…",

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../l10n/l10n.dart';
 import '../../speech/read_aloud.dart';
 import '../../state/paw_agent_intent.dart';
 import 'paw_dsh_agent_page.dart';
@@ -17,7 +18,9 @@ import 'paw_dsh_agent_page.dart';
 enum PawAgentSheetPhase { hidden, half, full }
 
 class PawAgentSheetHost extends ConsumerStatefulWidget {
-  const PawAgentSheetHost({super.key, this.newChatRequested});
+  const PawAgentSheetHost({super.key, this.newChatRequested, this.onOpenOnlineAgent});
+
+  final VoidCallback? onOpenOnlineAgent;
 
   /// G1-02：灵动岛「新建对话」（`?new=1`）显式携带；页面仅在该标记为真时
   /// 走新建路径，普通打开恢复既有 `pawAgentSelectionProvider` 会话。
@@ -182,6 +185,7 @@ class _PawAgentSheetHostState extends ConsumerState<PawAgentSheetHost> {
                 children: [
                   _PawAgentSheetHandle(
                     full: full,
+                    onOpenOnlineAgent: widget.onOpenOnlineAgent,
                     onToggle: toggle,
                     onDragDirection: (up) {
                       // G1-03：拖拽把手也可在半屏/全屏间切换（同一 State）。
@@ -214,10 +218,12 @@ class _PawAgentSheetHandle extends StatelessWidget {
   const _PawAgentSheetHandle({
     required this.full,
     required this.onToggle,
+    this.onOpenOnlineAgent,
     required this.onDragDirection,
   });
 
   final bool full;
+  final VoidCallback? onOpenOnlineAgent;
   final VoidCallback onToggle;
   final ValueChanged<bool> onDragDirection;
 
@@ -225,7 +231,7 @@ class _PawAgentSheetHandle extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     return SizedBox(
-      height: 30,
+      height: onOpenOnlineAgent == null ? 30 : 48,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onVerticalDragEnd: (details) {
@@ -236,6 +242,13 @@ class _PawAgentSheetHandle extends StatelessWidget {
         child: Row(
           children: [
             const SizedBox(width: 12),
+            if (onOpenOnlineAgent != null)
+              TextButton(
+                key: const ValueKey('paw-online-agent-entry'),
+                style: TextButton.styleFrom(foregroundColor: Colors.white),
+                onPressed: onOpenOnlineAgent,
+                child: Text(context.l10n.pawOnlineAgent),
+              ),
             Expanded(
               child: Center(
                 child: Container(

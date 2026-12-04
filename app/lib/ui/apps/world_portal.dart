@@ -330,7 +330,12 @@ class _WorldPortalState extends ConsumerState<WorldPortal> {
           ],
         ),
         // G1-03: singleton sheet host overlay (same route, no push).
-        PawAgentSheetHost(newChatRequested: widget.pawAgentNewChatRequested),
+        PawAgentSheetHost(
+          newChatRequested: widget.pawAgentNewChatRequested,
+          onOpenOnlineAgent: () => Navigator.of(context).push<void>(
+            MaterialPageRoute<void>(builder: (_) => const PawAppPage.onlineAgent()),
+          ),
+        ),
       ],
     );
   }

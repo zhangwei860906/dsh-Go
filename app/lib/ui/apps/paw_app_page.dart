@@ -13,14 +13,23 @@ import 'paw_agent_sheet_host.dart';
 /// An isolated app surface: no DSH Web layout CSS, toolbar overlay or timed
 /// reload is injected into PAW's trading UI.
 class PawAppPage extends ConsumerStatefulWidget {
-  const PawAppPage({super.key, this.workbench = false, this.active = true, this.onExit});
+  const PawAppPage({super.key, this.workbench = false, this.active = true, this.onExit})
+      : onlineAgent = false;
+
+  const PawAppPage.onlineAgent({super.key}) : workbench = false, active = true, onExit = null, onlineAgent = true;
+
+  final bool onlineAgent;
 
   final bool workbench;
   final bool active;
   final VoidCallback? onExit;
 
   static final Uri workbenchEntry = Uri.parse('https://paw-workbench-mobile-20261114.zw259577304.chatgpt.site/');
-  Uri get startUri => workbench ? workbenchEntry : entry;
+  static final Uri onlineAgentEntry = entry.resolve('/v2/agent-ui/index.html?project=trading&route=agent');
+  Uri get startUri => onlineAgent ? onlineAgentEntry : workbench ? workbenchEntry : entry;
+  Uri get loginUri => entry.resolve('/v2/agent-ui/login').replace(
+    queryParameters: {'next': startUri.path + (startUri.hasQuery ? '?' + startUri.query : '')},
+  );
 
   static final Uri entry = Uri.parse('https://paw-43-106-15-201.sslip.io/paw/mobile');
 
@@ -105,7 +114,7 @@ class _PawAppPageState extends ConsumerState<PawAppPage> {
       // agent. The singleton sheet host consumes it; the payload carries the
       // G2 envelope placeholder fields (`context`). Orb-side JS is described
       // in `patch-paw-orb.md` for the lead to merge into the paw repo.
-      if (!widget.workbench) {
+      if (!widget.workbench && !widget.onlineAgent) {
         await _web.addJavaScriptChannel('PawAgentOpen', onMessageReceived: _onPawAgentOpen);
       }
       await _web.setNavigationDelegate(
@@ -223,7 +232,9 @@ class _PawAppPageState extends ConsumerState<PawAppPage> {
     }
     if (uri == null || !PawAppPage._isPawUri(uri)) return _BackTarget.host;
     final path = uri.path.endsWith('/') ? uri.path.substring(0, uri.path.length - 1) : uri.path;
-    if (path == '/v2/agent-ui/login') return _BackTarget.host;
+    if (path == '/v2/agent-ui/login' || (widget.onlineAgent && path == PawAppPage.onlineAgentEntry.path)) {
+      return _BackTarget.host;
+    }
     if (path == PawAppPage.entry.path || path == '/paw/mobile/index.html') {
       // The mobile shell pushes same-URL history for tabs, charts and dialogs.
       // Its depth zero is the boundary even when a login precedes it in WebKit.
@@ -248,7 +259,7 @@ class _PawAppPageState extends ConsumerState<PawAppPage> {
     // G1-09: while the singleton sheet is visible it owns system back; the
     // trading history must not step at the same time (the sheet's PopScope
     // receives the same blocked pop and collapses itself).
-    if (PawAgentSheetHost.isVisible) return;
+    if (PawAgentSheetHost.isVisible && !widget.onlineAgent) return;
     if (_handlingBack || !_isCurrent) return;
     final now = DateTime.now();
     final last = _lastBackAt;
@@ -326,6 +337,9 @@ class _PawAppPageState extends ConsumerState<PawAppPage> {
         if (!didPop && widget.active) unawaited(_back());
       },
       child: Scaffold(
+        appBar: widget.onlineAgent
+            ? AppBar(title: Text(l10n.pawOnlineAgent), leading: CloseButton(onPressed: _exit))
+            : null,
         // PAW owns the entire visible page. Do not add a DSH toolbar above
         // its trading UI; the iOS leading-edge gesture and system back route
         // through the same history-aware handler.
@@ -404,11 +418,7 @@ class _PawAppPageState extends ConsumerState<PawAppPage> {
                             ] else ...<Widget>[
                               FilledButton(
                                 onPressed: () => unawaited(
-                                  _loadTradingPage(
-                                    _authRequired
-                                        ? PawAppPage.entry.resolve('/v2/agent-ui/login?next=%2Fpaw%2Fmobile')
-                                        : PawAppPage.entry,
-                                  ),
+                                  _loadTradingPage(_authRequired ? widget.loginUri : widget.startUri),
                                 ),
                                 child: Text(_authRequired ? l10n.pawTradingLogin : l10n.commonRetry),
                               ),
