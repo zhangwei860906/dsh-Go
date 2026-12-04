@@ -1,6 +1,5 @@
 // PAW trading entry: the DSH host owner handoff is one navigation, and every
 // failure falls back to the existing PAW Owner sign-in with an explicit retry.
-import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -16,8 +15,6 @@ import '../../web/support/fake_webview.dart';
 
 import 'package:dsh_app/ui/apps/paw_app_page.dart';
 import 'package:dsh_app/ui/apps/paw_trading_entry.dart';
-
-const _noHost = PawTradingEntryException(PawTradingEntryCode.noHost);
 
 void main() {
   group('PawTradingEntry', () {
@@ -163,219 +160,41 @@ void main() {
     late FakeWebViewPlatform platform;
     setUp(() => WebViewPlatform.instance = platform = FakeWebViewPlatform());
 
-    Future<void> pumpPage(WidgetTester tester, PawTradingHandoffResolver resolver, {bool requireLogin = true}) async {
-      await tester.pumpWidget(
-        ProviderScope(
-          child: MaterialApp(
-            home: PawAppPage(
-              handoffResolver: resolver,
-              // The page always navigates PawAppPage.entry in production; the
-              // resolver decides whether a handoff replaces it.
-            ),
-          ),
-        ),
-      );
+    Future<void> pumpPage(WidgetTester tester) async {
+      await tester.pumpWidget(const ProviderScope(child: MaterialApp(home: PawAppPage())));
       await tester.pump();
-      if (requireLogin) {
-        await platform.controller.delegate!.onNavigationRequest!.call(
-          NavigationRequest(
-            url: PawAppPage.entry.resolve('/v2/agent-ui/login?next=%2Fpaw%2Fmobile').toString(),
-            isMainFrame: true,
-          ),
+    }
+
+    testWidgets('direct entry and repeated Owner redirects keep the native header empty', (tester) async {
+      await pumpPage(tester);
+      final login = PawAppPage.entry.resolve('/v2/agent-ui/login?next=%2Fpaw%2Fmobile');
+      for (var attempt = 0; attempt < 2; attempt++) {
+        final result = await platform.controller.delegate!.onNavigationRequest!(
+          NavigationRequest(url: login.toString(), isMainFrame: true),
         );
-        await tester.pump();
+        expect(result, NavigationDecision.navigate);
       }
-    }
-
-    testWidgets('valid PAW session opens without waiting for the DSH host', (tester) async {
-      var calls = 0;
-      final stalled = Completer<Uri?>();
-      await pumpPage(tester, (_) {
-        calls++;
-        return stalled.future;
-      }, requireLogin: false);
+      platform.controller.start();
+      platform.controller.finish();
+      await tester.pumpAndSettle();
       expect(platform.controller.loads, [PawAppPage.entry]);
-      expect(calls, 0, reason: 'an existing PAW session must not wait behind a six-second host timeout');
-      platform.controller.start();
-      platform.controller.finish();
-      await tester.pumpAndSettle();
-      expect(find.text('自动登录未完成；仍可使用原 PAW Owner 账号登录。'), findsNothing);
-      stalled.complete(null);
+      expect(find.byType(TextButton), findsNothing);
+      expect(tester.getTopLeft(find.byType(WebViewWidget)).dy, 0);
     });
 
-    testWidgets('a rejected handoff never retries itself on the next login redirect', (tester) async {
-      var calls = 0;
-      await pumpPage(tester, (_) async {
-        calls++;
-        throw _noHost;
-      });
-      final decision = await platform.controller.delegate!.onNavigationRequest!.call(
-        NavigationRequest(url: PawAppPage.entry.resolve('/v2/agent-ui/login').toString(), isMainFrame: true),
-      );
-      expect(decision, NavigationDecision.navigate);
-      expect(calls, 1);
-      expect(platform.controller.loads, [PawAppPage.entry]);
-    });
-
-    testWidgets('a late host handoff cannot replace a newer PAW navigation', (tester) async {
-      final pending = Completer<Uri?>();
-      await pumpPage(tester, (_) => pending.future, requireLogin: false);
-      final web = platform.controller;
-      final decision = web.delegate!.onNavigationRequest!.call(
-        NavigationRequest(url: PawAppPage.entry.resolve('/v2/agent-ui/login').toString(), isMainFrame: true),
-      );
-      await tester.pump();
-      await web.delegate!.onNavigationRequest!.call(
-        NavigationRequest(url: PawAppPage.entry.resolve('/paw/trading').toString(), isMainFrame: true),
-      );
-      pending.complete(PawAppPage.entry.resolve('/paw/sso/enter?ticket=t'));
-      expect(await decision, NavigationDecision.prevent);
-      expect(web.loads, [PawAppPage.entry]);
-    });
-
-    testWidgets('disposing PAW during a handoff never navigates the released view', (tester) async {
-      final pending = Completer<Uri?>();
-      await pumpPage(tester, (_) => pending.future, requireLogin: false);
-      final web = platform.controller;
-      final decision = web.delegate!.onNavigationRequest!.call(
-        NavigationRequest(url: PawAppPage.entry.resolve('/v2/agent-ui/login').toString(), isMainFrame: true),
-      );
-      await tester.pump();
-      await tester.pumpWidget(const SizedBox.shrink());
-      pending.complete(PawAppPage.entry.resolve('/paw/sso/enter?ticket=t'));
-      expect(await decision, NavigationDecision.prevent);
-      expect(web.loads, [PawAppPage.entry]);
-      expect(tester.takeException(), isNull);
-    });
-
-    testWidgets('a late failed handoff cannot mark a newer page as unauthenticated', (tester) async {
-      final pending = Completer<Uri?>();
-      await pumpPage(tester, (_) => pending.future, requireLogin: false);
-      final web = platform.controller;
-      final decision = web.delegate!.onNavigationRequest!.call(
-        NavigationRequest(url: PawAppPage.entry.resolve('/v2/agent-ui/login').toString(), isMainFrame: true),
-      );
-      await tester.pump();
-      await web.delegate!.onNavigationRequest!.call(
-        NavigationRequest(url: PawAppPage.entry.toString(), isMainFrame: true),
-      );
-      web.start();
-      web.finish();
-      pending.completeError(_noHost);
-      expect(await decision, NavigationDecision.prevent);
-      await tester.pumpAndSettle();
-      expect(find.text('自动登录未完成；仍可使用原 PAW Owner 账号登录。'), findsNothing);
-      expect(web.loads, [PawAppPage.entry]);
-    });
-    testWidgets('loads the one-time handoff exactly once', (tester) async {
-      var calls = 0;
-      await pumpPage(tester, (connection) async {
-        calls++;
-        return Uri.parse('https://paw-43-106-15-201.sslip.io/paw/sso/enter?ticket=t');
-      });
-      expect(calls, 1);
-      expect(platform.controller.loads, [
-        PawAppPage.entry,
-        Uri.parse('https://paw-43-106-15-201.sslip.io/paw/sso/enter?ticket=t'),
-      ]);
-      platform.controller.start();
-      platform.controller.finish();
-      await tester.pumpAndSettle();
-      expect(find.text('自动登录未完成；仍可使用原 PAW Owner 账号登录。'), findsNothing);
-    });
-
-    testWidgets('handoff failure keeps the direct PAW entry and offers retry', (tester) async {
-      var calls = 0;
-      await pumpPage(tester, (connection) async {
-        calls++;
-        if (calls == 1) throw _noHost;
-        return Uri.parse('https://paw-43-106-15-201.sslip.io/paw/sso/enter?ticket=t');
-      });
-      expect(platform.controller.loads, [PawAppPage.entry]);
-      expect(find.text('自动登录未完成；仍可使用原 PAW Owner 账号登录。'), findsOneWidget);
-      await tester.tap(find.widgetWithText(TextButton, '重试'));
-      await tester.pump();
-      expect(calls, 2);
-      expect(platform.controller.loads.last.path, '/paw/sso/enter');
-    });
-
-    for (final width in [320.0, 390.0, 430.0]) {
-      testWidgets('handoff notice reserves space above the retained page at $width', (tester) async {
-        await tester.binding.setSurfaceSize(Size(width, 844));
-        addTearDown(() => tester.binding.setSurfaceSize(null));
-        await pumpPage(tester, (_) async => throw _noHost);
-        platform.controller.start();
-        platform.controller.finish();
-        await tester.pumpAndSettle();
-        final notice = find.text('自动登录未完成；仍可使用原 PAW Owner 账号登录。');
-        final page = find.byKey(fakeWebViewKey);
-        final element = tester.element(page);
-        expect(
-          tester.getRect(notice).bottom,
-          lessThanOrEqualTo(tester.getRect(page).top),
-          reason: 'login guidance must not cover the page tabs or intercept their taps',
-        );
-        expect(tester.getSize(page).height, greaterThan(500));
-        platform.controller.post('PawOwnerSession', '{"generation":2,"authenticated":true}');
-        await tester.pumpAndSettle();
-        expect(notice, findsNothing);
-        expect(
-          identical(tester.element(page), element),
-          isTrue,
-          reason: 'clearing the notice must retain the same platform view',
-        );
-        expect(platform.controllers, hasLength(1));
-        expect(platform.controller.loads, [PawAppPage.entry]);
-        expect(tester.takeException(), isNull);
-      });
-    }
-
-    testWidgets('existing Owner session clears a failed handoff banner', (tester) async {
-      await pumpPage(tester, (_) async => throw _noHost);
-      platform.controller.start();
-      platform.controller.finish();
-      await tester.pumpAndSettle();
-      expect(find.text('自动登录未完成；仍可使用原 PAW Owner 账号登录。'), findsOneWidget);
-      expect(platform.controller.scripts.last, contains('/api/agent-ui/file/v1/session'));
-      platform.controller.post('PawOwnerSession', '{"generation":2,"authenticated":true}');
-      await tester.pumpAndSettle();
-      expect(find.text('自动登录未完成；仍可使用原 PAW Owner 账号登录。'), findsNothing);
-      expect(platform.controller.loads, [PawAppPage.entry]);
-    });
-
-    testWidgets('expired, malformed and previous-navigation replies retain login guidance', (tester) async {
-      await pumpPage(tester, (_) async => throw _noHost);
-      platform.controller.start();
-      platform.controller.finish();
-      await tester.pumpAndSettle();
-      platform.controller.post('PawOwnerSession', '{"generation":2,"authenticated":false}');
-      platform.controller.post('PawOwnerSession', 'invalid');
-      platform.controller.start();
-      platform.controller.post('PawOwnerSession', '{"generation":2,"authenticated":true}');
-      platform.controller.finish();
-      platform.controller.post('PawOwnerSession', '{"generation":2,"authenticated":true}');
-      await tester.pumpAndSettle();
-      expect(find.text('自动登录未完成；仍可使用原 PAW Owner 账号登录。'), findsOneWidget);
-      platform.controller.post('PawOwnerSession', '{"generation":4,"authenticated":true}');
-      await tester.pumpAndSettle();
-      expect(find.text('自动登录未完成；仍可使用原 PAW Owner 账号登录。'), findsNothing);
-    });
-
-    testWidgets('main-document 401 offers PAW owner sign-in without looping', (tester) async {
-      await pumpPage(
-        tester,
-        (connection) async => Uri.parse('https://paw-43-106-15-201.sslip.io/paw/sso/enter?ticket=t'),
-      );
+    testWidgets('authentication failure offers manual Owner login', (tester) async {
+      await pumpPage(tester);
       platform.controller.start();
       platform.controller.delegate!.onHttpError!.call(
         platform_api.HttpResponseError(response: const platform_api.WebResourceResponse(uri: null, statusCode: 401)),
       );
       await tester.pumpAndSettle();
-      expect(find.text('自动登录未完成；仍可使用原 PAW Owner 账号登录。'), findsOneWidget);
       await tester.tap(find.widgetWithText(FilledButton, '使用 PAW 账号登录'));
       await tester.pump();
-      expect(platform.controller.loads.last, PawAppPage.entry);
-      expect(platform.controller.loads.length, 3);
+      expect(platform.controller.loads, [
+        PawAppPage.entry,
+        PawAppPage.entry.resolve('/v2/agent-ui/login?next=%2Fpaw%2Fmobile'),
+      ]);
     });
   });
 }
