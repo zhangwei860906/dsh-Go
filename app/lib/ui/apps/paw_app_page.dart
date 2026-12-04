@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:dsh_client/dsh_client.dart';
 import 'package:flutter/material.dart';
@@ -76,6 +77,7 @@ class _PawAppPageState extends ConsumerState<PawAppPage> {
   bool _loginMode = false;
   bool _authRequired = false;
   String? _handoffFailure;
+  int _sessionProbeGeneration = 0;
   int _progress = 0;
   bool _handlingBack = false;
   DateTime? _lastBackAt;
@@ -148,6 +150,7 @@ class _PawAppPageState extends ConsumerState<PawAppPage> {
       // in `patch-paw-orb.md` for the lead to merge into the paw repo.
       if (!widget.workbench) {
         await _web.addJavaScriptChannel('PawAgentOpen', onMessageReceived: _onPawAgentOpen);
+        await _web.addJavaScriptChannel('PawOwnerSession', onMessageReceived: _onOwnerSession);
       }
       await _web.setNavigationDelegate(
         NavigationDelegate(
@@ -180,6 +183,7 @@ class _PawAppPageState extends ConsumerState<PawAppPage> {
             // query from retained state; the PAW server already consumed it.
             if (uri != null && uri.path == '/paw/sso/enter') uri = uri.replace(query: '');
             _mainUri = uri;
+            _sessionProbeGeneration++;
             _chooser.invalidate();
             setState(() {
               _loading = true;
@@ -203,6 +207,9 @@ class _PawAppPageState extends ConsumerState<PawAppPage> {
                 _authRequired = false;
               }
             });
+            if (!widget.workbench && _handoffFailure != null && PawAppPage._isPawUri(uri)) {
+              unawaited(_checkOwnerSession());
+            }
           },
           onHttpError: (error) {
             if (!mounted) return;
@@ -240,6 +247,51 @@ class _PawAppPageState extends ConsumerState<PawAppPage> {
           _failed = true;
         });
       }
+    }
+  }
+
+  // Use the WebView's existing HttpOnly session. Only a verified boolean
+  // crosses the bridge; cookies and the session response remain in WebKit.
+  Future<void> _checkOwnerSession() async {
+    final generation = ++_sessionProbeGeneration;
+    try {
+      await _web.runJavaScript("""
+        (() => {
+          if (location.origin !== 'https://paw-43-106-15-201.sslip.io') return;
+          const controller = new AbortController();
+          const timer = setTimeout(() => controller.abort(), 5000);
+          fetch('/api/agent-ui/file/v1/session', {
+            credentials: 'same-origin', cache: 'no-store', signal: controller.signal
+          }).then(async response => {
+            if (!response.ok || response.redirected) return;
+            const session = await response.json();
+            if (session.ok === true && session.authMode === 'account' &&
+                session.paired === true && session.scope === 'apps/paw-agent-ui') {
+              PawOwnerSession.postMessage(JSON.stringify({
+                generation: $generation, authenticated: true
+              }));
+            }
+          }).catch(() => {}).finally(() => clearTimeout(timer));
+        })();
+      """);
+    } on Object {
+      // A failed probe preserves the original login guidance and retry action.
+    }
+  }
+
+  void _onOwnerSession(JavaScriptMessage message) {
+    if (!mounted || widget.workbench || _failed || _loading ||
+        !PawAppPage._isPawUri(_mainUri)) {
+      return;
+    }
+    try {
+      final value = jsonDecode(message.message);
+      if (value is Map && value['generation'] == _sessionProbeGeneration &&
+          value['authenticated'] == true && _handoffFailure != null) {
+        setState(() => _handoffFailure = null);
+      }
+    } on FormatException {
+      // Ignore malformed page messages.
     }
   }
 

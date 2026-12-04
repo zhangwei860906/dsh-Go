@@ -193,6 +193,37 @@ void main() {
       expect(platform.controller.loads.last.path, '/paw/sso/enter');
     });
 
+    testWidgets('existing Owner session clears a failed handoff banner', (tester) async {
+      await pumpPage(tester, (_) async => throw _noHost);
+      platform.controller.start();
+      platform.controller.finish();
+      await tester.pumpAndSettle();
+      expect(find.text('自动登录未完成；仍可使用原 PAW Owner 账号登录。'), findsOneWidget);
+      expect(platform.controller.scripts.last, contains('/api/agent-ui/file/v1/session'));
+      platform.controller.post('PawOwnerSession', '{"generation":2,"authenticated":true}');
+      await tester.pumpAndSettle();
+      expect(find.text('自动登录未完成；仍可使用原 PAW Owner 账号登录。'), findsNothing);
+      expect(platform.controller.loads, [PawAppPage.entry]);
+    });
+
+    testWidgets('expired, malformed and previous-navigation replies retain login guidance', (tester) async {
+      await pumpPage(tester, (_) async => throw _noHost);
+      platform.controller.start();
+      platform.controller.finish();
+      await tester.pumpAndSettle();
+      platform.controller.post('PawOwnerSession', '{"generation":2,"authenticated":false}');
+      platform.controller.post('PawOwnerSession', 'invalid');
+      platform.controller.start();
+      platform.controller.post('PawOwnerSession', '{"generation":2,"authenticated":true}');
+      platform.controller.finish();
+      platform.controller.post('PawOwnerSession', '{"generation":2,"authenticated":true}');
+      await tester.pumpAndSettle();
+      expect(find.text('自动登录未完成；仍可使用原 PAW Owner 账号登录。'), findsOneWidget);
+      platform.controller.post('PawOwnerSession', '{"generation":4,"authenticated":true}');
+      await tester.pumpAndSettle();
+      expect(find.text('自动登录未完成；仍可使用原 PAW Owner 账号登录。'), findsNothing);
+    });
+
     testWidgets('main-document 401 offers PAW owner sign-in without looping', (tester) async {
       await pumpPage(tester, (connection) async => Uri.parse('https://paw-43-106-15-201.sslip.io/paw/sso/enter?ticket=t'));
       platform.controller.start();

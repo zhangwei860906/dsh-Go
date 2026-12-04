@@ -65,6 +65,8 @@ void main() {
       web.finish();
       await tester.pumpAndSettle();
       expect(find.byType(AppBar), findsNothing);
+      // Navigation assertions below observe actions after the initial session probe.
+      web.scripts.clear();
       return web;
     }
 
