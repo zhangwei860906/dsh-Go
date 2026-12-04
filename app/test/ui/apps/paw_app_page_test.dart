@@ -114,7 +114,10 @@ void main() {
       expect(find.byKey(fakeWebViewKey), findsNothing);
       expect(web.loads, [PawAppPage.entry]);
       expect(web.reloads, 0);
-      expect(find.byType(FilledButton), findsNWidgets(2));
+      expect(find.byType(FilledButton), findsOneWidget);
+      await tester.tap(find.byType(FilledButton));
+      await tester.pump();
+      expect(web.loads, [PawAppPage.entry, PawAppPage.entry]);
     });
 
     testWidgets('edge swipe returns from the trading agent in the same WebView', (tester) async {
