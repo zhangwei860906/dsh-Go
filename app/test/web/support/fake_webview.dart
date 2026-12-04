@@ -129,6 +129,7 @@ class FakeWebViewController extends PlatformWebViewController {
 class FakeNavigationDelegate extends PlatformNavigationDelegate {
   FakeNavigationDelegate(super.params) : super.implementation();
 
+  NavigationRequestCallback? onNavigationRequest;
   PageEventCallback? onPageStarted;
   PageEventCallback? onPageFinished;
   ProgressCallback? onProgress;
@@ -136,7 +137,8 @@ class FakeNavigationDelegate extends PlatformNavigationDelegate {
   HttpResponseErrorCallback? onHttpError;
 
   @override
-  Future<void> setOnNavigationRequest(NavigationRequestCallback onNavigationRequest) async {}
+  Future<void> setOnNavigationRequest(NavigationRequestCallback onNavigationRequest) async =>
+      this.onNavigationRequest = onNavigationRequest;
 
   @override
   Future<void> setOnPageStarted(PageEventCallback onPageStarted) async => this.onPageStarted = onPageStarted;

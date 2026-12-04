@@ -79,6 +79,8 @@ class _PawAppPageState extends ConsumerState<PawAppPage> {
   String? _handoffFailure;
   int _sessionProbeGeneration = 0;
   int _progress = 0;
+  bool _handoffAttempted = false;
+  int _entryNavigationEpoch = 0;
   bool _handlingBack = false;
   DateTime? _lastBackAt;
   double _edgeDragDistance = 0;
@@ -98,6 +100,8 @@ class _PawAppPageState extends ConsumerState<PawAppPage> {
   /// existing PAW entry still opens and shows PAW's own Owner sign-in.
   Future<Uri> _resolveEntry() async {
     if (widget.workbench) return widget.startUri;
+    final epoch = _entryNavigationEpoch;
+    String? failure;
     _handoffFailure = null;
     try {
       final resolver = widget.handoffResolver;
@@ -109,11 +113,16 @@ class _PawAppPageState extends ConsumerState<PawAppPage> {
       }
       if (resolved != null) return resolved;
     } on PawTradingEntryException catch (error) {
-      _handoffFailure = error.code.name;
+      failure = error.code.name;
     } on Object {
-      _handoffFailure = PawTradingEntryCode.invalid.name;
+      failure = PawTradingEntryCode.invalid.name;
     }
-    if (mounted) setState(() => _loading = false);
+    if (mounted && epoch == _entryNavigationEpoch) {
+      setState(() {
+        _handoffFailure = failure;
+        _loading = false;
+      });
+    }
     return widget.startUri;
   }
 
@@ -125,11 +134,13 @@ class _PawAppPageState extends ConsumerState<PawAppPage> {
       _authRequired = false;
       _handoffFailure = null;
     });
-    await _start();
+    await _start(handoff: true);
   }
 
   Future<void> _useDirectEntry() async {
     if (!mounted) return;
+    _handoffAttempted = true;
+    _entryNavigationEpoch++;
     setState(() {
       _failed = false;
       _loading = true;
@@ -139,7 +150,9 @@ class _PawAppPageState extends ConsumerState<PawAppPage> {
     await _web.loadRequest(widget.startUri);
   }
 
-  Future<void> _start() async {
+  Future<void> _start({bool handoff = false}) async {
+    _handoffAttempted = handoff;
+    final epoch = ++_entryNavigationEpoch;
     try {
       await _web.setJavaScriptMode(JavaScriptMode.unrestricted);
       await _chooser.attach(_web);
@@ -154,7 +167,8 @@ class _PawAppPageState extends ConsumerState<PawAppPage> {
       }
       await _web.setNavigationDelegate(
         NavigationDelegate(
-          onNavigationRequest: (request) {
+          onNavigationRequest: (request) async {
+            final epoch = request.isMainFrame ? ++_entryNavigationEpoch : _entryNavigationEpoch;
             if (widget.workbench && request.isMainFrame) {
               final uri = Uri.tryParse(request.url);
               if (uri != null && PawAppPage.workbenchSignInHosts.contains(uri.host)) {
@@ -171,6 +185,31 @@ class _PawAppPageState extends ConsumerState<PawAppPage> {
             final decision = widget.workbench
                 ? PawAppPage.workbenchNavigationPolicy(request)
                 : PawAppPage.navigationPolicy(request);
+            if (!widget.workbench &&
+                request.isMainFrame &&
+                decision == NavigationDecision.navigate &&
+                !_handoffAttempted &&
+                Uri.tryParse(request.url)?.path == '/v2/agent-ui/login') {
+              // First use WebKit's existing PAW session. Only a real redirect
+              // to Owner login needs a DSH host handoff; a slow/disconnected
+              // host must not delay an already authenticated trading page.
+              _handoffAttempted = true;
+              final entry = await _resolveEntry();
+              if (!mounted || epoch != _entryNavigationEpoch) return NavigationDecision.prevent;
+              if (entry != widget.startUri) {
+                try {
+                  await _web.loadRequest(entry);
+                } on Object {
+                  if (mounted) {
+                    setState(() {
+                      _failed = true;
+                      _loading = false;
+                    });
+                  }
+                }
+                return NavigationDecision.prevent;
+              }
+            }
             if (decision == NavigationDecision.prevent && request.isMainFrame) {
               _offerExternal(request.url);
             }
@@ -239,7 +278,9 @@ class _PawAppPageState extends ConsumerState<PawAppPage> {
           },
         ),
       );
-      await _web.loadRequest(await _resolveEntry());
+      final entry = handoff ? await _resolveEntry() : widget.startUri;
+      if (!mounted || epoch != _entryNavigationEpoch) return;
+      await _web.loadRequest(entry);
     } on Object {
       if (mounted) {
         setState(() {
@@ -280,14 +321,15 @@ class _PawAppPageState extends ConsumerState<PawAppPage> {
   }
 
   void _onOwnerSession(JavaScriptMessage message) {
-    if (!mounted || widget.workbench || _failed || _loading ||
-        !PawAppPage._isPawUri(_mainUri)) {
+    if (!mounted || widget.workbench || _failed || _loading || !PawAppPage._isPawUri(_mainUri)) {
       return;
     }
     try {
       final value = jsonDecode(message.message);
-      if (value is Map && value['generation'] == _sessionProbeGeneration &&
-          value['authenticated'] == true && _handoffFailure != null) {
+      if (value is Map &&
+          value['generation'] == _sessionProbeGeneration &&
+          value['authenticated'] == true &&
+          _handoffFailure != null) {
         setState(() => _handoffFailure = null);
       }
     } on FormatException {
@@ -307,7 +349,8 @@ class _PawAppPageState extends ConsumerState<PawAppPage> {
   Future<_BackTarget> _backTarget() async {
     final uri = Uri.tryParse(await _web.currentUrl() ?? '');
     if (widget.workbench) {
-      if (uri == null || (uri.host != PawAppPage.workbenchEntry.host && !PawAppPage.workbenchSignInHosts.contains(uri.host))) {
+      if (uri == null ||
+          (uri.host != PawAppPage.workbenchEntry.host && !PawAppPage.workbenchSignInHosts.contains(uri.host))) {
         return _BackTarget.host;
       }
       if (uri.host != PawAppPage.workbenchEntry.host) return _BackTarget.host;

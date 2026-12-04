@@ -1,5 +1,6 @@
 // PAW trading entry: the DSH host owner handoff is one navigation, and every
 // failure falls back to the existing PAW Owner sign-in with an explicit retry.
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -44,11 +45,8 @@ void main() {
       HttpOverrides.global = savedOverrides;
     });
 
-    PawTradingEntry entry({Duration timeout = const Duration(seconds: 2)}) => PawTradingEntry(
-          entry: origin.resolve('/paw/mobile'),
-          connection: DshConnection(origin),
-          timeout: timeout,
-        );
+    PawTradingEntry entry({Duration timeout = const Duration(seconds: 2)}) =>
+        PawTradingEntry(entry: origin.resolve('/paw/mobile'), connection: DshConnection(origin), timeout: timeout);
 
     void reply(HttpRequest request, Map<String, Object?> body, {int status = 200}) {
       request.response
@@ -83,15 +81,19 @@ void main() {
         request.response.statusCode = 401;
         request.response.close();
       };
-      await expectLater(entry().resolve(), throwsA(isA<PawTradingEntryException>()
-          .having((e) => e.code, 'code', PawTradingEntryCode.unauthorized)));
+      await expectLater(
+        entry().resolve(),
+        throwsA(isA<PawTradingEntryException>().having((e) => e.code, 'code', PawTradingEntryCode.unauthorized)),
+      );
 
       responder = (request) {
         request.response.statusCode = 404;
         request.response.close();
       };
-      await expectLater(entry().resolve(), throwsA(isA<PawTradingEntryException>()
-          .having((e) => e.code, 'code', PawTradingEntryCode.routeUnavailable)));
+      await expectLater(
+        entry().resolve(),
+        throwsA(isA<PawTradingEntryException>().having((e) => e.code, 'code', PawTradingEntryCode.routeUnavailable)),
+      );
 
       final closed = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
       final dead = closed.port;
@@ -101,8 +103,10 @@ void main() {
         connection: DshConnection(Uri.parse('http://127.0.0.1:$dead')),
         timeout: const Duration(seconds: 1),
       );
-      await expectLater(refused.resolve(), throwsA(isA<PawTradingEntryException>()
-          .having((e) => e.code, 'code', PawTradingEntryCode.unreachable)));
+      await expectLater(
+        refused.resolve(),
+        throwsA(isA<PawTradingEntryException>().having((e) => e.code, 'code', PawTradingEntryCode.unreachable)),
+      );
     });
 
     test('refuses expired, foreign-origin and wrong-audience handoffs', () async {
@@ -134,8 +138,16 @@ void main() {
       ];
       for (final body in cases) {
         responder = (request) => reply(request, body);
-        await expectLater(entry().resolve(), throwsA(isA<PawTradingEntryException>()
-            .having((e) => e.code, 'code', anyOf(PawTradingEntryCode.invalid, PawTradingEntryCode.expired))));
+        await expectLater(
+          entry().resolve(),
+          throwsA(
+            isA<PawTradingEntryException>().having(
+              (e) => e.code,
+              'code',
+              anyOf(PawTradingEntryCode.invalid, PawTradingEntryCode.expired),
+            ),
+          ),
+        );
       }
     });
 
@@ -151,19 +163,110 @@ void main() {
     late FakeWebViewPlatform platform;
     setUp(() => WebViewPlatform.instance = platform = FakeWebViewPlatform());
 
-    Future<void> pumpPage(WidgetTester tester, PawTradingHandoffResolver resolver) async {
-      await tester.pumpWidget(ProviderScope(
-        child: MaterialApp(
-          home: PawAppPage(
-            handoffResolver: resolver,
-            // The page always navigates PawAppPage.entry in production; the
-            // resolver decides whether a handoff replaces it.
+    Future<void> pumpPage(WidgetTester tester, PawTradingHandoffResolver resolver, {bool requireLogin = true}) async {
+      await tester.pumpWidget(
+        ProviderScope(
+          child: MaterialApp(
+            home: PawAppPage(
+              handoffResolver: resolver,
+              // The page always navigates PawAppPage.entry in production; the
+              // resolver decides whether a handoff replaces it.
+            ),
           ),
         ),
-      ));
+      );
       await tester.pump();
+      if (requireLogin) {
+        await platform.controller.delegate!.onNavigationRequest!.call(
+          NavigationRequest(
+            url: PawAppPage.entry.resolve('/v2/agent-ui/login?next=%2Fpaw%2Fmobile').toString(),
+            isMainFrame: true,
+          ),
+        );
+        await tester.pump();
+      }
     }
 
+    testWidgets('valid PAW session opens without waiting for the DSH host', (tester) async {
+      var calls = 0;
+      final stalled = Completer<Uri?>();
+      await pumpPage(tester, (_) {
+        calls++;
+        return stalled.future;
+      }, requireLogin: false);
+      expect(platform.controller.loads, [PawAppPage.entry]);
+      expect(calls, 0, reason: 'an existing PAW session must not wait behind a six-second host timeout');
+      platform.controller.start();
+      platform.controller.finish();
+      await tester.pumpAndSettle();
+      expect(find.text('自动登录未完成；仍可使用原 PAW Owner 账号登录。'), findsNothing);
+      stalled.complete(null);
+    });
+
+    testWidgets('a rejected handoff never retries itself on the next login redirect', (tester) async {
+      var calls = 0;
+      await pumpPage(tester, (_) async {
+        calls++;
+        throw _noHost;
+      });
+      final decision = await platform.controller.delegate!.onNavigationRequest!.call(
+        NavigationRequest(url: PawAppPage.entry.resolve('/v2/agent-ui/login').toString(), isMainFrame: true),
+      );
+      expect(decision, NavigationDecision.navigate);
+      expect(calls, 1);
+      expect(platform.controller.loads, [PawAppPage.entry]);
+    });
+
+    testWidgets('a late host handoff cannot replace a newer PAW navigation', (tester) async {
+      final pending = Completer<Uri?>();
+      await pumpPage(tester, (_) => pending.future, requireLogin: false);
+      final web = platform.controller;
+      final decision = web.delegate!.onNavigationRequest!.call(
+        NavigationRequest(url: PawAppPage.entry.resolve('/v2/agent-ui/login').toString(), isMainFrame: true),
+      );
+      await tester.pump();
+      await web.delegate!.onNavigationRequest!.call(
+        NavigationRequest(url: PawAppPage.entry.resolve('/paw/trading').toString(), isMainFrame: true),
+      );
+      pending.complete(PawAppPage.entry.resolve('/paw/sso/enter?ticket=t'));
+      expect(await decision, NavigationDecision.prevent);
+      expect(web.loads, [PawAppPage.entry]);
+    });
+
+    testWidgets('disposing PAW during a handoff never navigates the released view', (tester) async {
+      final pending = Completer<Uri?>();
+      await pumpPage(tester, (_) => pending.future, requireLogin: false);
+      final web = platform.controller;
+      final decision = web.delegate!.onNavigationRequest!.call(
+        NavigationRequest(url: PawAppPage.entry.resolve('/v2/agent-ui/login').toString(), isMainFrame: true),
+      );
+      await tester.pump();
+      await tester.pumpWidget(const SizedBox.shrink());
+      pending.complete(PawAppPage.entry.resolve('/paw/sso/enter?ticket=t'));
+      expect(await decision, NavigationDecision.prevent);
+      expect(web.loads, [PawAppPage.entry]);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('a late failed handoff cannot mark a newer page as unauthenticated', (tester) async {
+      final pending = Completer<Uri?>();
+      await pumpPage(tester, (_) => pending.future, requireLogin: false);
+      final web = platform.controller;
+      final decision = web.delegate!.onNavigationRequest!.call(
+        NavigationRequest(url: PawAppPage.entry.resolve('/v2/agent-ui/login').toString(), isMainFrame: true),
+      );
+      await tester.pump();
+      await web.delegate!.onNavigationRequest!.call(
+        NavigationRequest(url: PawAppPage.entry.toString(), isMainFrame: true),
+      );
+      web.start();
+      web.finish();
+      pending.completeError(_noHost);
+      expect(await decision, NavigationDecision.prevent);
+      await tester.pumpAndSettle();
+      expect(find.text('自动登录未完成；仍可使用原 PAW Owner 账号登录。'), findsNothing);
+      expect(web.loads, [PawAppPage.entry]);
+    });
     testWidgets('loads the one-time handoff exactly once', (tester) async {
       var calls = 0;
       await pumpPage(tester, (connection) async {
@@ -171,7 +274,10 @@ void main() {
         return Uri.parse('https://paw-43-106-15-201.sslip.io/paw/sso/enter?ticket=t');
       });
       expect(calls, 1);
-      expect(platform.controller.loads, [Uri.parse('https://paw-43-106-15-201.sslip.io/paw/sso/enter?ticket=t')]);
+      expect(platform.controller.loads, [
+        PawAppPage.entry,
+        Uri.parse('https://paw-43-106-15-201.sslip.io/paw/sso/enter?ticket=t'),
+      ]);
       platform.controller.start();
       platform.controller.finish();
       await tester.pumpAndSettle();
@@ -256,7 +362,10 @@ void main() {
     });
 
     testWidgets('main-document 401 offers PAW owner sign-in without looping', (tester) async {
-      await pumpPage(tester, (connection) async => Uri.parse('https://paw-43-106-15-201.sslip.io/paw/sso/enter?ticket=t'));
+      await pumpPage(
+        tester,
+        (connection) async => Uri.parse('https://paw-43-106-15-201.sslip.io/paw/sso/enter?ticket=t'),
+      );
       platform.controller.start();
       platform.controller.delegate!.onHttpError!.call(
         platform_api.HttpResponseError(response: const platform_api.WebResourceResponse(uri: null, statusCode: 401)),
@@ -266,7 +375,7 @@ void main() {
       await tester.tap(find.widgetWithText(FilledButton, '使用 PAW 账号登录'));
       await tester.pump();
       expect(platform.controller.loads.last, PawAppPage.entry);
-      expect(platform.controller.loads.length, 2);
+      expect(platform.controller.loads.length, 3);
     });
   });
 }
