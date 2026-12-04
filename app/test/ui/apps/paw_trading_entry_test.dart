@@ -193,6 +193,37 @@ void main() {
       expect(platform.controller.loads.last.path, '/paw/sso/enter');
     });
 
+    for (final width in [320.0, 390.0, 430.0]) {
+      testWidgets('handoff notice reserves space above the retained page at $width', (tester) async {
+        await tester.binding.setSurfaceSize(Size(width, 844));
+        addTearDown(() => tester.binding.setSurfaceSize(null));
+        await pumpPage(tester, (_) async => throw _noHost);
+        platform.controller.start();
+        platform.controller.finish();
+        await tester.pumpAndSettle();
+        final notice = find.text('自动登录未完成；仍可使用原 PAW Owner 账号登录。');
+        final page = find.byKey(fakeWebViewKey);
+        final element = tester.element(page);
+        expect(
+          tester.getRect(notice).bottom,
+          lessThanOrEqualTo(tester.getRect(page).top),
+          reason: 'login guidance must not cover the page tabs or intercept their taps',
+        );
+        expect(tester.getSize(page).height, greaterThan(500));
+        platform.controller.post('PawOwnerSession', '{"generation":2,"authenticated":true}');
+        await tester.pumpAndSettle();
+        expect(notice, findsNothing);
+        expect(
+          identical(tester.element(page), element),
+          isTrue,
+          reason: 'clearing the notice must retain the same platform view',
+        );
+        expect(platform.controllers, hasLength(1));
+        expect(platform.controller.loads, [PawAppPage.entry]);
+        expect(tester.takeException(), isNull);
+      });
+    }
+
     testWidgets('existing Owner session clears a failed handoff banner', (tester) async {
       await pumpPage(tester, (_) async => throw _noHost);
       platform.controller.start();

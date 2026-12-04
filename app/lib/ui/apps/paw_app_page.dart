@@ -422,132 +422,145 @@ class _PawAppPageState extends ConsumerState<PawAppPage> {
         // its trading UI; the iOS leading-edge gesture and system back route
         // through the same history-aware handler.
         body: SafeArea(
-          child: Stack(
+          child: Column(
             children: [
-              if (!_failed) WebViewWidget(controller: _web),
-              if (_failed)
-                Center(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        _authRequired
-                            ? (widget.workbench ? l10n.worldWorkbenchLoginRequired : l10n.pawTradingHandoffUnavailable)
-                            : (widget.workbench ? l10n.worldWorkbenchLoadFailed : l10n.pawLoadFailed),
-                        textAlign: TextAlign.center,
-                      ),
-                      const SizedBox(height: 12),
-                      if (widget.workbench) ...<Widget>[
-                        FilledButton(
-                          onPressed: () {
-                            setState(() {
-                              _failed = false;
-                              _loginMode = true;
-                            });
-                            unawaited(_web.loadRequest(Uri.parse('https://chatgpt.com/')));
-                          },
-                          child: Text(l10n.worldWorkbenchLogin),
-                        ),
-                        const SizedBox(height: 8),
-                        FilledButton.tonal(
-                          onPressed: () {
-                            setState(() {
-                              _failed = false;
-                              _loginMode = false;
-                              _authRequired = false;
-                            });
-                            unawaited(_web.loadRequest(widget.startUri));
-                          },
-                          child: Text(l10n.commonRetry),
-                        ),
-                        TextButton(
-                          onPressed: () => unawaited(launchUrl(widget.startUri, mode: LaunchMode.externalApplication)),
-                          child: Text(l10n.pawOpenBrowser),
-                        ),
-                      ] else ...<Widget>[
-                        // Trading: retry a fresh one-time handoff, or continue
-                        // with PAW's own Owner sign-in. Both are explicit.
-                        FilledButton(
-                          onPressed: () => unawaited(_retry()),
-                          child: Text(l10n.commonRetry),
-                        ),
-                        const SizedBox(height: 8),
-                        FilledButton.tonal(
-                          onPressed: () => unawaited(_useDirectEntry()),
-                          child: Text(l10n.pawTradingLogin),
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
-              if (_loading)
-                Align(
-                  alignment: Alignment.topCenter,
-                  child: LinearProgressIndicator(value: _progress == 0 ? null : _progress / 100, minHeight: 2),
-                ),
-              if (!widget.workbench && _handoffFailure != null && !_failed)
-                Positioned(
-                  top: 8,
-                  left: 12,
-                  right: 12,
-                  child: Material(
-                    color: Theme.of(context).colorScheme.secondaryContainer,
-                    borderRadius: BorderRadius.circular(10),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                      child: Row(
-                        children: [
-                          Expanded(child: Text(l10n.pawTradingHandoffUnavailable, style: Theme.of(context).textTheme.bodySmall)),
-                          TextButton(
-                            onPressed: () => unawaited(_retry()),
-                            child: Text(l10n.commonRetry),
+              // Keep a stable notice slot so showing/clearing guidance resizes
+              // the existing WebView without covering its tabs or recreating it.
+              Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (!widget.workbench && _handoffFailure != null && !_failed)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+                      child: Material(
+                        color: Theme.of(context).colorScheme.secondaryContainer,
+                        borderRadius: BorderRadius.circular(10),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  l10n.pawTradingHandoffUnavailable,
+                                  style: Theme.of(context).textTheme.bodySmall,
+                                ),
+                              ),
+                              TextButton(onPressed: () => unawaited(_retry()), child: Text(l10n.commonRetry)),
+                            ],
                           ),
-                        ],
+                        ),
                       ),
                     ),
-                  ),
-                ),
-              if (widget.workbench && _loginMode && !_failed)
-                Positioned(
-                  top: 8,
-                  left: 12,
-                  right: 12,
-                  child: Material(
-                    color: Theme.of(context).colorScheme.secondaryContainer,
-                    borderRadius: BorderRadius.circular(10),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                      child: Row(
-                        children: [
-                          Expanded(child: Text(l10n.worldWorkbenchLoginHint, style: Theme.of(context).textTheme.bodySmall)),
-                          TextButton(
-                            onPressed: () {
-                              setState(() => _loginMode = false);
-                              unawaited(_web.loadRequest(widget.startUri));
-                            },
-                            child: Text(l10n.worldWorkbenchReturn),
+                  if (widget.workbench && _loginMode && !_failed)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+                      child: Material(
+                        color: Theme.of(context).colorScheme.secondaryContainer,
+                        borderRadius: BorderRadius.circular(10),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: Text(l10n.worldWorkbenchLoginHint, style: Theme.of(context).textTheme.bodySmall),
+                              ),
+                              TextButton(
+                                onPressed: () {
+                                  setState(() => _loginMode = false);
+                                  unawaited(_web.loadRequest(widget.startUri));
+                                },
+                                child: Text(l10n.worldWorkbenchReturn),
+                              ),
+                            ],
                           ),
-                        ],
+                        ),
                       ),
                     ),
-                  ),
-                ),
-              Positioned(
-                left: 0,
-                top: 0,
-                bottom: 0,
-                width: 20,
-                child: GestureDetector(
-                  behavior: HitTestBehavior.translucent,
-                  onHorizontalDragStart: (_) => _edgeDragDistance = 0,
-                  onHorizontalDragUpdate: (details) {
-                    _edgeDragDistance += details.primaryDelta ?? 0;
-                  },
-                  onHorizontalDragEnd: (_) {
-                    if (_edgeDragDistance >= 72) unawaited(_back());
-                    _edgeDragDistance = 0;
-                  },
-                  child: const SizedBox.expand(),
+                ],
+              ),
+              Expanded(
+                child: Stack(
+                  children: [
+                    if (!_failed) WebViewWidget(controller: _web),
+                    if (_failed)
+                      Center(
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              _authRequired
+                                  ? (widget.workbench
+                                        ? l10n.worldWorkbenchLoginRequired
+                                        : l10n.pawTradingHandoffUnavailable)
+                                  : (widget.workbench ? l10n.worldWorkbenchLoadFailed : l10n.pawLoadFailed),
+                              textAlign: TextAlign.center,
+                            ),
+                            const SizedBox(height: 12),
+                            if (widget.workbench) ...<Widget>[
+                              FilledButton(
+                                onPressed: () {
+                                  setState(() {
+                                    _failed = false;
+                                    _loginMode = true;
+                                  });
+                                  unawaited(_web.loadRequest(Uri.parse('https://chatgpt.com/')));
+                                },
+                                child: Text(l10n.worldWorkbenchLogin),
+                              ),
+                              const SizedBox(height: 8),
+                              FilledButton.tonal(
+                                onPressed: () {
+                                  setState(() {
+                                    _failed = false;
+                                    _loginMode = false;
+                                    _authRequired = false;
+                                  });
+                                  unawaited(_web.loadRequest(widget.startUri));
+                                },
+                                child: Text(l10n.commonRetry),
+                              ),
+                              TextButton(
+                                onPressed: () =>
+                                    unawaited(launchUrl(widget.startUri, mode: LaunchMode.externalApplication)),
+                                child: Text(l10n.pawOpenBrowser),
+                              ),
+                            ] else ...<Widget>[
+                              // Trading: retry a fresh one-time handoff, or continue
+                              // with PAW's own Owner sign-in. Both are explicit.
+                              FilledButton(onPressed: () => unawaited(_retry()), child: Text(l10n.commonRetry)),
+                              const SizedBox(height: 8),
+                              FilledButton.tonal(
+                                onPressed: () => unawaited(_useDirectEntry()),
+                                child: Text(l10n.pawTradingLogin),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                    if (_loading)
+                      Align(
+                        alignment: Alignment.topCenter,
+                        child: LinearProgressIndicator(value: _progress == 0 ? null : _progress / 100, minHeight: 2),
+                      ),
+                    Positioned(
+                      left: 0,
+                      top: 0,
+                      bottom: 0,
+                      width: 20,
+                      child: GestureDetector(
+                        behavior: HitTestBehavior.translucent,
+                        onHorizontalDragStart: (_) => _edgeDragDistance = 0,
+                        onHorizontalDragUpdate: (details) {
+                          _edgeDragDistance += details.primaryDelta ?? 0;
+                        },
+                        onHorizontalDragEnd: (_) {
+                          if (_edgeDragDistance >= 72) unawaited(_back());
+                          _edgeDragDistance = 0;
+                        },
+                        child: const SizedBox.expand(),
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ],

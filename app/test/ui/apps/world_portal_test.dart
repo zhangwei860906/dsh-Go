@@ -68,6 +68,42 @@ void main() {
     await tester.pump();
   });
 
+  testWidgets('host home and world switch remain available while PAW is still loading', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(390, 844));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final web = FakeWebViewPlatform();
+    WebViewPlatform.instance = web;
+    await tester.pumpWidget(goldenApp(
+      home: const Scaffold(body: WorldPortal(dsh: Text('retained DSH'))),
+      brightness: Brightness.light,
+      overrides: [readListLiveConnectionProvider.overrideWithValue(null)],
+    ));
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('world-card-trading')));
+    await tester.pump();
+    // Deliberately do not finish the web load or resolve its page history.
+    expect(web.controllers, hasLength(1));
+    await tester.tap(find.byKey(const ValueKey('world-home')));
+    await tester.pump();
+    expect(find.byKey(const ValueKey('world-card-trading')).hitTestable(), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('world-card-trading')));
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('world-switch')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 350));
+    await tester.tap(find.text('DSH Go').last);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 350));
+    expect(find.text('retained DSH').hitTestable(), findsOneWidget);
+    expect(web.controllers, hasLength(1));
+    expect(web.controller.loads, [PawAppPage.entry]);
+    expect(web.controller.goBacks, 0);
+    expect(web.controller.reloads, 0);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump();
+  });
+
   testWidgets('workbench preserves the original project and saved revision in the DSH composer', (tester) async {
     await tester.pumpWidget(
       goldenApp(
@@ -117,6 +153,9 @@ void main() {
     trading.finish();
     await tester.pumpAndSettle();
     expect(trading.loads, [PawAppPage.entry]);
+    // Page completion already performs the read-only Owner-session probe.
+    // Opening the island must not inject any additional page script.
+    final scriptsBeforeIsland = List<String>.of(trading.scripts);
     request.value = true;
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 350));
@@ -124,7 +163,7 @@ void main() {
     expect(find.text('请先连接 DSH 主机。'), findsOneWidget);
     expect(web.controllers, hasLength(1));
     expect(trading.loads, [PawAppPage.entry]);
-    expect(trading.scripts, isEmpty);
+    expect(trading.scripts, scriptsBeforeIsland);
     // Repeated island taps do not stack a second route.
     request.value = true;
     await tester.pump();
