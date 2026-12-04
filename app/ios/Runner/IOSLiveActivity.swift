@@ -353,9 +353,7 @@ enum PAWIslandTrace {
 /// Separate from the DSH pet activity. The user explicitly requested PAW
 /// availability; restore it only when the app is active, never by bypassing
 /// iOS lifetime or display rules. The in-app control can turn it off.
-/// G3-B3 (P8): its content is static (name + “打开智能体”) — it carries no
-/// account, conversation or market data, so it satisfies the privacy mask
-/// by construction; nothing here is added under any mask setting.
+/// The entry may show a recent public ETH quote with its venue.
 @available(iOS 16.2, *)
 enum PAWAgentLiveActivity {
   private static let preference = "paw.island.enabled"
@@ -465,6 +463,7 @@ enum PAWAgentLiveActivity {
 ///
 /// It reconnects by itself: a phone's network comes and goes, and the card
 /// must not stay frozen at whatever it last heard.
+@available(iOS 16.2, *)
 final class MarketQuoteFeed {
   struct Quote: Equatable {
     /// The book's middle, or the mark price while the book is quiet.
@@ -495,10 +494,13 @@ final class MarketQuoteFeed {
   private var paint: Timer?
   private var attempt = 0
   private var stopped = true
+  private var pendingReconnect: DispatchWorkItem?
   /// The book's two sides; the price shown is their middle.
   private var bid = 0.0
   private var ask = 0.0
   private var mark = 0.0
+  private var bookAt = Date.distantPast
+  private var markAt = Date.distantPast
   private var prevDay = 0.0
   private var lastMessage = Date.distantPast
   private var lastPing = Date.distantPast
@@ -507,10 +509,15 @@ final class MarketQuoteFeed {
   /// enough to tell 「the socket never connected」 from 「the card was not up」.
   private var logged = false
 
-  private var price: Double { bid > 0 && ask > 0 ? (bid + ask) / 2 : mark }
   private var quote: Quote? {
-    guard price > 0, prevDay > 0 else { return nil }
-    return Quote(price: price, prevDay: prevDay, at: Date())
+    let now = Date()
+    let lifetime = PAWAgentLiveAttributes.ContentState.quoteLifetime
+    let bookFresh = now.timeIntervalSince(bookAt) <= lifetime
+    let selectedPrice = bookFresh && bid > 0 && ask > 0 ? (bid + ask) / 2 : mark
+    let selectedTime = bookFresh && bid > 0 && ask > 0 ? bookAt : markAt
+    guard selectedPrice.isFinite, selectedPrice > 0, prevDay.isFinite, prevDay > 0,
+      now.timeIntervalSince(selectedTime) <= lifetime else { return nil }
+    return Quote(price: selectedPrice, prevDay: prevDay, at: selectedTime)
   }
 
   /// Main thread only, like the background protection: all state lives here.
@@ -524,6 +531,8 @@ final class MarketQuoteFeed {
   func stop() {
     precondition(Thread.isMainThread)
     stopped = true
+    pendingReconnect?.cancel()
+    pendingReconnect = nil
     watchdog?.invalidate()
     watchdog = nil
     paint?.invalidate()
@@ -533,6 +542,14 @@ final class MarketQuoteFeed {
   }
 
   private func connect() {
+    pendingReconnect = nil
+    bid = 0
+    ask = 0
+    mark = 0
+    prevDay = 0
+    bookAt = .distantPast
+    markAt = .distantPast
+    lastMessage = Date()
     NSLog("dsh market feed: connecting")
     let socket = session.webSocketTask(with: Self.endpoint)
     self.socket = socket
@@ -588,6 +605,7 @@ final class MarketQuoteFeed {
       else { return }
       self.bid = bid
       self.ask = ask
+      self.bookAt = Date()
       if !logged {
         logged = true
         NSLog("dsh market feed: ETH %.2f", (bid + ask) / 2)
@@ -596,7 +614,10 @@ final class MarketQuoteFeed {
     case "activeAssetCtx":
       guard payload["coin"] as? String == Quote.symbol,
         let ctx = payload["ctx"] as? [String: Any] else { return }
-      mark = Self.number(ctx["markPx"]) ?? mark
+      if let value = Self.number(ctx["markPx"]) {
+        mark = value
+        markAt = Date()
+      }
       prevDay = Self.number(ctx["prevDayPx"]) ?? prevDay
       schedulePaint()
     case "subscriptionResponse":
@@ -656,16 +677,20 @@ final class MarketQuoteFeed {
   }
 
   private func reconnect() {
-    guard !stopped else { return }
+    guard !stopped, pendingReconnect == nil else { return }
+    paint?.invalidate()
+    paint = nil
     watchdog?.invalidate()
     watchdog = nil
     socket?.cancel(with: .goingAway, reason: nil)
     socket = nil
     // 2, 4, 8 … capped at 30 s: a phone that lost signal must not spin.
     let delay = min(30, pow(2, Double(min(attempt, 5))))
-    DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in
+    let reconnect = DispatchWorkItem { [weak self] in
       guard let self, !self.stopped else { return }
       self.connect()
     }
+    pendingReconnect = reconnect
+    DispatchQueue.main.asyncAfter(deadline: .now() + delay, execute: reconnect)
   }
 }

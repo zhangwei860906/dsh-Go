@@ -173,8 +173,8 @@ struct PAWAgentLiveAttributes: ActivityAttributes {
     /// The quote to draw, if there is one young enough to be worth drawing.
     /// A frozen number reads as live, which is the one thing it must not do.
     func quote(at now: Date) -> (price: Double, changePct: Double)? {
-      guard let price, let changePct, let at, price > 0,
-        now.timeIntervalSince(at) <= Self.quoteLifetime else { return nil }
+      guard let price, let changePct, let at, price.isFinite, price > 0, changePct.isFinite,
+        now.timeIntervalSince(at) >= 0, now.timeIntervalSince(at) <= Self.quoteLifetime else { return nil }
       return (price, changePct)
     }
 
