@@ -16,30 +16,52 @@ class HostStatusView {
   final StatusTone tone;
   final String label;
 
-  static HostStatusView ofLink(HostLinkStatus status) => switch (status.phase) {
+  static HostStatusView ofLink(HostLinkStatus status, {RelayPath? lastPath}) => switch (status.phase) {
     HostLinkPhase.idle => HostStatusView(StatusTone.idle, appL10n.commonNotConnected),
     HostLinkPhase.connecting => HostStatusView(
       StatusTone.busy,
       status.step == null ? appL10n.remoteConnecting : '${status.step!.label}…',
     ),
-    HostLinkPhase.connected => HostStatusView(StatusTone.ok, appL10n.remoteConnected),
+    HostLinkPhase.connected => HostStatusView(StatusTone.ok, _connectedLabel(status, lastPath)),
     HostLinkPhase.reconnecting => HostStatusView(StatusTone.warn, appL10n.remoteReconnecting),
     HostLinkPhase.failed => HostStatusView(StatusTone.error, appL10n.commonConnectionFailed),
   };
 
-  static HostStatusView ofRelayHost(RelayHost host) => host.online
-      ? HostStatusView(StatusTone.ok, appL10n.remoteOnline)
-      : HostStatusView(StatusTone.idle, appL10n.remoteOffline);
+  /// The live tunnel path when connected, else the one recorded last time
+  /// (host_status's row survives a restart without a live measurement).
+  static HostStatusView ofRelayHost(RelayHost host, {RelayPath? lastPath}) {
+    if (host.online) {
+      return lastPath == null
+          ? HostStatusView(StatusTone.ok, appL10n.remoteOnline)
+          : HostStatusView(StatusTone.ok, appL10n.remoteOnlinePath(lastPath.label));
+    }
+    return lastPath == null
+        ? HostStatusView(StatusTone.idle, appL10n.remoteOffline)
+        : HostStatusView(StatusTone.idle, appL10n.remoteOfflinePath(lastPath.label));
+  }
+
+  static String _connectedLabel(HostLinkStatus status, RelayPath? lastPath) {
+    final path = status.path ?? status.network?.path ?? lastPath;
+    return path == null ? appL10n.remoteConnected : appL10n.remoteConnectedPath(path.label);
+  }
 }
 
 /// Live status of [host]: the engine for 本机, the link for remote hosts.
-HostStatusView watchHostStatus(WidgetRef ref, HostRef host) {
+/// [lastPath] is the relay path recorded for the host; live measurements win.
+HostStatusView watchHostStatus(WidgetRef ref, HostRef host, {RelayPath? lastPath}) {
   if (host.isLocal) {
     final view = EngineStatusView.of(ref.watch(localRuntimeProvider));
     return HostStatusView(view.tone, view.label);
   }
+  if (host.kind == HostKind.ssh) {
+    final loaded = ref.watch(hostsProvider.select((s) => s.loaded));
+    if (loaded && ref.watch(hostsProvider.select((s) => s.sshById(host.id) == null))) {
+      // Deleted here or only partly restored: say so instead of "未连接".
+      return HostStatusView(StatusTone.error, appL10n.remoteErrHostNotFound);
+    }
+  }
   final status = ref.watch(hostLinkStatusProvider(host)).value ?? HostLinkStatus.idle;
-  return HostStatusView.ofLink(status);
+  return HostStatusView.ofLink(status, lastPath: lastPath);
 }
 
 IconData hostKindIcon(HostKind kind) => switch (kind) {

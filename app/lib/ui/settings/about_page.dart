@@ -16,6 +16,7 @@ import '../shell/page_frame.dart';
 import '../star/star_prompt_dialog.dart' show openStarProject;
 import '../theme/app_icons.dart';
 import '../theme/theme.dart';
+import '../update/release_upgrade_page.dart';
 import '../update/update_tiles.dart';
 import 'settings_widgets.dart';
 
@@ -41,8 +42,16 @@ class AboutPage extends ConsumerWidget {
         SettingsSection(
           children: [
             SettingsTile(
+              key: const ValueKey('settings-version'),
               spot: Spots.version,
               value: Text(version, style: AppType.tabular(theme.textTheme.bodyMedium!)),
+              // The unified upgrade page (and the one-time key export inside it)
+              // must not change this row's pixels: the settings goldens are
+              // pinned to the CI Flutter version.
+              chevron: false,
+              onTap: () => unawaited(
+                Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const ReleaseUpgradePage())),
+              ),
             ),
             const AppUpdateTiles(),
             SettingsTile(

@@ -39,6 +39,13 @@ def main():
         stage.write_bytes(encoded)
         stage.chmod(0o600)
         stage.replace(output)
+    # App container writes use the same owner approval as native installation.
+    checked = subprocess.run(['python3', str(Path(__file__).resolve().parents[1] / 'paw_release_guard.py'),
+                              'guard', '--operation', 'ios.app-data-write',
+                              '--subject', args.runner_bundle_id + ':Documents/dsh-app-catalog.json',
+                              '--target', args.device, '--artifact', str(output)], check=False)
+    if checked.returncode:
+        return checked.returncode
     run(['device', 'copy', 'to', '--device', args.device, '--domain-type', 'appDataContainer',
          '--domain-identifier', args.runner_bundle_id, '--source', str(output),
          '--destination', 'Documents/dsh-app-catalog.json'])
@@ -46,4 +53,4 @@ def main():
 
 
 if __name__ == '__main__':
-    main()
+    raise SystemExit(main())

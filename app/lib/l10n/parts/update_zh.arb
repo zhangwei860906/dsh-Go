@@ -162,5 +162,9 @@
         "type": "int"
       }
     }
-  }
+  },
+  "pawIosUpdateTitle": "整版本升级",
+  "pawIosUpdateConfirm": "点击升级后，由 iOS 打开安装确认。",
+  "pawIosUpdateInstall": "升级",
+  "pawIosUpdateInstallerFailed": "无法打开 iOS 安装，请稍后重试。"
 }

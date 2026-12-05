@@ -18,12 +18,28 @@
   "remoteConnectionSettings": "连接设置",
   "remoteAutoConnectOnStartup": "连接上次使用的主机",
   "remoteAutoConnectOnStartupHint": "关闭后从本机开始",
+  "remoteStartupFallback": "没能连上「{name}」，已回到本机",
+  "@remoteStartupFallback": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "remoteStepConnect": "连接服务器",
   "remoteStepVerifyHostKey": "验证主机指纹",
   "remoteStepStartDsh": "启动 DSH",
   "remoteStepTunnel": "建立隧道",
   "remoteConnecting": "正在连接",
   "remoteConnected": "已连接",
+  "remoteConnectedPath": "已连接 · {path}",
+  "@remoteConnectedPath": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
   "remoteReconnecting": "重新连接中",
   "remoteReconnectAttempt": "重新连接中 · 第 {count} 次",
   "@remoteReconnectAttempt": {
@@ -61,7 +77,23 @@
   "remoteErrHostUnreachable": "没能连上远程主机",
   "remoteErrRemoteConnection": "远程连接失败",
   "remoteOnline": "在线",
+  "remoteOnlinePath": "在线 · {path}",
+  "@remoteOnlinePath": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
   "remoteOffline": "离线",
+  "remoteOfflinePath": "离线 · 上次 {path}",
+  "@remoteOfflinePath": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
   "remoteUnavailable": "暂不可用",
   "remoteErrHostNotFound": "找不到这台主机",
   "remoteConnectionStopped": "远程连接已停止",
@@ -1074,5 +1106,7 @@
   "remoteCompactHistory": "精简历史",
   "remoteErrHistoryModeChanged": "主机已不支持精简历史，请切换到其他主机后再连回来，或重启 App，重新加载历史",
   "remoteCompactHistoryHint": "支持的 DSH Remote 主机会精简历史工具详情，实时回复和审批不变。切换主机或重启 App 后生效；旧主机仍传输完整历史。",
-  "searchKwRemoteCompactHistory": "精简 简洁 历史 工具 传输 流量 远程 compact slim lite"
+  "searchKwRemoteCompactHistory": "精简 简洁 历史 工具 传输 流量 远程 compact slim lite",
+  "remoteNetworkConnection": "网络连接",
+  "remoteAccountReadFailed": "暂时无法读取网络连接账号，请重试"
 }

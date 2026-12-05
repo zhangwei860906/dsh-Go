@@ -145,7 +145,10 @@ void main() {
       await loaded(c);
       final hosts = c.read(hostsProvider.notifier);
       final config = sampleSsh.copyWith(dshMode: SshDshMode.attachOnly, remotePort: 4080);
-      await hosts.saveSsh(config, secrets: const SshSecrets(password: 'pw', attachToken: 'synthetic-token'));
+      await hosts.saveSsh(
+        config,
+        secrets: const SshSecrets(password: 'pw', attachToken: 'synthetic-token'),
+      );
       final raw = (await SharedPreferences.getInstance()).getString(HostsController.prefsKey)!;
       expect(raw, isNot(contains('synthetic-token')));
       expect((await hosts.loadSecrets(config.id)).attachToken, 'synthetic-token');
@@ -352,15 +355,21 @@ void main() {
       expect(c.read(activeConnectionProvider).value?.label, '电脑 · SSH');
     });
 
-    test('an SSH host that no longer exists falls back to 本机', () async {
+    test('an SSH host that no longer exists surfaces a removed-host error, not 本机', () async {
       final c = container();
       await loaded(c);
       c.read(activeHostProvider.notifier).select(const HostRef.ssh('ssh-gone'));
       final sub = c.listen(activeConnectionProvider, (_, _) {});
       addTearDown(sub.close);
-      await until(c, activeConnectionProvider, (s) => !s.isLoading, what: '未知主机回到本机');
-      // Same as 本机 (whose fake engine isn't running).
-      expect(c.read(activeConnectionProvider), const AsyncData<HostConnection?>(null));
+      await until(c, activeConnectionProvider, (s) => s.hasError, what: '主机已被移除');
+      final async = c.read(activeConnectionProvider);
+      // Never the local connection/history under the remote host's label.
+      expect(async.value, isNull);
+      expect(async.hasValue, isFalse);
+      final error = async.error;
+      expect(error, isA<HostLinkError>());
+      expect((error as HostLinkError).kind, HostLinkErrorKind.unavailable);
+      expect(error.message, '找不到这台主机');
     });
 
     test('relay host → connects through the backend', () async {

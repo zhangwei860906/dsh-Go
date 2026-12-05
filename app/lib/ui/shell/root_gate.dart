@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../l10n/l10n.dart';
+import '../../links/app_links.dart';
 import '../../launch/launch_state.dart';
 import '../../launch/startup_trace.dart';
 import '../../runtime/local_footprint.dart';
@@ -16,6 +17,7 @@ import '../../runtime/runtime_state.dart';
 import '../../share_code/guest_fs.dart';
 import '../../state/android_features.dart';
 import '../../state/app_mode_state.dart';
+import '../../state/connection_state.dart';
 import '../../state/engine_control.dart';
 import '../../state/hosts_state.dart';
 import '../../state/notify_state.dart';
@@ -24,11 +26,15 @@ import '../../state/onboarding_state.dart';
 import '../../state/settings_state.dart';
 import '../../ui_config/ui_skill.dart';
 import '../../usage/usage_stats.dart';
+import '../apps/paw_app_page.dart';
+import '../apps/world_portal.dart';
 import '../onboarding/onboarding_flow.dart';
 import '../onboarding/setup_progress.dart';
 import '../remote/remote_screen.dart';
+import '../theme/app_icons.dart';
 import '../theme/theme.dart';
 import '../web/mode_home.dart';
+import '../update/automatic_channel_receipt.dart';
 import 'brand_mark.dart';
 import 'usage_upgrade_notice.dart';
 
@@ -118,11 +124,36 @@ class _RootGateState extends ConsumerState<RootGate> {
     _setupUsage = ref.read(usageStatsProvider.notifier).beginOperation(kind);
   }
 
+  /// Says once why a cold start entered 本机 instead of the saved host, with
+  /// the host list one tap away.
+  void _notifyFallback(StartupHostFallback? fallback) {
+    if (fallback == null || _fallbackNotified) return;
+    _fallbackNotified = true;
+    final savedHost = fallback.savedHost;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final l10n = context.l10n;
+      final name = ref.read(hostNameProvider(savedHost)) ?? l10n.commonRemoteHost;
+      ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+        SnackBar(
+          content: Text(l10n.remoteStartupFallback(name)),
+          action: SnackBarAction(
+            label: l10n.remoteManageHosts,
+            onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const RemoteScreen())),
+          ),
+        ),
+      );
+    });
+  }
+
   /// The setup step asks 本机 or 远程主机 first ([runtimeStepAsks]).
   bool _chooseRuntime = false;
 
   /// The host list is open over the setup step.
   bool _pickingRemote = false;
+
+  /// The cold-start fallback notice has been shown (once per launch).
+  bool _fallbackNotified = false;
 
   /// First run on this phone, setting up while the runtime unpacks
   /// (docs/design/onboarding-parallel-setup.md).
@@ -316,12 +347,20 @@ class _RootGateState extends ConsumerState<RootGate> {
   @override
   Widget build(BuildContext context) {
     ref.watch(automaticDiagnosticsProvider);
+    if (ref.watch(operatingSystemProvider) == 'ios') ref.watch(automaticChannelReceiptProvider);
     final settings = ref.watch(settingsProvider);
     final runtime = ref.watch(localRuntimeProvider.select((s) => (status: s.status, loaded: s.loaded)));
     final prefs = ref.watch(onboardingPrefsProvider);
     // The last host comes back while the splash shows, so a phone without
     // the runtime doesn't open on 本机 for a frame before its remote host.
     ref.read(activeHostProvider);
+
+    // A restored remote host that never connects must not hide 本机 and its
+    // history: after a short grace this enters 本机 once (the saved host is
+    // kept) and this notice says so, with the host list one tap away.
+    ref.watch(startupHostGuardProvider);
+    ref.listen(startupHostFallbackProvider, (_, next) => _notifyFallback(next));
+    _notifyFallback(ref.watch(startupHostFallbackProvider));
 
     // "重置运行环境" sends the user back through setup; 「卸载运行环境」
     // (localDeclined) stays home.
@@ -419,13 +458,59 @@ class _RootGateState extends ConsumerState<RootGate> {
         launch.ready(waitsForEngine: ref.read(activeHostProvider).isLocal);
       });
     }
-    return AnimatedSwitcher(
+    // The three-world PAW container is the iOS-specific product. Preserve
+    // the existing startup and PAW route on every other platform.
+    final showWorlds = child is! _Splash && ref.watch(operatingSystemProvider) == 'ios';
+    final showPawEntry =
+        !showWorlds &&
+        child is! _Splash &&
+        (_step != null || ref.watch(activeConnectionProvider.select((connection) => connection.asData?.value == null)));
+    final landing = AnimatedSwitcher(
       duration: AppMotion.of(context, AppMotion.page),
       switchInCurve: AppMotion.enter,
       switchOutCurve: AppMotion.exit,
       child: KeyedSubtree(
         key: ValueKey(child is _Splash ? 'splash' : (_step == null ? 'home' : 'onboarding')),
         child: child,
+      ),
+    );
+    return ColoredBox(
+      color: Theme.of(context).scaffoldBackgroundColor,
+      child: SafeArea(
+        top: showWorlds || showPawEntry,
+        bottom: false,
+        left: false,
+        right: false,
+        child: showWorlds
+            ? WorldPortal(
+                dsh: landing,
+                pawAgentRequested: ref.watch(appLinksProvider).pawAgentRequested,
+                pawAgentNewChatRequested: ref.watch(appLinksProvider).pawAgentNewChatRequested,
+                pawWorkbenchRequested: ref.watch(appLinksProvider).pawWorkbenchRequested,
+                enableAgentIsland: true,
+              )
+            : Column(
+                children: [
+                  if (showPawEntry)
+                    SafeArea(
+                      top: false,
+                      bottom: false,
+                      child: Align(
+                        alignment: AlignmentDirectional.centerEnd,
+                        child: Padding(
+                          padding: const EdgeInsetsDirectional.only(end: 12),
+                          child: FilledButton.tonalIcon(
+                            onPressed: () =>
+                                Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const PawAppPage())),
+                            icon: const Icon(AppIcons.chart, size: 18),
+                            label: Text(context.l10n.pawEnter),
+                          ),
+                        ),
+                      ),
+                    ),
+                  Expanded(child: landing),
+                ],
+              ),
       ),
     );
   }

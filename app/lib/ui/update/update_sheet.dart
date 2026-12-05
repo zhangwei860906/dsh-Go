@@ -22,6 +22,7 @@ import '../star/star_prompt_dialog.dart' show openStarProject;
 import '../theme/app_icons.dart';
 import '../theme/theme.dart';
 import '../common/brief_notice.dart';
+import 'release_upgrade_page.dart';
 
 /// The update offer: version, size, notes, and the download → install flow
 /// (progress lives in [appUpdateProvider], so closing the sheet doesn't stop it).
@@ -164,6 +165,15 @@ class _UpdateSheetState extends ConsumerState<UpdateSheet> {
         ),
       ),
     );
+  }
+
+  Future<void> _installPawIos(BuildContext context) async {
+    // The legacy feed's itms-services URL can install a build without a desk
+    // ticket or an owner approval, so this entry no longer launches it. The old
+    // button now lands on the one unified upgrade page, which reads the same
+    // formal ticket the App and the release chat show and signs exactly that.
+    final navigator = Navigator.of(context);
+    await navigator.push(MaterialPageRoute<void>(builder: (_) => const ReleaseUpgradePage()));
   }
 
   Future<void> _openPage(BuildContext context, Uri? page) async {
@@ -417,8 +427,10 @@ class _UpdateSheetState extends ConsumerState<UpdateSheet> {
         icon: AppIcons.info,
         background: colors.infoContainer,
         foreground: colors.onInfoContainer,
-        title: l10n.harmonyUpdateNoticeTitle,
-        text: update.noticePage == null ? l10n.harmonyUpdateNoticeNoPage : l10n.harmonyUpdateNoticeText,
+        title: ref.watch(pawIosUpdateFeedProvider) == null
+            ? l10n.harmonyUpdateNoticeTitle : l10n.pawIosUpdateTitle,
+        text: ref.watch(pawIosUpdateFeedProvider) != null ? l10n.pawIosUpdateConfirm
+            : update.noticePage == null ? l10n.harmonyUpdateNoticeNoPage : l10n.harmonyUpdateNoticeText,
       );
     }
     if (_selfUpdateStatus(context, update) case final status?) return status;
@@ -589,7 +601,14 @@ class _UpdateSheetState extends ConsumerState<UpdateSheet> {
               child: Text(l10n.commonClose),
             )
           else
-            pair(l10n.commonLater, close, l10n.updateOpenReleasePage, () => unawaited(_openPage(context, notice))),
+            if (ref.watch(pawIosUpdateFeedProvider) != null)
+              if (update.check == UpdateCheckPhase.checking)
+                busy(l10n.updateCheck)
+              else
+                pair(l10n.commonLater, close, l10n.pawIosUpdateInstall,
+                    () => unawaited(_installPawIos(context)))
+            else
+              pair(l10n.commonLater, close, l10n.updateOpenReleasePage, () => unawaited(_openPage(context, notice))),
           if (!update.isSkipped)
             TextButton(
               onPressed: () {

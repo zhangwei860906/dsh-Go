@@ -74,6 +74,21 @@ void main() {
       expect(server.presenceRequests, 0);
     });
 
+    test('a disappeared catalog host does not hide other verified hosts', () async {
+      final other = await FakeRemoteHost.start(server);
+      addTearDown(other.close);
+      server.missingHostDescriptors.add(other.deviceId);
+      final target = await signInAndFindHost();
+      expect(target.id, host.deviceId);
+      expect(target.online, isTrue);
+
+      server.missingHostDescriptors.add(host.deviceId);
+      await expectLater(
+        account.listHosts(),
+        throwsA(isA<RemoteConnectException>().having((e) => e.code, 'code', 'DEVICE_NOT_FOUND')),
+      );
+    });
+
     test('presence outage reports its cause instead of a false offline listing', () async {
       server.separatePresence = true;
       server.presenceError = 'CONNECTION_FAILED';

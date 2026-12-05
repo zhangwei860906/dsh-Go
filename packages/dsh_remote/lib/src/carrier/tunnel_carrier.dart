@@ -19,9 +19,15 @@ import '../state.dart';
 import '../transport/transport.dart';
 import '../util/bytes.dart';
 
-/// Fixed endpoint allow-list of the Host plugin (ds-harness-remote 0.5.17 to 0.6.0,
+/// Fixed endpoint allow-list of the Host plugin (ds-harness-remote 0.5.17 to 0.6.9,
 /// `HARNESS_REMOTE_ALLOWLIST` + terminal endpoints). Everything else is
 /// refused by the Host; this client refuses it locally first.
+///
+/// `settings/pawRelease*` is the PAW release-desk projection registered by the
+/// Host plugin `@local/paw-release-remote` (Typert namespace `settings`). The
+/// client-side entry alone is not sufficient: the Host's ds-harness-remote
+/// must also carry the same two endpoints in its `HARNESS_REMOTE_ALLOWLIST`
+/// (0.6.9 does not), or the tunnel refuses them with `METHOD_NOT_ALLOWED`.
 const Set<String> harnessRemoteAllowlist = {
   r'$events',
   r'$events/result',
@@ -84,6 +90,11 @@ const Set<String> harnessRemoteAllowlist = {
   'settings/mutate',
   'settings/replace',
   'settings/update',
+  // PAW release desk projection (Host plugin `@local/paw-release-remote`,
+  // Typert namespace `settings`). The Host's ds-harness-remote allow-list
+  // must carry the same endpoints or the tunnel still refuses them.
+  'settings/pawReleaseNotice',
+  'settings/pawReleaseApprove',
   'skills/list',
   'subagents/interruptByParent',
   'subagents/list',

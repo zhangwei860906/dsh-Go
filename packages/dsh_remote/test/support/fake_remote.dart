@@ -335,7 +335,9 @@ class FakeRemoteServer {
     final match = RegExp(r'^/api/v1/devices/([^/]+)$').firstMatch(path);
     if (request.method == 'GET' && match != null) {
       final target = devices[match.group(1)];
-      if (target == null) return error(404, 'DEVICE_NOT_FOUND');
+      if (target == null || missingHostDescriptors.contains(target.id)) {
+        return error(404, 'DEVICE_NOT_FOUND');
+      }
       if (target.role == source.role) return error(403, 'MEMBERSHIP_REQUIRED');
       final result = _descriptor(target);
       if (separatePresence) result.remove('online');
@@ -348,6 +350,7 @@ class FakeRemoteServer {
 
   bool separatePresence = false;
   String? presenceError;
+  final Set<String> missingHostDescriptors = {};
   int presenceRequests = 0;
 
   final List<String> protocolErrors = [];

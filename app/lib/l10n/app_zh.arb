@@ -7422,6 +7422,103 @@
     }
   },
   "nearbyChange": "更换",
+  "pawBackUnavailable": "暂时无法读取页面历史。可以重试返回，或关闭 PAW。",
+  "pawEnter": "进入 PAW",
+  "pawApps": "应用",
+  "pawTrading": "PAW 交易",
+  "pawDescription": "行情、交易、策略与模拟",
+  "pawBackToApps": "返回应用",
+  "pawLoadFailed": "PAW 页面未能加载",
+  "pawTradingHandoffUnavailable": "自动登录未完成；仍可使用原 PAW Owner 账号登录。",
+  "pawTradingLogin": "使用 PAW 账号登录",
+  "pawExternalLink": "此链接将离开 PAW",
+  "pawOpenBrowser": "在浏览器打开",
+  "worldHome": "系统首页",
+  "worldChoose": "选择你的工作世界",
+  "worldSwitch": "切换系统",
+  "worldDshDescription": "智能体 · 本机引擎 · SSH · 远程主机",
+  "worldTradingDescription": "行情 · 交易 · 订单 · 持仓",
+  "worldWorkbench": "PAW 插件工作台",
+  "worldWorkbenchDescription": "策略工厂 · 专家 · 信息研究 · 策略评价",
+  "worldWorkbenchLoadFailed": "工作台未能加载。请确认原账号访问权限或在浏览器打开。",
+  "worldWorkbenchHostRead": "从当前主机打开（只读）",
+  "worldWorkbenchOriginalSite": "返回原网站",
+  "worldWorkbenchHostUnavailable": "当前主机没有可核实的 PAW 工作台连接，或原授权已变化。请连接并授权原主机后手动重试。",
+  "pawIslandToggle": "开启或关闭 PAW 灵动岛",
+  "pawIslandStarted": "PAW 灵动岛已开启，点击进入交易智能体。",
+  "pawIslandEnded": "PAW 灵动岛已关闭。",
+  "pawIslandDisabled": "请在系统设置允许实时活动。",
+  "pawIslandFailed": "灵动岛未能开启，请重试。",
+  "pawIslandOpenFailed": "智能体入口暂不可用，请在 PAW 内处理当前页面后重试。",
+  "pawAgentTitle": "交易智能体",
+  "pawOnlineAgent": "PAW 在线交易智能体",
+  "pawAgentHistory": "历史对话",
+  "pawAgentHistorySearch": "搜索历史对话",
+  "pawAgentNewChat": "新建对话",
+  "pawAgentNoHistory": "暂无历史对话",
+  "pawAgentNow": "刚刚",
+  "pawAgentMinutesAgo": "{count} 分钟前",
+  "@pawAgentMinutesAgo": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "pawAgentHoursAgo": "{count} 小时前",
+  "@pawAgentHoursAgo": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "pawAgentYesterday": "昨天 {time}",
+  "@pawAgentYesterday": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "pawAgentClose": "退出智能体",
+  "pawAgentCall": "语音通话",
+  "pawAgentConnectDsh": "连接 DSH 主机后可使用 Studio 会话。",
+  "pawAgentRoleUnavailable": "当前 DSH 主机尚未登记交易智能体角色。不会自动使用普通助手。",
+  "pawAgentRoleUnverified": "交易智能体身份或会话无法核实，请重试。",
+  "pawAgentRoleLoading": "正在核对交易智能体身份…",
+  "pawAgentRetry": "重新连接检查",
+  "pawMarketReadOnly": "只读行情",
+  "pawMarketReadOnlyHint": "当前 DSH 主机尚未登记交易智能体角色：行情可只读查看，交易、下单与智能体对话不可用。",
+  "pawMarketProvidersChecking": "正在核对行情源发现（/v1/market/providers）…",
+  "pawMarketProvidersFound": "行情源发现 {count} 个（{ids}）",
+  "@pawMarketProvidersFound": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "ids": {
+        "type": "String"
+      }
+    }
+  },
+  "pawMarketProvidersUnavailable": "行情源发现未完成（{code}）",
+  "@pawMarketProvidersUnavailable": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "pawMarketLoginRequired": "需要 Owner 登录后才能读取行情；本页不会绕过登录。",
+  "pawMarketRecheckRole": "重新检查交易智能体角色",
+  "worldWorkbenchHostOpen": "从当前主机打开",
+  "worldWorkbenchHostOpenFull": "从当前主机打开（完整）",
+  "worldWorkbenchReconnecting": "连接中断，正在恢复；页面与草稿已保留。",
+  "worldWorkbenchLoginRequired": "原站点需要 Owner 身份登录",
+  "worldWorkbenchLogin": "登录 ChatGPT",
+  "worldWorkbenchLoginHint": "在系统登录页完成后返回 PAW 工作台。",
+  "worldWorkbenchReturn": "返回 PAW 工作台",
   "performanceTitle": "性能",
   "performanceAuto": "自动",
   "performanceFull": "完整",
@@ -10042,6 +10139,60 @@
   "readListUpdating": "更新中 · 上次结果",
   "readListOffline": "离线 · 上次结果",
   "readListFailed": "未更新 · 上次结果",
+  "releaseOwnerKeyTitle": "发布批准密钥",
+  "releaseOwnerKeySubtitle": "在这台手机上签署统一版本升级",
+  "releaseOwnerKeyBody": "把这串公钥交给管理员做一次性登记。私钥只留在这台手机的钥匙串里，不会离开手机；登记后，升级由你在这里点击批准。",
+  "releaseOwnerKeyCopy": "复制公钥",
+  "releaseOwnerKeyCopied": "公钥已复制",
+  "releaseOwnerKeyUnavailable": "无法读取本机密钥",
+  "releaseOwnerKeyClose": "关闭",
+  "releaseUpgradeTitle": "统一升级",
+  "releaseUpgradeNeedHost": "需要先连接 Studio 才能读取发布通告",
+  "releaseUpgradeNoOffer": "当前没有待批准的版本",
+  "releaseUpgradeApprove": "升级",
+  "releaseUpgradeApproved": "已批准，等待受控安装",
+  "releaseUpgradeHandedOff": "请在 iOS 系统提示中确认安装",
+  "releaseUpgradeHandoffFailed": "已批准，iOS 尚未打开安装程序",
+  "releaseUpgradeFailed": "批准未完成",
+  "releaseUpgradeRefresh": "刷新",
+  "releaseAcceptanceEntry": "通道验收 / 生成设备回执",
+  "releaseAcceptanceTitle": "通道验收",
+  "releaseAcceptanceTicket": "票据",
+  "releaseAcceptanceRelease": "发布",
+  "releaseAcceptanceDevice": "设备",
+  "releaseAcceptanceManifest": "清单 SHA-256",
+  "releaseAcceptanceLocal": "本机",
+  "releaseAcceptanceSsh": "SSH",
+  "releaseAcceptanceRelay": "远程",
+  "releaseAcceptanceHistory": "会话历史",
+  "releaseAcceptancePass": "PASS",
+  "releaseAcceptancePending": "待检测",
+  "releaseAcceptanceDetect": "检测当前通道",
+  "releaseAcceptanceExport": "导出回执",
+  "releaseAcceptanceNoConnection": "当前通道未连接，未记录任何检查",
+  "releaseAcceptanceNoHistory": "会话历史为空或未加载，未记录任何检查",
+  "releaseAcceptanceRecorded": "已记录 {host} 的通道与会话历史",
+  "@releaseAcceptanceRecorded": {
+    "placeholders": {
+      "host": {
+        "type": "String"
+      }
+    }
+  },
+  "releaseAcceptanceRecordFailed": "检查未能保存",
+  "releaseAcceptanceExported": "回执已保存：{path}",
+  "@releaseAcceptanceExported": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "releaseAcceptanceExportFailed": "导出失败，回执没有写入",
+  "releaseAcceptanceLoadFailed": "无法读取发布通告",
+  "releaseAcceptanceNoNotice": "当前没有待验收的版本",
+  "releaseAcceptanceIdentityIncomplete": "已批准，但通告缺少回执身份字段",
+  "releaseUpgradeTicket": "工单",
   "remoteDshMode": "实例管理",
   "remoteManaged": "托管启动",
   "remoteAttachOnly": "只连接",
@@ -10061,12 +10212,28 @@
   "remoteConnectionSettings": "连接设置",
   "remoteAutoConnectOnStartup": "连接上次使用的主机",
   "remoteAutoConnectOnStartupHint": "关闭后从本机开始",
+  "remoteStartupFallback": "没能连上「{name}」，已回到本机",
+  "@remoteStartupFallback": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "remoteStepConnect": "连接服务器",
   "remoteStepVerifyHostKey": "验证主机指纹",
   "remoteStepStartDsh": "启动 DSH",
   "remoteStepTunnel": "建立隧道",
   "remoteConnecting": "正在连接",
   "remoteConnected": "已连接",
+  "remoteConnectedPath": "已连接 · {path}",
+  "@remoteConnectedPath": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
   "remoteReconnecting": "重新连接中",
   "remoteReconnectAttempt": "重新连接中 · 第 {count} 次",
   "@remoteReconnectAttempt": {
@@ -10104,7 +10271,23 @@
   "remoteErrHostUnreachable": "没能连上远程主机",
   "remoteErrRemoteConnection": "远程连接失败",
   "remoteOnline": "在线",
+  "remoteOnlinePath": "在线 · {path}",
+  "@remoteOnlinePath": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
   "remoteOffline": "离线",
+  "remoteOfflinePath": "离线 · 上次 {path}",
+  "@remoteOfflinePath": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
   "remoteUnavailable": "暂不可用",
   "remoteErrHostNotFound": "找不到这台主机",
   "remoteConnectionStopped": "远程连接已停止",
@@ -11118,6 +11301,8 @@
   "remoteErrHistoryModeChanged": "主机已不支持精简历史，请切换到其他主机后再连回来，或重启 App，重新加载历史",
   "remoteCompactHistoryHint": "支持的 DSH Remote 主机会精简历史工具详情，实时回复和审批不变。切换主机或重启 App 后生效；旧主机仍传输完整历史。",
   "searchKwRemoteCompactHistory": "精简 简洁 历史 工具 传输 流量 远程 compact slim lite",
+  "remoteNetworkConnection": "网络连接",
+  "remoteAccountReadFailed": "暂时无法读取网络连接账号，请重试",
   "remotePairEntry": "扫码配对电脑",
   "remotePairEntryHint": "扫电脑上 Remote 插件显示的二维码，不用注册 Remote 账号（需要先登录 DeepSeek）",
   "remotePairAddComputer": "扫码添加电脑",
@@ -15911,6 +16096,10 @@
       }
     }
   },
+  "pawIosUpdateTitle": "整版本升级",
+  "pawIosUpdateConfirm": "点击升级后，由 iOS 打开安装确认。",
+  "pawIosUpdateInstall": "升级",
+  "pawIosUpdateInstallerFailed": "无法打开 iOS 安装，请稍后重试。",
   "usageStatsTitle": "发送匿名使用统计",
   "usageStatsSection": "改进 DSH Go",
   "usageStatsFooter": "这个开关只控制 dsh-go 自身的统计：各功能使用次数（含酒馆消息、伙伴小屋、语音通话）、模型回复报告的 token 数、版本、手机品牌和型号、系统版本，不含对话、角色卡、文件和账号；它不控制 Google ML Kit SDK 的统计。",

@@ -16,7 +16,12 @@ import { startFakeModel } from './model.mjs';
 
 const { values } = parseArgs({ options: Object.fromEntries(
   ['simulator', 'app', 'mode', 'shot'].map((name) => [name, { type: 'string' }])) });
-const bundleId = 'io.github.ccch1mneyyy.dshgo';
+// Test builds deliberately use a distinct bundle identifier (e.g. *.pawtest).
+// Read the identity from the exact app being installed instead of assuming the
+// production identifier, or simctl will install one app and query/launch another.
+const bundleId = execFileSync('/usr/libexec/PlistBuddy',
+  ['-c', 'Print :CFBundleIdentifier', join(values.app, 'Info.plist')], { encoding: 'utf8' }).trim();
+if (!bundleId) throw new Error('The built app has no CFBundleIdentifier');
 const clean = (text) => String(text).replace(/([?&]token=)[^\s&]+/g, '$1<redacted>')
   .replace(/%/g, '%25').replace(/\r?\n/g, '%0A');
 const notice = (title, text) => console.log(`::notice title=${title}::${clean(text).slice(0, 3500)}`);
@@ -120,7 +125,8 @@ function screenshot(file) {
 /** Every reported observation is a gate: "done" alone says only that Dart got to the end. */
 function engineProblem(steps) {
   const expected = ['main', 'guest root', 'status', 'install', 'install again', 'start', 'login', 'capabilities',
-    'first round', 'background ready', 'background paused', 'foreground round', 'logs', 'stop', 'restart',
+    'first round', 'background ready', 'background paused', 'foreground round', 'active turn before stop', 'logs', 'stop', 'restart',
+    'one tap resumes original session',
     'restart round', 'performance', 'stop again', 'reset', 'install after reset', 'start after reset',
     'stop after reset', 'events', 'done'];
   if (steps.length !== expected.length || steps.some((step, index) => step.step !== expected[index])) {
@@ -137,6 +143,11 @@ function engineProblem(steps) {
     ...['first round', 'foreground round', 'restart round'].map((name) => [
       name, by[name].dequeued === true && by[name].streamed === true && by[name].toolRead === true,
     ]),
+    ['Continue tap after interruption', by['active turn before stop'].streamed === true &&
+      by['one tap resumes original session'].originalSession === true &&
+      by['one tap resumes original session'].onePrompt === true &&
+      by['one tap resumes original session'].reply === true &&
+      by['one tap resumes original session'].toolRead === true],
     ['logs', Number.isSafeInteger(by.logs.entries) && by.logs.entries >= 0 &&
       Number.isSafeInteger(by.logs.through) && by.logs.through >= 0],
     ['stop', by.stop.phase === 'installed' && by['stop again'].phase === 'installed'],

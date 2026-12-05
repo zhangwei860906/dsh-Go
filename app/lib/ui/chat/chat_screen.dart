@@ -40,6 +40,7 @@ import '../../state/phone_skill_use.dart';
 import '../../state/composer_quote.dart';
 import '../../state/connection_state.dart';
 import '../../state/draft_store.dart';
+import '../../state/trading_context_envelope.dart' show TradingContextEnvelope, TradingEnvelopeSendState;
 import '../../state/drawer_view_state.dart';
 import '../../state/engine_control.dart';
 import '../../state/engine_settings_state.dart' show engineSettingsProvider;
@@ -123,8 +124,56 @@ import 'widgets/unknown_results_banner.dart';
 ///
 /// 读 [currentSessionProvider];为 null 时是"新对话"空状态,第一次发送时
 /// 才建会话(create → select → send)。
+typedef ChatHeaderBuilder = Widget Function(BuildContext context, ChatHeader original);
+
+/// An opt-in selection/creation boundary for a separately admitted agent.
+class ChatSessionScope {
+  const ChatSessionScope({
+    required this.selection,
+    required this.pendingModel,
+    required this.newDraftKey,
+    required this.create,
+    required this.selectVerified,
+    required this.verify,
+    required this.current,
+    this.draftKeyFor,
+    this.envelopeForSend,
+    this.onEnvelopeSendState,
+    this.resolveMessageState,
+  });
+  final NotifierProvider<CurrentSessionController, String?> selection;
+  final NotifierProvider<PendingModelController, ModelSelection?> pendingModel;
+  final String newDraftKey;
+  final Future<String> Function(bool Function() ownsDraft) create;
+  final Future<bool> Function(String id) selectVerified;
+  final Future<bool> Function(String id) verify;
+  final bool Function() current;
+
+  /// governance(mobile-s2) G2-10：草稿按 host+session 保存。PAW 传入
+  /// pawAgentDraftKey(hostKey, id)；默认按 sessionId（普通聊天）。
+  final String Function(String sessionId)? draftKeyFor;
+
+  /// governance(mobile-s2) G2-02：发送前构造当前信封（对当前页面对象做最小
+  /// 读取；缺项显式 null，绝不猜测）。
+  final TradingContextEnvelope? Function(String sessionId)? envelopeForSend;
+
+  /// governance(mobile-s2) G2-11/G2-12：信封随消息固化与发送状态落账
+  /// （sending → sent/failed/uncertain）。旧消息保留旧绑定。
+  final void Function(String sessionId, String requestId, TradingEnvelopeSendState state,
+      TradingContextEnvelope? envelope)? onEnvelopeSendState;
+
+  /// governance(mobile-s2) G2-12：发送结果不确定时按消息标识查回；查回是读，
+  /// 调用方绝不重发。
+  final Future<Object?> Function(String sessionId, String requestId)? resolveMessageState;
+}
+
 class ChatScreen extends ConsumerStatefulWidget {
-  const ChatScreen({super.key, this.onOpenDrawer, this.backdrop = true});
+  const ChatScreen({super.key, this.onOpenDrawer, this.backdrop = true, this.headerBuilder, this.sessionScope});
+  final ChatSessionScope? sessionScope;
+
+  /// Presentation-only substitution. The original DSH model, voice and
+  /// session callbacks are retained; the default chat uses its original header.
+  final ChatHeaderBuilder? headerBuilder;
 
   /// Opens the sessions drawer (the shell owns the drawer).
   final VoidCallback? onOpenDrawer;
@@ -137,6 +186,55 @@ class ChatScreen extends ConsumerStatefulWidget {
 }
 
 class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObserver {
+  NotifierProvider<CurrentSessionController, String?> get _selection =>
+      widget.sessionScope?.selection ?? currentSessionProvider;
+  NotifierProvider<PendingModelController, ModelSelection?> get _pendingModel =>
+      widget.sessionScope?.pendingModel ?? pendingModelProvider;
+  String get _newDraftKey => widget.sessionScope?.newDraftKey ?? 'new';
+
+  /// governance(mobile-s2) G2-10：草稿按 host+session 保存；scope 提供变换时
+  /// 用变换后的键，普通聊天保持 sessionId。
+  String _draftKeyFor(String sessionId) => widget.sessionScope?.draftKeyFor?.call(sessionId) ?? sessionId;
+
+  /// governance(mobile-s2) G2-10：引用追问仍以 sessionId 为键（quote 随会话
+  /// 走，不随草稿键）；draft 键被 host 前缀后先从会话键取。
+  String? _quoteForSend() {
+    final quotes = ref.read(composerQuoteProvider);
+    final byDraft = quotes[_draftKey];
+    if (byDraft != null) return byDraft;
+    final selected = ref.read(_selection);
+    return selected == null ? null : quotes[selected];
+  }
+
+  /// governance(mobile-s2) G2-02：发送链上固化信封。requestId 定下后、任何
+  /// 内容发出前，把当前信封记入消息元数据（sending）；失败时由
+  /// [_settleEnvelope] 落账。
+  Future<bool> Function(String requestId)? _envelopeBeforeDeliver(
+    String sessionId,
+    void Function(String requestId) capture,
+  ) {
+    final scope = widget.sessionScope;
+    if (scope == null || scope.envelopeForSend == null && scope.onEnvelopeSendState == null) return null;
+    return (requestId) async {
+      capture(requestId);
+      final envelope = scope.envelopeForSend?.call(sessionId);
+      scope.onEnvelopeSendState?.call(sessionId, requestId, TradingEnvelopeSendState.sending, envelope);
+      return true;
+    };
+  }
+
+  /// governance(mobile-s2) G2-11：发送落定后结算状态。未确认送达 → uncertain，
+  /// 由 resolveMessageStateById 按消息标识查回（G2-12），绝不重发。
+  void _settleEnvelope(String sessionId, String? requestId, bool delivered) {
+    if (requestId == null) return;
+    widget.sessionScope?.onEnvelopeSendState?.call(
+      sessionId,
+      requestId,
+      delivered ? TradingEnvelopeSendState.sent : TradingEnvelopeSendState.uncertain,
+      null,
+    );
+  }
+
   final _toTop = defaultTargetPlatform == TargetPlatform.iOS ? StatusBarTop() : null;
 
   void Function()? _endInteraction;
@@ -165,13 +263,13 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || !_routeCurrent) return;
       _endInteraction?.call();
-      final sessionId = ref.read(currentSessionProvider);
+      final sessionId = ref.read(_selection);
       if (sessionId == null) return;
       _endInteraction = ref.read(chatProvider(sessionId).notifier).beginInteraction(() {
         final lifecycle = WidgetsBinding.instance.lifecycleState;
         return mounted &&
             (_interactionRoute?.isCurrent ?? true) &&
-            ref.read(currentSessionProvider) == sessionId &&
+            ref.read(_selection) == sessionId &&
             (lifecycle == null || lifecycle == AppLifecycleState.resumed);
       });
     });
@@ -199,7 +297,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
   late final _mentions = MentionPickerController(
     input: _input,
     source: () => ref.read(mentionSourceProvider),
-    sessionId: () => ref.read(currentSessionProvider),
+    sessionId: () => ref.read(_selection),
     localSessions: () => ref.read(sessionsProvider.future),
     recents: ref.read(mentionRecentsProvider),
   );
@@ -309,11 +407,19 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
     setState(() => _sendingPhoneSkill = prepared);
     final chat = ref.read(chatProvider(prepared.origin.sessionId).notifier);
     bool ok = false;
+    String? envelopeRequestId;
     try {
       // No ordinary input, quote or attachments are consumed. Queue rather than
       // steer an existing turn; the final predicate runs beside client.prompt.
-      ok = await chat.send(prepared.text, mode: SendMode.queue, deliveryAllowed: () => _phoneSkillCurrent(prepared));
+      // governance(mobile-s2) G2-02：重放同样是发送，信封随消息固化。
+      ok = await chat.send(
+        prepared.text,
+        mode: SendMode.queue,
+        deliveryAllowed: () => _phoneSkillCurrent(prepared),
+        beforeDeliver: _envelopeBeforeDeliver(prepared.origin.sessionId, (id) => envelopeRequestId = id),
+      );
     } finally {
+      _settleEnvelope(prepared.origin.sessionId, envelopeRequestId, ok);
       if (!ok) unawaited(prepared.discard());
       if (mounted) {
         final showReceipt = _phoneSkillCurrent(prepared);
@@ -341,7 +447,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
   void _reportVoice() => _voiceFlag.set(_voice.active);
 
   void _switchDraft(String? sessionId) {
-    final key = sessionId ?? 'new';
+    // governance(mobile-s2) G2-10：草稿按 host+session 键。
+    final key = sessionId == null ? _newDraftKey : _draftKeyFor(sessionId);
     if (key == _draftKey) return;
     _dropPreparedPhoneSkill();
     _draftScope = Object();
@@ -366,7 +473,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _scheduleInteraction();
-    ref.listenManual(currentSessionProvider, (_, _) => _scheduleInteraction());
+    ref.listenManual(_selection, (_, _) => _scheduleInteraction());
     _voice = VoiceInputController(
       input: _input,
       bridge: ref.read(voiceBridgeProvider),
@@ -412,14 +519,15 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
     });
     _voiceFlag = ref.read(voiceInputActiveProvider.notifier);
     _voice.addListener(_reportVoice);
-    _draftKey = ref.read(currentSessionProvider) ?? 'new';
+    final _restoredSelection = ref.read(_selection);
+    _draftKey = _restoredSelection == null ? _newDraftKey : _draftKeyFor(_restoredSelection);
     _draftStore = ref.read(draftStoreProvider.notifier);
     // Start reading what earlier sessions still owe before the first send.
     ref.read(owedSetupsProvider.notifier);
     _showDraft(ref.read(draftStoreProvider).drafts[_draftKey]);
     _input.addListener(_resetSlashDismissal);
     _input.addListener(_saveDraft);
-    ref.listenManual(currentSessionProvider, (_, next) {
+    ref.listenManual(_selection, (_, next) {
       // Another conversation: nothing of this one is read aloud any more.
       ref.read(readAloudProvider.notifier).stop();
       _switchDraft(next);
@@ -444,6 +552,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) ref.read(balanceProvider.notifier).refresh();
       // Asked for from another page before this one was built.
+      if (widget.sessionScope != null) return;
       if (mounted && ref.read(repairDraftProvider) != null) _takeRepairDraft();
       if (mounted && ref.read(composerInsertProvider) != null) {
         _takeComposerInsert();
@@ -455,7 +564,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
   void _takeRepairDraft() {
     final text = ref.read(repairDraftProvider.notifier).take();
     if (text == null || !mounted) return;
-    ref.read(currentSessionProvider.notifier).select(null);
+    ref.read(_selection.notifier).select(null);
     _input.value = TextEditingValue(
       text: text,
       selection: TextSelection.collapsed(offset: text.length),
@@ -486,8 +595,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
       });
       return;
     }
-    if (ref.read(currentSessionProvider) != insert.sessionId) {
-      ref.read(currentSessionProvider.notifier).select(insert.sessionId);
+    if (ref.read(_selection) != insert.sessionId) {
+      ref.read(_selection.notifier).select(insert.sessionId);
     }
     _switchDraft(insert.sessionId);
     if (insert.skill case final name?) _handedSkills.add(name);
@@ -563,19 +672,22 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
   /// picks then fail to apply and null comes back.
   Future<String?> _ensureSession({required bool Function() isCurrent, void Function(String id)? onCreated}) async {
     if (!isCurrent()) return null;
-    final current = ref.read(currentSessionProvider);
+    final current = ref.read(_selection);
     if (current != null) {
       // A session made on the new-chat screen may still owe its picks (a
       // failed apply, kept across screens and restarts): settle them first.
       // (The saved ones are read when this screen starts, long before a send.)
       final host = ref.read(activeHostProvider);
+      if (widget.sessionScope case final scope?) {
+        if (!await scope.verify(current) || !isCurrent()) return null;
+      }
       final owed = ref.read(owedSetupsProvider.notifier).of(host, current);
       if (owed != null && !await _applyOwedSetup(host, current, owed, isCurrent)) return null;
       return current;
     }
     if (_creating != null) return null;
     final host = ref.read(activeHostProvider);
-    final pendingFolder = ref.read(pendingSessionFolderProvider);
+    final pendingFolder = widget.sessionScope == null ? ref.read(pendingSessionFolderProvider) : null;
     final attempt = Object();
     bool ownsCreation() => identical(_creating, attempt) && isCurrent();
     setState(() {
@@ -585,7 +697,9 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
     try {
       final String sessionId;
       try {
-        sessionId = await ref.read(sessionsProvider.notifier).create();
+        sessionId = widget.sessionScope == null
+            ? await ref.read(sessionsProvider.notifier).create()
+            : await widget.sessionScope!.create(ownsCreation);
       } catch (e) {
         if (ownsCreation()) {
           setState(() => _localError = chatErrorText(e, action: appL10n.chatCreateFailed));
@@ -594,8 +708,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
       }
       // A completed create may outlive its page, client or new-chat draft.
       // Check before any selection, migration, deletion or model side effect.
-      if (!ownsCreation() || _draftKey != 'new' || ref.read(currentSessionProvider) != null) return null;
-      if (ref.read(pendingSessionFolderProvider) != pendingFolder) return null;
+      if (!ownsCreation() || _draftKey != _newDraftKey || ref.read(_selection) != null) return null;
+      if (widget.sessionScope == null && ref.read(pendingSessionFolderProvider) != pendingFolder) return null;
       if (pendingFolder != null) {
         await ref
             .read(drawerViewProvider.notifier)
@@ -611,30 +725,34 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
       // longer offers falls back to the default, a hidden Host default to
       // the offered one.
       final setup = OwedSetup(
-        preset: newChatPresetToApply(ref.read(agentPresetsProvider).value, pendingModes.preset),
-        permission: newChatPermissionToApply(ref.read(permissionStateProvider(null)).value, pendingModes.permission),
-        model: ref.read(pendingModelProvider),
+        preset: widget.sessionScope == null
+            ? newChatPresetToApply(ref.read(agentPresetsProvider).value, pendingModes.preset)
+            : null,
+        permission: widget.sessionScope == null
+            ? newChatPermissionToApply(ref.read(permissionStateProvider(null)).value, pendingModes.permission)
+            : null,
+        model: ref.read(_pendingModel),
       );
-      _draftKey = sessionId;
+      _draftKey = _draftKeyFor(sessionId);
       _saveDraft();
-      if (!ownsCreation() || _draftKey != sessionId) return null;
-      ref.read(currentSessionProvider.notifier).select(sessionId);
-      if (!ownsCreation() || _draftKey != sessionId || ref.read(currentSessionProvider) != sessionId) return null;
+      if (!ownsCreation() || _draftKey != _draftKeyFor(sessionId)) return null;
+      ref.read(_selection.notifier).select(sessionId);
+      if (!ownsCreation() || _draftKey != _draftKeyFor(sessionId) || ref.read(_selection) != sessionId) return null;
       onCreated?.call(sessionId);
-      ref.read(composerQuoteProvider.notifier).move('new', sessionId);
-      ref.read(generateModeProvider.notifier).move('new', sessionId);
-      if (!ownsCreation() || _draftKey != sessionId) return null;
-      _draftStore.clear('new');
+      ref.read(composerQuoteProvider.notifier).move(_newDraftKey, sessionId);
+      ref.read(generateModeProvider.notifier).move(_newDraftKey, sessionId);
+      if (!ownsCreation() || _draftKey != _draftKeyFor(sessionId)) return null;
+      _draftStore.clear(_newDraftKey);
       if (!setup.isEmpty) {
         if (!ownsCreation()) return null;
         // The picks move to the session: owed until the Host confirms each.
-        ref.read(pendingNewChatModesProvider.notifier).clear();
-        ref.read(pendingModelProvider.notifier).select(null);
+        if (widget.sessionScope == null) ref.read(pendingNewChatModesProvider.notifier).clear();
+        ref.read(_pendingModel.notifier).select(null);
         ref.read(owedSetupsProvider.notifier).put(host, sessionId, setup);
         if (!ownsCreation()) return null;
         if (!await _applyOwedSetup(host, sessionId, setup, ownsCreation)) return null;
       }
-      if (!ownsCreation() || _draftKey != sessionId || ref.read(currentSessionProvider) != sessionId) return null;
+      if (!ownsCreation() || _draftKey != _draftKeyFor(sessionId) || ref.read(_selection) != sessionId) return null;
       return sessionId;
     } finally {
       if (mounted && identical(_creating, attempt)) setState(() => _creating = null);
@@ -707,7 +825,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
     final scope = _draftScope;
     bool ownsDraft() => identical(_draftScope, scope) && _sameConnection(client, generation);
     // 引用追问: the passage above the composer goes in front, as a quote.
-    final quote = ref.read(composerQuoteProvider)[_draftKey];
+    final quote = _quoteForSend();
     final asked = quote == null ? typed : withQuote(quote, typed);
     // The header grammar refuses what it can't carry (§4.6.4): nothing goes.
     final written = generate?.tryMessage(asked);
@@ -723,7 +841,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
 
     // With attachments or a quote the line is a message, even if it starts
     // with "/".
-    if (drafts.isEmpty && quote == null && generate == null) {
+    if (widget.sessionScope == null && drafts.isEmpty && quote == null && generate == null) {
       final input = parseSlashInput(text);
       // A bare "/": the palette is open, the person picks a row.
       if (input != null && !input.hasArgs && input.token.isEmpty) return;
@@ -740,14 +858,14 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
     }
 
     final sessionId = await _ensureSession(isCurrent: ownsDraft);
-    if (sessionId == null || !ownsDraft() || _draftKey != sessionId) return;
+    if (sessionId == null || !ownsDraft() || _draftKey != _draftKeyFor(sessionId)) return;
     final chat = ref.read(chatProvider(sessionId).notifier);
     if (!ref.read(chatProvider(sessionId)).controlReady) {
       if (mode == SendMode.interrupt) return;
       // session/create can finish before its first follow snapshot. Keep
       // the draft visible while waiting; a timeout must not eat the message.
       final wait = Object();
-      bool current() => identical(_syncWait, wait) && _draftKey == sessionId && ownsDraft();
+      bool current() => identical(_syncWait, wait) && _draftKey == _draftKeyFor(sessionId) && ownsDraft();
       setState(() => _syncWait = wait);
       try {
         final ready = await chat.waitForSync(isCurrent: current);
@@ -765,7 +883,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
     // Creation/model application can also await while the composer is edited,
     // even when the session's baseline is already available on return.
     if (!ownsDraft() ||
-        _draftKey != sessionId ||
+        _draftKey != _draftKeyFor(sessionId) ||
         _input.text.trim() != typed ||
         !identical(_drafts, drafts) ||
         ref.read(composerQuoteProvider)[sessionId] != quote) {
@@ -777,7 +895,11 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
     _input.clear();
     // An already empty field does not notify, and the saved draft still holds the attachments.
     _saveDraft();
-    ref.read(composerQuoteProvider.notifier).clear(sessionId);
+    // governance(mobile-s2) G2-10：引用以 sessionId 为键；draft 键被 host
+    // 前缀后两处都清，避免下一次发送沿用旧引用。
+    final quoteStore = ref.read(composerQuoteProvider.notifier);
+    quoteStore.clear(sessionId);
+    quoteStore.clear(_draftKeyFor(sessionId));
 
     // One open question and nothing else waiting: the text is its answer
     // (a steer would wait behind the question).
@@ -791,7 +913,19 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
             current.openApproval == null) {
       ok = await chat.answer(request, [QuestionAnswer(request.questions.single.id, custom: text)]);
     } else {
-      ok = await chat.send(text, attachments: drafts, mode: mode);
+      // governance(mobile-s2) G2-02/G2-11：发送链上固化信封（beforeDeliver），
+      // 落定后结算状态；旧消息保留旧绑定。
+      String? envelopeRequestId;
+      ok = await chat.send(
+        text,
+        attachments: drafts,
+        mode: mode,
+        deliveryAllowed: widget.sessionScope == null
+            ? null
+            : () => mounted && widget.sessionScope!.current() && ref.read(_selection) == sessionId,
+        beforeDeliver: _envelopeBeforeDeliver(sessionId, (id) => envelopeRequestId = id),
+      );
+      _settleEnvelope(sessionId, envelopeRequestId, ok);
       // A generation request, counted on top of its turn.
       if (ok && generate != null && mounted) ref.read(usageStatsProvider.notifier).count(UsageCount.gen);
     }
@@ -816,10 +950,11 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
     if (quote != null && ref.read(composerQuoteProvider)[sessionId] == null) {
       quotes.set(sessionId, quote);
     }
-    if (_draftKey != sessionId) {
+    if (_draftKey != _draftKeyFor(sessionId)) {
       // Moved on to another conversation: back into its own draft.
-      if (ref.read(draftStoreProvider).drafts[sessionId] == null) {
-        _draftStore.save(sessionId, text, attachments);
+      // governance(mobile-s2) G2-10：按 host+session 键保存。
+      if (ref.read(draftStoreProvider).drafts[_draftKeyFor(sessionId)] == null) {
+        _draftStore.save(_draftKeyFor(sessionId), text, attachments);
       }
       return;
     }
@@ -838,7 +973,18 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
   Future<void> _resend(String sessionId, String text, List<DraftAttachment> images) async {
     final client = ref.read(activeConnectionProvider).value?.client;
     if (client == null) return;
-    final ok = await ref.read(chatProvider(sessionId).notifier).send(text, attachments: images);
+    if (widget.sessionScope case final scope?) {
+      if (!await scope.verify(sessionId) || !mounted || ref.read(_selection) != sessionId) return;
+    }
+    // governance(mobile-s2) G2-02：重发也是发送，信封随新消息固化；旧消息的
+    // 绑定不受影响。
+    String? envelopeRequestId;
+    final ok = await ref.read(chatProvider(sessionId).notifier).send(
+      text,
+      attachments: images,
+      beforeDeliver: _envelopeBeforeDeliver(sessionId, (id) => envelopeRequestId = id),
+    );
+    _settleEnvelope(sessionId, envelopeRequestId, ok);
     if (ok || !_sameHost(client)) return;
     final (:quote, :body) = splitQuote(text);
     _giveBack(sessionId, quote == null ? text : body, images, quote: quote);
@@ -894,8 +1040,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
       while (mounted && ref.read(draftStoreProvider).loaded) {
         final request = ref.read(composeInboxProvider.notifier).take();
         if (request == null) break;
-        if (ref.read(currentSessionProvider) != null) {
-          ref.read(currentSessionProvider.notifier).select(null);
+        if (ref.read(_selection) != null) {
+          ref.read(_selection.notifier).select(null);
         }
         _switchDraft(null);
         final merged = mergeIntoDraft(
@@ -922,7 +1068,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
 
   /// Long-press on send while a turn runs: how this message should land.
   Future<void> _sendOptions() async {
-    final sessionId = ref.read(currentSessionProvider);
+    final sessionId = ref.read(_selection);
     final running = sessionId != null && ref.read(chatProvider(sessionId)).running;
     if (!running) return _send();
     // The choice belongs to the draft and connection that opened this menu.
@@ -969,8 +1115,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
     if (mode == null ||
         !mounted ||
         !identical(_draftScope, scope) ||
-        _draftKey != sessionId ||
-        ref.read(currentSessionProvider) != sessionId ||
+        _draftKey != _draftKeyFor(sessionId) ||
+        ref.read(_selection) != sessionId ||
         client == null ||
         !_sameConnection(client, generation) ||
         client.mux.lastReadyGenerationNumber != readyNumber ||
@@ -984,7 +1130,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
 
   /// 「立即发送」 / 「发送」 on a waiting message.
   Future<void> _sendNow(PendingPrompt prompt) async {
-    final sessionId = ref.read(currentSessionProvider);
+    final sessionId = ref.read(_selection);
     if (sessionId == null) return;
     final client = ref.read(activeConnectionProvider).value?.client;
     if (client == null) return;
@@ -1005,7 +1151,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
   /// "撤回" on a queued message: out of the inbox and back into the composer
   /// (unless the person already started typing something new).
   Future<void> _withdraw(PendingPrompt prompt) async {
-    final sessionId = ref.read(currentSessionProvider);
+    final sessionId = ref.read(_selection);
     if (sessionId == null) return;
     final client = ref.read(activeConnectionProvider).value?.client;
     if (client == null) return;
@@ -1018,10 +1164,11 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
         client.mux.lastReadyGenerationNumber != readyNumber) {
       return;
     }
-    if (_draftKey != sessionId) {
+    if (_draftKey != _draftKeyFor(sessionId)) {
       // The queue removal succeeded, but its text still belongs to that chat.
       // Preserve an existing draft as a whole, including its quote.
-      if (ref.read(draftStoreProvider).drafts[sessionId] == null) {
+      // governance(mobile-s2) G2-10：草稿按 host+session 键。
+      if (ref.read(draftStoreProvider).drafts[_draftKeyFor(sessionId)] == null) {
         _giveBackLost(sessionId, [prompt]);
       }
       return;
@@ -1071,7 +1218,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
       final choice = await showPlusPanel(
         context,
         files: canStageFiles(ref.read(activeConnectionProvider).value, ref.read(activeHostProvider)),
-        sessionId: ref.read(currentSessionProvider),
+        sessionId: ref.read(_selection),
         generate: ref.read(mediaPluginProvider) != MediaPluginState.absent,
         call: true,
       );
@@ -1085,7 +1232,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
       }
       if (choice is NativeToolChoice) {
         if (ownsDraft() && mounted) {
-          final scope = DshGoScope(sessionId: ref.read(currentSessionProvider));
+          final scope = DshGoScope(sessionId: ref.read(_selection));
           unawaited(runNativeAction(context, ref, choice.action, scope: scope, composer: _nativeHost));
         }
         return;
@@ -1357,7 +1504,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
         mounted &&
         identical(scope, _draftScope) &&
         ref.read(activeHostProvider) == host &&
-        ref.read(currentSessionProvider) == null;
+        ref.read(_selection) == null;
     final view = ref.read(drawerViewProvider);
     final selected = ref.read(pendingSessionFolderProvider);
     final pick = await showMoveToFolderSheet(
@@ -1387,7 +1534,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
   // ---------------------------------------------------------------------------
   // 斜杠指令
 
-  List<SlashCommand> get _commands => ref.read(slashCommandsProvider(ref.read(currentSessionProvider)));
+  List<SlashCommand> get _commands =>
+      widget.sessionScope == null ? ref.read(slashCommandsProvider(ref.read(_selection))) : const [];
 
   /// What sending [text] means as a command: an exact name runs as typed;
   /// a partial name picks the palette's first row (`picked`). Null = a
@@ -1438,13 +1586,13 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
         _input.clear();
         switch (command.name) {
           case 'new':
-            ref.read(currentSessionProvider.notifier).select(null);
+            ref.read(_selection.notifier).select(null);
           case 'model':
             await _showModelSheet();
           case 'features':
             await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const AllFeaturesPage()));
           case 'export':
-            final sessionId = ref.read(currentSessionProvider);
+            final sessionId = ref.read(_selection);
             if (sessionId == null) {
               _toast(appL10n.chatOpenChatFirst);
               return;
@@ -1461,12 +1609,12 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
         final scope = _draftScope;
         final text = _input.text;
         final drafts = _drafts;
-        final quote = ref.read(composerQuoteProvider)[_draftKey];
+        final quote = _quoteForSend();
         bool ownsDraft() => identical(_draftScope, scope) && _sameConnection(client, generation);
         final sessionId = await _ensureSession(isCurrent: ownsDraft);
         if (sessionId == null ||
             !ownsDraft() ||
-            _draftKey != sessionId ||
+            _draftKey != _draftKeyFor(sessionId) ||
             _input.text != text ||
             !identical(_drafts, drafts) ||
             ref.read(composerQuoteProvider)[sessionId] != quote) {
@@ -1495,7 +1643,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
     // Dictation gives the microphone back first (what it heard so far goes, as on a draft switch).
     await _voice.cancel();
     if (!mounted || !ownsDraft() || ref.read(activeHostProvider) != host) return;
-    final sessionId = ref.read(currentSessionProvider);
+    final sessionId = ref.read(_selection);
     final listed = sessionId == null ? null : ref.read(chatProvider(sessionId)).title;
     final title = listed != null && listed.trim().isNotEmpty ? chatTitleShown(listed.trim()) : appL10n.commonNewChat;
     // The call stays with the conversation it began in, whatever is opened meanwhile.
@@ -1510,7 +1658,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
           final id = pinned;
           if (id == null) {
             // Begun on the new-chat screen: another conversation opened since is not this call's.
-            if (ref.read(currentSessionProvider) != null) return null;
+            if (ref.read(_selection) != null) return null;
             String? created;
             final made = await _ensureSession(isCurrent: () => mounted, onCreated: (id) => created = id);
             // Made but its picks failed to apply: still this call's, the next line retries them.
@@ -1518,6 +1666,9 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
             return made;
           }
           // Picks it still owes (a failed apply on the new-chat screen) are settled before it is spoken to.
+          if (widget.sessionScope case final scope?) {
+            if (!await scope.verify(id) || !mounted || ref.read(activeHostProvider) != host) return null;
+          }
           final owed = ref.read(owedSetupsProvider.notifier).of(host, id);
           if (owed != null && !await _applyOwedSetup(host, id, owed, () => mounted)) return null;
           return id;
@@ -1529,7 +1680,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
   /// The stop key; what waits in the inbox goes right away (see
   /// [ChatController.cancel]).
   Future<void> _stop() async {
-    final sessionId = ref.read(currentSessionProvider);
+    final sessionId = ref.read(_selection);
     if (sessionId == null) return;
     final client = ref.read(activeConnectionProvider).value?.client;
     if (client == null) return;
@@ -1557,8 +1708,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
   }
 
   Future<void> _showModelSheet() {
-    final sessionId = ref.read(currentSessionProvider);
-    final selection = sessionId == null ? ref.read(pendingModelProvider) : ref.read(chatProvider(sessionId)).model;
+    final sessionId = ref.read(_selection);
+    final selection = sessionId == null ? ref.read(_pendingModel) : ref.read(chatProvider(sessionId)).model;
     return showModelSheet(
       context,
       current: selection ?? ref.read(currentModelCatalogProvider)?.defaultSelection,
@@ -1582,7 +1733,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
     final scope = ref.read(modelSelectionScopeProvider);
     final client = ref.read(activeConnectionProvider).value?.client;
     final generation = client?.mux.generation;
-    final sessionId = ref.read(currentSessionProvider);
+    final sessionId = ref.read(_selection);
     return (selection) {
       if (!mounted ||
           client == null ||
@@ -1590,11 +1741,11 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
           ref.read(activeConnectionProvider).isLoading ||
           ref.read(activeConnectionProvider).hasError ||
           !identical(ref.read(modelSelectionScopeProvider), scope) ||
-          ref.read(currentSessionProvider) != sessionId) {
+          ref.read(_selection) != sessionId) {
         return;
       }
       if (sessionId == null) {
-        ref.read(pendingModelProvider.notifier).select(selection);
+        ref.read(_pendingModel.notifier).select(selection);
       } else {
         // A newer pick replaces a model still owed from the new-chat screen.
         ref.read(owedSetupsProvider.notifier).dropModel(ref.read(activeHostProvider), sessionId);
@@ -1606,7 +1757,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final sessionId = ref.watch(currentSessionProvider);
+    final sessionId = ref.watch(_selection);
     final connAsync = ref.watch(activeConnectionProvider);
     final conn = connAsync.value;
     final connected = conn != null;
@@ -1684,28 +1835,30 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
         : ref.watch(
             sessionsProvider.select((async) => async.value?.where((s) => s.sessionId == sessionId).firstOrNull?.title),
           );
-    final pendingModel = ref.watch(pendingModelProvider);
+    final pendingModel = ref.watch(_pendingModel);
     final newFolder = sessionId == null
         ? ref.watch(drawerViewProvider).byId(ref.watch(pendingSessionFolderProvider))
         : null;
     final hasFolders = sessionId == null && ref.watch(drawerViewProvider).folders.isNotEmpty;
-    final commands = ref.watch(slashCommandsProvider(sessionId));
+    final commands = widget.sessionScope == null ? ref.watch(slashCommandsProvider(sessionId)) : const <SlashCommand>[];
     final contextFraction = sessionId == null
         ? null
         : ref.watch(sessionUsageProvider(sessionId).select((u) => u.contextFraction));
     // 「帮我修复」: a fresh chat with the repair prompt in the composer,
     // not sent — the person reads it first.
-    ref.listen(repairDraftProvider, (_, next) {
-      if (next != null) _takeRepairDraft();
-    });
-    ref.listen(composerInsertProvider, (_, next) {
-      if (next != null) _takeComposerInsert();
-    });
-    // Heard while providers refresh: switching the conversation right there
-    // would rebuild the ones already refreshed this frame.
-    ref.listen(readyComposeProvider, (_, next) {
-      if (next != null) scheduleMicrotask(_takeCompose);
-    });
+    if (widget.sessionScope == null) {
+      ref.listen(repairDraftProvider, (_, next) {
+        if (next != null) _takeRepairDraft();
+      });
+      ref.listen(composerInsertProvider, (_, next) {
+        if (next != null) _takeComposerInsert();
+      });
+      // Heard while providers refresh: switching the conversation right there
+      // would rebuild the ones already refreshed this frame.
+      ref.listen(readyComposeProvider, (_, next) {
+        if (next != null) scheduleMicrotask(_takeCompose);
+      });
+    }
     if (sessionId != null) {
       // A finished turn spent money: re-read the balance (throttled).
       ref.listen(chatProvider(sessionId).select((s) => s.running), (previous, running) {
@@ -1861,7 +2014,9 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
                                       const EngineFailureCard(padding: EdgeInsets.fromLTRB(16, 0, 16, 20)),
                                     ChatEmptyState(
                                       connected: connected,
-                                      suggestions: ref.watch(settingsProvider.select((s) => s.chatSuggestions))
+                                      suggestions:
+                                          widget.sessionScope == null &&
+                                              ref.watch(settingsProvider.select((s) => s.chatSuggestions))
                                           ? defaultSuggestions
                                           : const [],
                                       connecting: connAsync.isLoading,
@@ -1872,25 +2027,31 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
                                           ? _reconnect
                                           : null,
                                       onSuggestion: _onSuggestion,
-                                      options: NewChatOptions(
-                                        folderLabel: !hasFolders
-                                            ? null
-                                            : newFolder == null
-                                            ? context.l10n.shellFolders
-                                            : context.l10n.shellFolderLabel(newFolder.name),
-                                        onFolder: hasFolders ? _pickNewChatFolder : null,
-                                      ),
-                                      workspace: workspace != null
+                                      options: widget.sessionScope != null
+                                          ? null
+                                          : NewChatOptions(
+                                              folderLabel: !hasFolders
+                                                  ? null
+                                                  : newFolder == null
+                                                  ? context.l10n.shellFolders
+                                                  : context.l10n.shellFolderLabel(newFolder.name),
+                                              onFolder: hasFolders ? _pickNewChatFolder : null,
+                                            ),
+                                      workspace: widget.sessionScope != null
+                                          ? null
+                                          : workspace != null
                                           ? workspaceTitle(workspace)
                                           : inHostDefault
                                           ? context.l10n.viewEmptyHostDefaultDirectory
                                           : null,
-                                      onWorkspace: () => showWorkspaceSheet(
-                                        context,
-                                        onManage: () =>
-                                            Navigator.of(context)
-                                                .push(MaterialPageRoute<void>(builder: (_) => const WorkspacesPage())),
-                                      ),
+                                      onWorkspace: widget.sessionScope != null
+                                          ? null
+                                          : () => showWorkspaceSheet(
+                                              context,
+                                              onManage: () => Navigator.of(
+                                                context,
+                                              ).push(MaterialPageRoute<void>(builder: (_) => const WorkspacesPage())),
+                                            ),
                                     ),
                                   ],
                                 ),
@@ -1924,6 +2085,10 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
                                   onQuote: readOnly ? null : (passage) => _quote(sessionId, passage),
                                   onToast: _composerToast,
                                   onSwitchModel: readOnly ? null : _switchModel,
+                                  onSelectFork: widget.sessionScope?.selectVerified,
+                                  scopedRole: widget.sessionScope != null,
+                                  verifyScopedSession: widget.sessionScope?.verify,
+                                  scopedCurrent: widget.sessionScope?.current,
                                 ),
                               ),
                             ),
@@ -1952,44 +2117,47 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
                     id: _Slot.header,
                     child: _HeaderAside(
                       aside: typing,
-                      child: ChatHeader(
-                        scrolledUnder: sessionId == null ? null : _scrolledUnder,
-                        title: title,
-                        status: status,
-                        detail: !narrow || isChild
-                            ? null
-                            : folderLabel(
-                                ref.watch(
-                                  sessionsProvider.select(
-                                    (s) => s.value?.where((session) => session.sessionId == sessionId).firstOrNull?.cwd,
+                      child: _buildHeader(
+                        ChatHeader(
+                          scrolledUnder: sessionId == null ? null : _scrolledUnder,
+                          title: title,
+                          status: status,
+                          detail: !narrow || isChild
+                              ? null
+                              : folderLabel(
+                                  ref.watch(
+                                    sessionsProvider.select(
+                                      (s) =>
+                                          s.value?.where((session) => session.sessionId == sessionId).firstOrNull?.cwd,
+                                    ),
                                   ),
                                 ),
-                              ),
-                        onOpenDrawer: widget.onOpenDrawer,
-                        onNewChat: sessionId == null || isChild
-                            ? null
-                            : () {
-                                HapticFeedback.selectionClick();
-                                ref.read(currentSessionProvider.notifier).select(null);
-                              },
-                        onCall: isChild ? null : _callFromHeader,
-                        // The title pill opens the whole session's details (on a
-                        // wide window it folds and unfolds the panel beside us).
-                        onTitleTap: sessionId == null
-                            ? null
-                            : () => SessionDetailPage.open(context, sessionId, toggle: true),
-                        // A phone's conversation has no room for it beside its title: the
-                        // model is shown and picked at the composer's foot while typing.
-                        // A new chat's title is only 「新对话」, so the model takes the
-                        // header's right like on a wide window — picked before typing,
-                        // once there is an engine to send to.
-                        trailing: narrow && (sessionId != null || !connected)
-                            ? null
-                            : ModelChip(
-                                selection: sessionId == null ? pendingModel : chat?.model,
-                                onSelected: _modelTarget(),
-                                grouped: true,
-                              ),
+                          onOpenDrawer: widget.onOpenDrawer,
+                          onNewChat: sessionId == null || isChild
+                              ? null
+                              : () {
+                                  HapticFeedback.selectionClick();
+                                  ref.read(_selection.notifier).select(null);
+                                },
+                          onCall: isChild ? null : _callFromHeader,
+                          // The title pill opens the whole session's details (on a
+                          // wide window it folds and unfolds the panel beside us).
+                          onTitleTap: sessionId == null
+                              ? null
+                              : () => SessionDetailPage.open(context, sessionId, toggle: true),
+                          // A phone's conversation has no room for it beside its title: the
+                          // model is shown and picked at the composer's foot while typing.
+                          // A new chat's title is only 「新对话」, so the model takes the
+                          // header's right like on a wide window — picked before typing,
+                          // once there is an engine to send to.
+                          trailing: widget.headerBuilder == null && narrow && (sessionId != null || !connected)
+                              ? null
+                              : ModelChip(
+                                  selection: sessionId == null ? pendingModel : chat?.model,
+                                  onSelected: _modelTarget(),
+                                  grouped: widget.headerBuilder == null,
+                                ),
+                        ),
                       ),
                     ),
                   ),
@@ -2324,6 +2492,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
     return UiTrace(scope: 'chat', child: screen);
   }
 
+  Widget _buildHeader(ChatHeader original) => widget.headerBuilder?.call(context, original) ?? original;
+
   /// What sits on the composer's top-left edge: 「自动允许中 ×」 while this
   /// client allows everything, else 「⚠ 完全权限 ›」 for a conversation looser
   /// than 工作区内修改 (unless [risk] is false: they are beside the activity
@@ -2441,7 +2611,7 @@ class _ChatComposerHost implements NativeComposerHost {
   final _ChatScreenState _state;
 
   @override
-  String? get sessionId => _state.ref.read(currentSessionProvider);
+  String? get sessionId => _state.ref.read(_state._selection);
 
   @override
   Object get draftOwner => _state._draftScope;

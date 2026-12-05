@@ -42,13 +42,21 @@ struct DSHLiveAttributes: ActivityAttributes {
     /// Words the extension can't look up itself, in the app's language.
     var stopLabel: String
     var staleLabel: String
+    /// G3-B3 (P8): privacy mask for the lock screen / Dynamic Island. true =
+    /// only the masked title and the status are rendered; amounts, positions
+    /// and the chat body never leave the app. Optional so a card started
+    /// before this field existed decodes as nil — and nil counts as masked.
+    var privacyMasked: Bool?
+
+    /// Effective mask. Missing counts as ON: hidden is the safe default (G3-B3).
+    var privacyOn: Bool { privacyMasked ?? true }
 
     var running: Bool { kind == "running" || kind == "waiting" }
 
     /// Opens the conversation, like a tap on its notification (NotifyTaps).
     var url: URL? {
       var parts = URLComponents()
-      parts.scheme = "dshgo"
+      parts.scheme = "dshgopaw"
       parts.host = "live"
       parts.queryItems = [URLQueryItem(name: "host", value: host), URLQueryItem(name: "sessionId", value: session)]
         + (event.map { [URLQueryItem(name: "eventId", value: $0)] } ?? [])
@@ -134,4 +142,47 @@ struct DSHLiveStopIntent: LiveActivityIntent {
     await Self.handler?(host, session)
     return .result()
   }
+}
+
+
+/// PAW's separate, user-started conversation entry: a way back into the
+/// trading agent. It carries no account and no conversation — the only market
+/// data it may show is the public ETH price, named by venue — and it never
+/// claims the agent is online or that anyone is signed in.
+@available(iOS 16.2, *)
+struct PAWAgentLiveAttributes: ActivityAttributes {
+  struct ContentState: Codable, Hashable {
+    var startedAt: Date
+
+    /// The ETH perpetual's price while the app can still hear the market.
+    ///
+    /// A public market price is not account data: no position, balance or
+    /// order is added by this, so the card still says nothing about the
+    /// person. It is optional so a card started by an older build decodes as
+    /// nil — and nil draws exactly what the entry drew before, so nobody sees
+    /// a zero where a quote never arrived.
+    var price: Double? = nil
+    var changePct: Double? = nil
+    /// When the quote was read; the card stops drawing it once it is old.
+    var at: Date? = nil
+    /// The venue the price came from (HL = Hyperliquid's ETH perp). Named on
+    /// the card: another exchange's ETH trades a few dollars away, and the
+    /// entry must not imply a quote it did not read.
+    var venue: String? = nil
+
+    /// The quote to draw, if there is one young enough to be worth drawing.
+    /// A frozen number reads as live, which is the one thing it must not do.
+    func quote(at now: Date) -> (price: Double, changePct: Double)? {
+      guard let price, let changePct, let at, price.isFinite, price > 0, changePct.isFinite,
+        now.timeIntervalSince(at) >= 0, now.timeIntervalSince(at) <= Self.quoteLifetime else { return nil }
+      return (price, changePct)
+    }
+
+    /// Seconds a quote stays on the card after the app stops updating it.
+    static let quoteLifetime: TimeInterval = 20
+  }
+  static let url = URL(string: "dshgopaw://paw/agent")!
+  /// Same entry, explicitly starting a new conversation instead of restoring
+  /// the last one. The app treats a missing session as a new draft.
+  static let newChatURL = URL(string: "dshgopaw://paw/agent?new=1")!
 }

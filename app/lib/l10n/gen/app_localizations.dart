@@ -62,7 +62,8 @@ import 'app_localizations_zh.dart';
 /// be consistent with the languages listed in the L10n.supportedLocales
 /// property.
 abstract class L10n {
-  L10n(String locale) : localeName = intl.Intl.canonicalizedLocale(locale.toString());
+  L10n(String locale)
+    : localeName = intl.Intl.canonicalizedLocale(locale.toString());
 
   final String localeName;
 
@@ -82,15 +83,19 @@ abstract class L10n {
   /// Additional delegates can be added by appending to this list in
   /// MaterialApp. This list does not have to be used at all if a custom list
   /// of delegates is preferred or required.
-  static const List<LocalizationsDelegate<dynamic>> localizationsDelegates = <LocalizationsDelegate<dynamic>>[
-    delegate,
-    GlobalMaterialLocalizations.delegate,
-    GlobalCupertinoLocalizations.delegate,
-    GlobalWidgetsLocalizations.delegate,
-  ];
+  static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
+      <LocalizationsDelegate<dynamic>>[
+        delegate,
+        GlobalMaterialLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+      ];
 
   /// A list of this localizations delegate's supported locales.
-  static const List<Locale> supportedLocales = <Locale>[Locale('en'), Locale('zh')];
+  static const List<Locale> supportedLocales = <Locale>[
+    Locale('en'),
+    Locale('zh'),
+  ];
 
   /// No description provided for @a11yRestoreTitle.
   ///
@@ -2766,7 +2771,11 @@ abstract class L10n {
   ///
   /// In zh, this message translates to:
   /// **'{title} {detail}，用时 {duration}'**
-  String activityTraceSpanSemantics(String title, String detail, String duration);
+  String activityTraceSpanSemantics(
+    String title,
+    String detail,
+    String duration,
+  );
 
   /// No description provided for @activityTraceGroupSemantics.
   ///
@@ -8304,7 +8313,13 @@ abstract class L10n {
   ///
   /// In zh, this message translates to:
   /// **'{title}\n{objective}\n{status} · 第 {rounds}/{max} 轮'**
-  String chatCommandGoalSummary(String title, String objective, String status, int rounds, int max);
+  String chatCommandGoalSummary(
+    String title,
+    String objective,
+    String status,
+    int rounds,
+    int max,
+  );
 
   /// No description provided for @chatCommandFailed.
   ///
@@ -12567,7 +12582,11 @@ abstract class L10n {
   ///
   /// In zh, this message translates to:
   /// **'查看了 {entries} 项，其中 {supported} 份是所选格式，找到 {matches} 份符合日期的稿件。'**
-  String companionFindCoverage(String entries, String supported, String matches);
+  String companionFindCoverage(
+    String entries,
+    String supported,
+    String matches,
+  );
 
   /// No description provided for @companionFindEnumerationComplete.
   ///
@@ -12981,7 +13000,12 @@ abstract class L10n {
   ///
   /// In zh, this message translates to:
   /// **'修改这次对稿：{deadline}；{exit}；{queue}；{inputs}。两个原文件都别动。'**
-  String companionCompareAmendSource(String deadline, String exit, String queue, String inputs);
+  String companionCompareAmendSource(
+    String deadline,
+    String exit,
+    String queue,
+    String inputs,
+  );
 
   /// No description provided for @companionCompareChooseAgain.
   ///
@@ -17278,13 +17302,21 @@ abstract class L10n {
   ///
   /// In zh, this message translates to:
   /// **'每月 {days} 日且{weekdays}{months}'**
-  String featuresCronMonthDaysAndWeekdays(String days, String weekdays, String months);
+  String featuresCronMonthDaysAndWeekdays(
+    String days,
+    String weekdays,
+    String months,
+  );
 
   /// No description provided for @featuresCronMonthDaysOrWeekdays.
   ///
   /// In zh, this message translates to:
   /// **'每月 {days} 日或{weekdays}{months}'**
-  String featuresCronMonthDaysOrWeekdays(String days, String weekdays, String months);
+  String featuresCronMonthDaysOrWeekdays(
+    String days,
+    String weekdays,
+    String months,
+  );
 
   /// No description provided for @featuresCronHourRange.
   ///
@@ -18502,7 +18534,12 @@ abstract class L10n {
   ///
   /// In zh, this message translates to:
   /// **'更新 Agent 预设「{name}」（{id}）：在工作区写下这两个文件（内容原样），用 plugin_manager 先移除组合包 `{replacing}`，再用 install_bundle 安装 `{directory}` 目录。只做这些。\n\n'**
-  String featuresPresetUpdateRequest(String name, String id, String replacing, String directory);
+  String featuresPresetUpdateRequest(
+    String name,
+    String id,
+    String replacing,
+    String directory,
+  );
 
   /// No description provided for @featuresZoneThisPhone.
   ///
@@ -23369,6 +23406,360 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'更换'**
   String get nearbyChange;
+
+  /// No description provided for @pawBackUnavailable.
+  ///
+  /// In zh, this message translates to:
+  /// **'暂时无法读取页面历史。可以重试返回，或关闭 PAW。'**
+  String get pawBackUnavailable;
+
+  /// No description provided for @pawEnter.
+  ///
+  /// In zh, this message translates to:
+  /// **'进入 PAW'**
+  String get pawEnter;
+
+  /// No description provided for @pawApps.
+  ///
+  /// In zh, this message translates to:
+  /// **'应用'**
+  String get pawApps;
+
+  /// No description provided for @pawTrading.
+  ///
+  /// In zh, this message translates to:
+  /// **'PAW 交易'**
+  String get pawTrading;
+
+  /// No description provided for @pawDescription.
+  ///
+  /// In zh, this message translates to:
+  /// **'行情、交易、策略与模拟'**
+  String get pawDescription;
+
+  /// No description provided for @pawBackToApps.
+  ///
+  /// In zh, this message translates to:
+  /// **'返回应用'**
+  String get pawBackToApps;
+
+  /// No description provided for @pawLoadFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'PAW 页面未能加载'**
+  String get pawLoadFailed;
+
+  /// No description provided for @pawTradingHandoffUnavailable.
+  ///
+  /// In zh, this message translates to:
+  /// **'自动登录未完成；仍可使用原 PAW Owner 账号登录。'**
+  String get pawTradingHandoffUnavailable;
+
+  /// No description provided for @pawTradingLogin.
+  ///
+  /// In zh, this message translates to:
+  /// **'使用 PAW 账号登录'**
+  String get pawTradingLogin;
+
+  /// No description provided for @pawExternalLink.
+  ///
+  /// In zh, this message translates to:
+  /// **'此链接将离开 PAW'**
+  String get pawExternalLink;
+
+  /// No description provided for @pawOpenBrowser.
+  ///
+  /// In zh, this message translates to:
+  /// **'在浏览器打开'**
+  String get pawOpenBrowser;
+
+  /// No description provided for @worldHome.
+  ///
+  /// In zh, this message translates to:
+  /// **'系统首页'**
+  String get worldHome;
+
+  /// No description provided for @worldChoose.
+  ///
+  /// In zh, this message translates to:
+  /// **'选择你的工作世界'**
+  String get worldChoose;
+
+  /// No description provided for @worldSwitch.
+  ///
+  /// In zh, this message translates to:
+  /// **'切换系统'**
+  String get worldSwitch;
+
+  /// No description provided for @worldDshDescription.
+  ///
+  /// In zh, this message translates to:
+  /// **'智能体 · 本机引擎 · SSH · 远程主机'**
+  String get worldDshDescription;
+
+  /// No description provided for @worldTradingDescription.
+  ///
+  /// In zh, this message translates to:
+  /// **'行情 · 交易 · 订单 · 持仓'**
+  String get worldTradingDescription;
+
+  /// No description provided for @worldWorkbench.
+  ///
+  /// In zh, this message translates to:
+  /// **'PAW 插件工作台'**
+  String get worldWorkbench;
+
+  /// No description provided for @worldWorkbenchDescription.
+  ///
+  /// In zh, this message translates to:
+  /// **'策略工厂 · 专家 · 信息研究 · 策略评价'**
+  String get worldWorkbenchDescription;
+
+  /// No description provided for @worldWorkbenchLoadFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'工作台未能加载。请确认原账号访问权限或在浏览器打开。'**
+  String get worldWorkbenchLoadFailed;
+
+  /// No description provided for @worldWorkbenchHostRead.
+  ///
+  /// In zh, this message translates to:
+  /// **'从当前主机打开（只读）'**
+  String get worldWorkbenchHostRead;
+
+  /// No description provided for @worldWorkbenchOriginalSite.
+  ///
+  /// In zh, this message translates to:
+  /// **'返回原网站'**
+  String get worldWorkbenchOriginalSite;
+
+  /// No description provided for @worldWorkbenchHostUnavailable.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前主机没有可核实的 PAW 工作台连接，或原授权已变化。请连接并授权原主机后手动重试。'**
+  String get worldWorkbenchHostUnavailable;
+
+  /// No description provided for @pawIslandToggle.
+  ///
+  /// In zh, this message translates to:
+  /// **'开启或关闭 PAW 灵动岛'**
+  String get pawIslandToggle;
+
+  /// No description provided for @pawIslandStarted.
+  ///
+  /// In zh, this message translates to:
+  /// **'PAW 灵动岛已开启，点击进入交易智能体。'**
+  String get pawIslandStarted;
+
+  /// No description provided for @pawIslandEnded.
+  ///
+  /// In zh, this message translates to:
+  /// **'PAW 灵动岛已关闭。'**
+  String get pawIslandEnded;
+
+  /// No description provided for @pawIslandDisabled.
+  ///
+  /// In zh, this message translates to:
+  /// **'请在系统设置允许实时活动。'**
+  String get pawIslandDisabled;
+
+  /// No description provided for @pawIslandFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'灵动岛未能开启，请重试。'**
+  String get pawIslandFailed;
+
+  /// No description provided for @pawIslandOpenFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'智能体入口暂不可用，请在 PAW 内处理当前页面后重试。'**
+  String get pawIslandOpenFailed;
+
+  /// No description provided for @pawAgentTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'交易智能体'**
+  String get pawAgentTitle;
+
+  /// No description provided for @pawOnlineAgent.
+  ///
+  /// In zh, this message translates to:
+  /// **'PAW 在线交易智能体'**
+  String get pawOnlineAgent;
+
+  /// No description provided for @pawAgentHistory.
+  ///
+  /// In zh, this message translates to:
+  /// **'历史对话'**
+  String get pawAgentHistory;
+
+  /// No description provided for @pawAgentHistorySearch.
+  ///
+  /// In zh, this message translates to:
+  /// **'搜索历史对话'**
+  String get pawAgentHistorySearch;
+
+  /// No description provided for @pawAgentNewChat.
+  ///
+  /// In zh, this message translates to:
+  /// **'新建对话'**
+  String get pawAgentNewChat;
+
+  /// No description provided for @pawAgentNoHistory.
+  ///
+  /// In zh, this message translates to:
+  /// **'暂无历史对话'**
+  String get pawAgentNoHistory;
+
+  /// No description provided for @pawAgentNow.
+  ///
+  /// In zh, this message translates to:
+  /// **'刚刚'**
+  String get pawAgentNow;
+
+  /// No description provided for @pawAgentMinutesAgo.
+  ///
+  /// In zh, this message translates to:
+  /// **'{count} 分钟前'**
+  String pawAgentMinutesAgo(int count);
+
+  /// No description provided for @pawAgentHoursAgo.
+  ///
+  /// In zh, this message translates to:
+  /// **'{count} 小时前'**
+  String pawAgentHoursAgo(int count);
+
+  /// No description provided for @pawAgentYesterday.
+  ///
+  /// In zh, this message translates to:
+  /// **'昨天 {time}'**
+  String pawAgentYesterday(String time);
+
+  /// No description provided for @pawAgentClose.
+  ///
+  /// In zh, this message translates to:
+  /// **'退出智能体'**
+  String get pawAgentClose;
+
+  /// No description provided for @pawAgentCall.
+  ///
+  /// In zh, this message translates to:
+  /// **'语音通话'**
+  String get pawAgentCall;
+
+  /// No description provided for @pawAgentConnectDsh.
+  ///
+  /// In zh, this message translates to:
+  /// **'连接 DSH 主机后可使用 Studio 会话。'**
+  String get pawAgentConnectDsh;
+
+  /// No description provided for @pawAgentRoleUnavailable.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前 DSH 主机尚未登记交易智能体角色。不会自动使用普通助手。'**
+  String get pawAgentRoleUnavailable;
+
+  /// No description provided for @pawAgentRoleUnverified.
+  ///
+  /// In zh, this message translates to:
+  /// **'交易智能体身份或会话无法核实，请重试。'**
+  String get pawAgentRoleUnverified;
+
+  /// No description provided for @pawAgentRoleLoading.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在核对交易智能体身份…'**
+  String get pawAgentRoleLoading;
+
+  /// No description provided for @pawAgentRetry.
+  ///
+  /// In zh, this message translates to:
+  /// **'重新连接检查'**
+  String get pawAgentRetry;
+
+  /// No description provided for @pawMarketReadOnly.
+  ///
+  /// In zh, this message translates to:
+  /// **'只读行情'**
+  String get pawMarketReadOnly;
+
+  /// No description provided for @pawMarketReadOnlyHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前 DSH 主机尚未登记交易智能体角色：行情可只读查看，交易、下单与智能体对话不可用。'**
+  String get pawMarketReadOnlyHint;
+
+  /// No description provided for @pawMarketProvidersChecking.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在核对行情源发现（/v1/market/providers）…'**
+  String get pawMarketProvidersChecking;
+
+  /// No description provided for @pawMarketProvidersFound.
+  ///
+  /// In zh, this message translates to:
+  /// **'行情源发现 {count} 个（{ids}）'**
+  String pawMarketProvidersFound(int count, String ids);
+
+  /// No description provided for @pawMarketProvidersUnavailable.
+  ///
+  /// In zh, this message translates to:
+  /// **'行情源发现未完成（{code}）'**
+  String pawMarketProvidersUnavailable(String code);
+
+  /// No description provided for @pawMarketLoginRequired.
+  ///
+  /// In zh, this message translates to:
+  /// **'需要 Owner 登录后才能读取行情；本页不会绕过登录。'**
+  String get pawMarketLoginRequired;
+
+  /// No description provided for @pawMarketRecheckRole.
+  ///
+  /// In zh, this message translates to:
+  /// **'重新检查交易智能体角色'**
+  String get pawMarketRecheckRole;
+
+  /// No description provided for @worldWorkbenchHostOpen.
+  ///
+  /// In zh, this message translates to:
+  /// **'从当前主机打开'**
+  String get worldWorkbenchHostOpen;
+
+  /// No description provided for @worldWorkbenchHostOpenFull.
+  ///
+  /// In zh, this message translates to:
+  /// **'从当前主机打开（完整）'**
+  String get worldWorkbenchHostOpenFull;
+
+  /// No description provided for @worldWorkbenchReconnecting.
+  ///
+  /// In zh, this message translates to:
+  /// **'连接中断，正在恢复；页面与草稿已保留。'**
+  String get worldWorkbenchReconnecting;
+
+  /// No description provided for @worldWorkbenchLoginRequired.
+  ///
+  /// In zh, this message translates to:
+  /// **'原站点需要 Owner 身份登录'**
+  String get worldWorkbenchLoginRequired;
+
+  /// No description provided for @worldWorkbenchLogin.
+  ///
+  /// In zh, this message translates to:
+  /// **'登录 ChatGPT'**
+  String get worldWorkbenchLogin;
+
+  /// No description provided for @worldWorkbenchLoginHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'在系统登录页完成后返回 PAW 工作台。'**
+  String get worldWorkbenchLoginHint;
+
+  /// No description provided for @worldWorkbenchReturn.
+  ///
+  /// In zh, this message translates to:
+  /// **'返回 PAW 工作台'**
+  String get worldWorkbenchReturn;
 
   /// No description provided for @performanceTitle.
   ///
@@ -29308,7 +29699,10 @@ abstract class L10n {
   ///
   /// In zh, this message translates to:
   /// **'需要 DSH {requiredVersion}，当前 {currentVersion}，未加载'**
-  String pluginsRequiresDshVersion(String requiredVersion, String currentVersion);
+  String pluginsRequiresDshVersion(
+    String requiredVersion,
+    String currentVersion,
+  );
 
   /// No description provided for @pluginsLoadFailure.
   ///
@@ -31258,7 +31652,12 @@ abstract class L10n {
   ///
   /// In zh, this message translates to:
   /// **'{mode}：{before} 已校正为 {after}，对比度至少 {minimum}:1'**
-  String plugViewContrastAdjusted(String mode, String before, String after, String minimum);
+  String plugViewContrastAdjusted(
+    String mode,
+    String before,
+    String after,
+    String minimum,
+  );
 
   /// No description provided for @plugViewRichLimit.
   ///
@@ -31295,6 +31694,246 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'未更新 · 上次结果'**
   String get readListFailed;
+
+  /// No description provided for @releaseOwnerKeyTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'发布批准密钥'**
+  String get releaseOwnerKeyTitle;
+
+  /// No description provided for @releaseOwnerKeySubtitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'在这台手机上签署统一版本升级'**
+  String get releaseOwnerKeySubtitle;
+
+  /// No description provided for @releaseOwnerKeyBody.
+  ///
+  /// In zh, this message translates to:
+  /// **'把这串公钥交给管理员做一次性登记。私钥只留在这台手机的钥匙串里，不会离开手机；登记后，升级由你在这里点击批准。'**
+  String get releaseOwnerKeyBody;
+
+  /// No description provided for @releaseOwnerKeyCopy.
+  ///
+  /// In zh, this message translates to:
+  /// **'复制公钥'**
+  String get releaseOwnerKeyCopy;
+
+  /// No description provided for @releaseOwnerKeyCopied.
+  ///
+  /// In zh, this message translates to:
+  /// **'公钥已复制'**
+  String get releaseOwnerKeyCopied;
+
+  /// No description provided for @releaseOwnerKeyUnavailable.
+  ///
+  /// In zh, this message translates to:
+  /// **'无法读取本机密钥'**
+  String get releaseOwnerKeyUnavailable;
+
+  /// No description provided for @releaseOwnerKeyClose.
+  ///
+  /// In zh, this message translates to:
+  /// **'关闭'**
+  String get releaseOwnerKeyClose;
+
+  /// No description provided for @releaseUpgradeTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'统一升级'**
+  String get releaseUpgradeTitle;
+
+  /// No description provided for @releaseUpgradeNeedHost.
+  ///
+  /// In zh, this message translates to:
+  /// **'需要先连接 Studio 才能读取发布通告'**
+  String get releaseUpgradeNeedHost;
+
+  /// No description provided for @releaseUpgradeNoOffer.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前没有待批准的版本'**
+  String get releaseUpgradeNoOffer;
+
+  /// No description provided for @releaseUpgradeApprove.
+  ///
+  /// In zh, this message translates to:
+  /// **'升级'**
+  String get releaseUpgradeApprove;
+
+  /// No description provided for @releaseUpgradeApproved.
+  ///
+  /// In zh, this message translates to:
+  /// **'已批准，等待受控安装'**
+  String get releaseUpgradeApproved;
+
+  /// No description provided for @releaseUpgradeHandedOff.
+  ///
+  /// In zh, this message translates to:
+  /// **'请在 iOS 系统提示中确认安装'**
+  String get releaseUpgradeHandedOff;
+
+  /// No description provided for @releaseUpgradeHandoffFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'已批准，iOS 尚未打开安装程序'**
+  String get releaseUpgradeHandoffFailed;
+
+  /// No description provided for @releaseUpgradeFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'批准未完成'**
+  String get releaseUpgradeFailed;
+
+  /// No description provided for @releaseUpgradeRefresh.
+  ///
+  /// In zh, this message translates to:
+  /// **'刷新'**
+  String get releaseUpgradeRefresh;
+
+  /// No description provided for @releaseAcceptanceEntry.
+  ///
+  /// In zh, this message translates to:
+  /// **'通道验收 / 生成设备回执'**
+  String get releaseAcceptanceEntry;
+
+  /// No description provided for @releaseAcceptanceTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'通道验收'**
+  String get releaseAcceptanceTitle;
+
+  /// No description provided for @releaseAcceptanceTicket.
+  ///
+  /// In zh, this message translates to:
+  /// **'票据'**
+  String get releaseAcceptanceTicket;
+
+  /// No description provided for @releaseAcceptanceRelease.
+  ///
+  /// In zh, this message translates to:
+  /// **'发布'**
+  String get releaseAcceptanceRelease;
+
+  /// No description provided for @releaseAcceptanceDevice.
+  ///
+  /// In zh, this message translates to:
+  /// **'设备'**
+  String get releaseAcceptanceDevice;
+
+  /// No description provided for @releaseAcceptanceManifest.
+  ///
+  /// In zh, this message translates to:
+  /// **'清单 SHA-256'**
+  String get releaseAcceptanceManifest;
+
+  /// No description provided for @releaseAcceptanceLocal.
+  ///
+  /// In zh, this message translates to:
+  /// **'本机'**
+  String get releaseAcceptanceLocal;
+
+  /// No description provided for @releaseAcceptanceSsh.
+  ///
+  /// In zh, this message translates to:
+  /// **'SSH'**
+  String get releaseAcceptanceSsh;
+
+  /// No description provided for @releaseAcceptanceRelay.
+  ///
+  /// In zh, this message translates to:
+  /// **'远程'**
+  String get releaseAcceptanceRelay;
+
+  /// No description provided for @releaseAcceptanceHistory.
+  ///
+  /// In zh, this message translates to:
+  /// **'会话历史'**
+  String get releaseAcceptanceHistory;
+
+  /// No description provided for @releaseAcceptancePass.
+  ///
+  /// In zh, this message translates to:
+  /// **'PASS'**
+  String get releaseAcceptancePass;
+
+  /// No description provided for @releaseAcceptancePending.
+  ///
+  /// In zh, this message translates to:
+  /// **'待检测'**
+  String get releaseAcceptancePending;
+
+  /// No description provided for @releaseAcceptanceDetect.
+  ///
+  /// In zh, this message translates to:
+  /// **'检测当前通道'**
+  String get releaseAcceptanceDetect;
+
+  /// No description provided for @releaseAcceptanceExport.
+  ///
+  /// In zh, this message translates to:
+  /// **'导出回执'**
+  String get releaseAcceptanceExport;
+
+  /// No description provided for @releaseAcceptanceNoConnection.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前通道未连接，未记录任何检查'**
+  String get releaseAcceptanceNoConnection;
+
+  /// No description provided for @releaseAcceptanceNoHistory.
+  ///
+  /// In zh, this message translates to:
+  /// **'会话历史为空或未加载，未记录任何检查'**
+  String get releaseAcceptanceNoHistory;
+
+  /// No description provided for @releaseAcceptanceRecorded.
+  ///
+  /// In zh, this message translates to:
+  /// **'已记录 {host} 的通道与会话历史'**
+  String releaseAcceptanceRecorded(String host);
+
+  /// No description provided for @releaseAcceptanceRecordFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'检查未能保存'**
+  String get releaseAcceptanceRecordFailed;
+
+  /// No description provided for @releaseAcceptanceExported.
+  ///
+  /// In zh, this message translates to:
+  /// **'回执已保存：{path}'**
+  String releaseAcceptanceExported(String path);
+
+  /// No description provided for @releaseAcceptanceExportFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'导出失败，回执没有写入'**
+  String get releaseAcceptanceExportFailed;
+
+  /// No description provided for @releaseAcceptanceLoadFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'无法读取发布通告'**
+  String get releaseAcceptanceLoadFailed;
+
+  /// No description provided for @releaseAcceptanceNoNotice.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前没有待验收的版本'**
+  String get releaseAcceptanceNoNotice;
+
+  /// No description provided for @releaseAcceptanceIdentityIncomplete.
+  ///
+  /// In zh, this message translates to:
+  /// **'已批准，但通告缺少回执身份字段'**
+  String get releaseAcceptanceIdentityIncomplete;
+
+  /// No description provided for @releaseUpgradeTicket.
+  ///
+  /// In zh, this message translates to:
+  /// **'工单'**
+  String get releaseUpgradeTicket;
 
   /// No description provided for @remoteDshMode.
   ///
@@ -31410,6 +32049,12 @@ abstract class L10n {
   /// **'关闭后从本机开始'**
   String get remoteAutoConnectOnStartupHint;
 
+  /// No description provided for @remoteStartupFallback.
+  ///
+  /// In zh, this message translates to:
+  /// **'没能连上「{name}」，已回到本机'**
+  String remoteStartupFallback(String name);
+
   /// No description provided for @remoteStepConnect.
   ///
   /// In zh, this message translates to:
@@ -31445,6 +32090,12 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'已连接'**
   String get remoteConnected;
+
+  /// No description provided for @remoteConnectedPath.
+  ///
+  /// In zh, this message translates to:
+  /// **'已连接 · {path}'**
+  String remoteConnectedPath(String path);
 
   /// No description provided for @remoteReconnecting.
   ///
@@ -31584,11 +32235,23 @@ abstract class L10n {
   /// **'在线'**
   String get remoteOnline;
 
+  /// No description provided for @remoteOnlinePath.
+  ///
+  /// In zh, this message translates to:
+  /// **'在线 · {path}'**
+  String remoteOnlinePath(String path);
+
   /// No description provided for @remoteOffline.
   ///
   /// In zh, this message translates to:
   /// **'离线'**
   String get remoteOffline;
+
+  /// No description provided for @remoteOfflinePath.
+  ///
+  /// In zh, this message translates to:
+  /// **'离线 · 上次 {path}'**
+  String remoteOfflinePath(String path);
 
   /// No description provided for @remoteUnavailable.
   ///
@@ -33724,7 +34387,11 @@ abstract class L10n {
   ///
   /// In zh, this message translates to:
   /// **'确认主机重装或更换后，可在主机设置中重置指纹。\n已记住：{saved}\n这次收到：{received}（{type}）'**
-  String remoteHostKeyMismatchDetail(String saved, String received, String type);
+  String remoteHostKeyMismatchDetail(
+    String saved,
+    String received,
+    String type,
+  );
 
   /// No description provided for @remoteForumCompactReplies.
   ///
@@ -34043,6 +34710,18 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'精简 简洁 历史 工具 传输 流量 远程 compact slim lite'**
   String get searchKwRemoteCompactHistory;
+
+  /// No description provided for @remoteNetworkConnection.
+  ///
+  /// In zh, this message translates to:
+  /// **'网络连接'**
+  String get remoteNetworkConnection;
+
+  /// No description provided for @remoteAccountReadFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'暂时无法读取网络连接账号，请重试'**
+  String get remoteAccountReadFailed;
 
   /// No description provided for @remotePairEntry.
   ///
@@ -40498,7 +41177,11 @@ abstract class L10n {
   ///
   /// In zh, this message translates to:
   /// **'换用{registry}下载（第 {attempt}/{attempts} 个源）'**
-  String statePluginRegistryProgress(String registry, int attempt, int attempts);
+  String statePluginRegistryProgress(
+    String registry,
+    int attempt,
+    int attempts,
+  );
 
   /// No description provided for @stateProviderServiceUnavailable.
   ///
@@ -48492,6 +49175,30 @@ abstract class L10n {
   /// **'正在下载 {percent}%'**
   String updateDownloadingPercent(int percent);
 
+  /// No description provided for @pawIosUpdateTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'整版本升级'**
+  String get pawIosUpdateTitle;
+
+  /// No description provided for @pawIosUpdateConfirm.
+  ///
+  /// In zh, this message translates to:
+  /// **'点击升级后，由 iOS 打开安装确认。'**
+  String get pawIosUpdateConfirm;
+
+  /// No description provided for @pawIosUpdateInstall.
+  ///
+  /// In zh, this message translates to:
+  /// **'升级'**
+  String get pawIosUpdateInstall;
+
+  /// No description provided for @pawIosUpdateInstallerFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'无法打开 iOS 安装，请稍后重试。'**
+  String get pawIosUpdateInstallerFailed;
+
   /// No description provided for @usageStatsTitle.
   ///
   /// In zh, this message translates to:
@@ -53890,7 +54597,8 @@ class _L10nDelegate extends LocalizationsDelegate<L10n> {
   }
 
   @override
-  bool isSupported(Locale locale) => <String>['en', 'zh'].contains(locale.languageCode);
+  bool isSupported(Locale locale) =>
+      <String>['en', 'zh'].contains(locale.languageCode);
 
   @override
   bool shouldReload(_L10nDelegate old) => false;

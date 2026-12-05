@@ -27,6 +27,12 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 [[ -n "$DEVICE" ]] || { usage >&2; exit 2; }
+# A setup command is not user approval to change the physical phone.
+if [[ -z "${PAW_RELEASE_MANIFEST:-}" || -z "${PAW_RELEASE_APPROVAL:-}" ]]; then
+  python3 "$ROOT/tooling/paw_release_guard.py" guard --operation ios.install \
+    --subject "$APP_BUNDLE.PhoneRunner" --target "$DEVICE"
+  exit 78
+fi
 [[ "$(uname -s)" == Darwin ]] || { printf 'This setup requires a Mac with Xcode and the signed main app installed.\n' >&2; exit 1; }
 if [[ -n "$PAIRING" ]]; then
   [[ -f "$PAIRING" && ! -L "$PAIRING" ]] || { printf 'Provide an existing regular RP pairing plist, not a symlink.\n' >&2; exit 1; }
@@ -70,6 +76,8 @@ xcodebuild "${ARGS[@]}"
 RUNNER="$WORK/Build/Products/Debug-iphoneos/PhoneRunnerUITests-Runner.app"
 [[ -d "$RUNNER" ]] || { printf 'Xcode did not produce the expected XCTest runner app.\n' >&2; exit 1; }
 printf 'Installing the XCTest helper. No pairing data will be copied to an app container.\n'
+python3 "$ROOT/tooling/paw_release_guard.py" guard --operation ios.install \
+  --subject "$APP_BUNDLE.PhoneRunner" --target "$DEVICE" --artifact "$RUNNER"
 xcrun devicectl device install app --device "$DEVICE" "$RUNNER"
 printf 'Helper installed. Open DSH Go phone settings, import the RP pairing record from Files, and choose how to store it.\n'
 printf 'Enable LocalDevVPN, Developer Mode, and the explicit XCTest enhancement switch. Prepare DDI through phone settings. No phone action was issued.\n'

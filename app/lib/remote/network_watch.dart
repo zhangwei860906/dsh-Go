@@ -13,6 +13,18 @@ Stream<void> networkKicks() {
   StreamSubscription<List<ConnectivityResult>>? connectivity;
   AppLifecycleListener? lifecycle;
   List<ConnectivityResult>? last;
+  DateTime? lastKick;
+
+  // iOS reports one Wi-Fi <-> cellular switch as several events (and resume
+  // arrives with them). Collapse them: a burst must not tear the link down
+  // several times while the first probe is still running.
+  void kick() {
+    final now = DateTime.now();
+    final previous = lastKick;
+    if (previous != null && now.difference(previous) < const Duration(seconds: 2)) return;
+    lastKick = now;
+    controller.add(null);
+  }
 
   controller = StreamController<void>.broadcast(
     onListen: () {
@@ -23,12 +35,12 @@ Stream<void> networkKicks() {
           if (previous == null) return;
           // Coming back online, or switching networks: either way sockets that
           // were bound to the old interface are dead.
-          if (!results.contains(ConnectivityResult.none)) controller.add(null);
+          if (!results.contains(ConnectivityResult.none)) kick();
         }, onError: (_) {});
       } catch (_) {
         // No plugin (tests, desktop without NetworkManager): resume-only.
       }
-      lifecycle = AppLifecycleListener(onResume: () => controller.add(null));
+      lifecycle = AppLifecycleListener(onResume: kick);
     },
     onCancel: () {
       unawaited(connectivity?.cancel());
@@ -36,6 +48,7 @@ Stream<void> networkKicks() {
       connectivity = null;
       lifecycle = null;
       last = null;
+      lastKick = null;
     },
   );
   return controller.stream;

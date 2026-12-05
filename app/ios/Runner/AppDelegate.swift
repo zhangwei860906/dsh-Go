@@ -47,6 +47,14 @@ import UserNotifications
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)
   }
 
+  override func application(
+    _ app: UIApplication, open url: URL,
+    options: [UIApplication.OpenURLOptionsKey: Any] = [:]
+  ) -> Bool {
+    if DshPlugin.receivePawAgentLink(url) { return true }
+    return super.application(app, open: url, options: options)
+  }
+
   /// The Keychain outlives an uninstall and UserDefaults doesn't. On a fresh install
   /// anything in there belongs to the last one, and must not sign this one in.
   private func forgetPreviousInstall() {

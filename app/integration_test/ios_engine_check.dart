@@ -7,9 +7,17 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:dsh_app/l10n/l10n.dart';
+import 'package:dsh_app/state/chat_state.dart';
+import 'package:dsh_app/state/connection_state.dart';
+import 'package:dsh_app/ui/chat/chat_list.dart';
+import 'package:dsh_app/ui/chat/widgets/notice_row.dart';
+import 'package:dsh_app/ui/theme/theme.dart';
 import 'package:dsh_client/dsh_client.dart';
+import 'package:flutter/gestures.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter/widgets.dart';
 
 const _runtime = MethodChannel('dsh/runtime');
 const _events = EventChannel('dsh/runtime/events');
@@ -145,6 +153,111 @@ Future<void> _round(DshClient client, String sessionId, String step) async {
   }
 }
 
+Future<void> _startInterruptedRound(DshClient client, String sessionId) async {
+  final events = StreamIterator(client.watch(sessionId));
+  final deadline = DateTime.now().add(const Duration(seconds: 15));
+  Future<bool> next() => events.moveNext().timeout(deadline.difference(DateTime.now()));
+  try {
+    while (await next()) {
+      if (events.current is SessionSnapshotEvent) break;
+    }
+    await client.prompt(sessionId, '[DSH_IOS_SMOKE:app-hold]');
+    while (await next()) {
+      if (events.current case AssistantChunkEvent(chunk: TextDeltaChunk(:final text))
+          when text.contains('Work began before engine stop.')) {
+        await _report('active turn before stop', {'streamed': true});
+        return;
+      }
+    }
+    throw StateError('the engine never started the interrupted test turn');
+  } finally {
+    await events.cancel();
+  }
+}
+
+Future<T> _waitForUi<T>(String name, T? Function() ready) async {
+  final deadline = DateTime.now().add(const Duration(seconds: 20));
+  while (DateTime.now().isBefore(deadline)) {
+    final result = ready();
+    if (result != null) return result;
+    await Future<void>.delayed(const Duration(milliseconds: 30));
+  }
+  throw StateError('Timed out waiting for $name');
+}
+
+Future<void> _continueInOriginalUi(DshClient client, String sessionId) async {
+  final scope = ProviderContainer(
+    overrides: [
+      activeConnectionProvider.overrideWithValue(
+        AsyncData(HostConnection(client: client, isLocal: true, label: 'Isolated iOS engine')),
+      ),
+    ],
+  );
+  final screen = GlobalKey();
+  runApp(
+    UncontrolledProviderScope(
+      container: scope,
+      child: MaterialApp(
+        theme: buildLightTheme(),
+        home: Scaffold(
+          key: screen,
+          body: ChatList(sessionId: sessionId, topInset: 60, bottomInset: 50),
+        ),
+      ),
+    ),
+  );
+  try {
+    final target = await _waitForUi('the original conversation’s Continue button', () {
+      RenderBox? result;
+      void visit(Element element, {bool inInterruptedNotice = false}) {
+        final widget = element.widget;
+        final active = inInterruptedNotice || widget is NoticeRow && widget.action?.label == appL10n.commonContinue;
+        if (active && widget is TextButton && widget.onPressed != null) {
+          final render = element.findRenderObject();
+          if (render is RenderBox && render.hasSize) result = render;
+        }
+        if (result == null) element.visitChildren((child) => visit(child, inInterruptedNotice: active));
+      }
+
+      final root = screen.currentContext;
+      if (root is Element) visit(root);
+      return result;
+    });
+    final chat = scope.read(chatProvider(sessionId).notifier);
+    final interrupted = scope.read(chatProvider(sessionId)).turns.last;
+    final kind = interrupted.endReason?.kind;
+    final cause = interrupted.endReason?.cancelCause;
+    if (kind != 'interrupted' && cause != 'disposed') throw StateError('the test round was not interrupted');
+    final point = target.localToGlobal(target.size.center(Offset.zero));
+    GestureBinding.instance.handlePointerEvent(PointerDownEvent(position: point, pointer: 1));
+    GestureBinding.instance.handlePointerEvent(PointerUpEvent(position: point, pointer: 1));
+    await _waitForUi('the next reply and real tool result in the original conversation', () {
+      final state = scope.read(chatProvider(sessionId));
+      if (state.turns.last.turn <= interrupted.turn || state.turns.last.endReason?.isCompleted != true) return null;
+      final events = chat.events.where((event) => event.seq > interrupted.endSeq!);
+      final continued = events.whereType<UserMessageEvent>().where((event) => event.message.text.trim() == '继续');
+      final replied = events.whereType<AssistantMessageEvent>().any(
+        (event) => event.message.text == 'iOS app round complete.',
+      );
+      final readMarker = events.whereType<ToolResultEvent>().any(
+        (event) => !event.isError && event.message.text.contains(_toolMarker),
+      );
+      return continued.length == 1 && replied && readMarker ? true : null;
+    });
+    await _report('one tap resumes original session', {
+      'originalSession': chat.header?.id == sessionId,
+      'interruption': cause ?? kind,
+      'onePrompt': true,
+      'reply': true,
+      'toolRead': true,
+    });
+  } finally {
+    runApp(const SizedBox.shrink());
+    await WidgetsBinding.instance.endOfFrame;
+    scope.dispose();
+  }
+}
+
 Future<void> _check() async {
   final clock = Stopwatch()..start();
   final seen = <String>{};
@@ -232,6 +345,7 @@ Future<void> _check() async {
     }
     await _foreground(firstToken, afterRevision: revision + 1, timeout: const Duration(seconds: 90));
     await _round(client, sessionId, 'foreground round');
+    await _startInterruptedRound(client, sessionId);
   } finally {
     await client.close();
   }
@@ -269,6 +383,7 @@ Future<void> _check() async {
   }
   final restartedClient = await DshClient.connect(baseUri: Uri.parse(secondUrl), token: secondToken);
   try {
+    await _continueInOriginalUi(restartedClient, sessionId);
     await _round(restartedClient, sessionId, 'restart round');
   } finally {
     await restartedClient.close();

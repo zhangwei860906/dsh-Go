@@ -1,0 +1,4262 @@
+{
+  "schema": "paw.trading-agent.historical-census.v1",
+  "head": "b1b02e295974edb9bbcb2ecffc1cc8bdcc96209f",
+  "scope": [
+    "apps/paw-agent-ui",
+    "apps/paw-web/src/trading",
+    "apps/paw-web/src/trading-hifi.jsx",
+    "apps/paw-web/scripts/paw_gar_read_proxy_v1.py",
+    "apps/paw-web/scripts/paw_gar_recovery_routes_v1.py",
+    "apps/agent-action-bridge",
+    "apps/trading-gateway",
+    "apps/coin-catcher-paper",
+    "services/trading-agent",
+    "services/paw-nexus-live/generic-agent-runtime",
+    "services/paw-strategy-ops-270c7fd7/generic-agent-runtime",
+    "apps/strategy-factory/integrations/chatgpt",
+    ":(glob)docs/**/[Pp][Aa][Ww]*[Tt][Rr][Aa][Dd][Ii][Nn][Gg]*[Aa][Gg][Ee][Nn][Tt]*",
+    ":(glob)docs/**/paw-trading-agent-options-*/**",
+    ":(glob)scripts/*option*",
+    ":(glob)scripts/*protection*"
+  ],
+  "refs": {
+    "remote/a0/blocked8-closure-20261126": "e21368538b0928a1b4bf2f6656df2ac95ace624a",
+    "remote/archive/ddc-g3-prod-20261031": "318d783979f8597c394cc5375b5d08477f93110e",
+    "remote/archive/ddc-r2-a0-20261029": "f023c1d600714a4d210aabd03a63795a73d8a27e",
+    "remote/archive/dingge-20261013": "87a7d5d03941f76a82fd62a8fa047441c7079d03",
+    "remote/archive/okx-read-safety-20261027": "defc9e3b66cc8283ddfa16a4630759430e6214e5",
+    "remote/archive/trading-f02-20261031": "af9dd476a85613a86ed7156017e4c99e034ac753",
+    "remote/archive/w02-closure-paused-20261012": "04a29ab3a3cea06a937ffabd4bc2f9136c069fba",
+    "remote/candidate/paper-sim-frozen-cap": "6bf42246a321ae5a3078495e061fb1563ab96e60",
+    "remote/codex/atlas-legacy-bootstrap-proof-20261107": "86c40e9f60138206dfbd21082ce6189e95ab969d",
+    "remote/codex/b04-c05-factory-closeout": "4f97245ccf5c179009d1cd5a2af8f74d360be6fe",
+    "remote/codex/gateway-release-state-machine-20261107": "a9a5224fa264cfe6adad9a02676676e91d0a17de",
+    "remote/codex/mobile-delivery-integrated-20261119": "13d85e0f0816c764c993f4b6c5100e82aa1ba3d0",
+    "remote/codex/mobile-memory-read-20261119": "58e189fa4e62c389485b1ddf7328a02c21e0a532",
+    "remote/codex/mobile-trading-touch-20261119": "8befaf643c4ce6a1b12809833c41ce5fbb05abfe",
+    "remote/codex/paw-batch10-offline-20261123": "e91027bfdc42e09e01d1e81e18f46ba5e5b2f4f6",
+    "remote/codex/paw-test-attempts-20261123": "79581a62f125f81e11b31c85bdcf8df962d318b7",
+    "remote/codex/pine-indicator-consumption-20261120": "40e2a86891dfbd5544a83248dea229049903baae",
+    "remote/codex/pine-inventory-20261120": "91860699ab5b18fb891b067d8f6b03f371708293",
+    "remote/codex/pine-operable-20261120": "648aee1812360c5c404ddb1ed8b7f81e24031412",
+    "remote/codex/pine-rsi-recovery-20261120": "1391c8f6168937c0330362d909c63e3e1b21ef4e",
+    "remote/codex/pine-test-paper-20261120": "36e583f2061e88cec958ffdc8ee536623f618edd",
+    "remote/codex/selected-paper-session-route": "cd0c1129d7a11114d05f35fe4f0adc58ba5d4c72",
+    "remote/codex/sf-expert-runtime-closeout-20261111": "017f04f6446cc5613c389c0a5ebe53df1cfa8190",
+    "remote/codex/sf-parameter-point-api-20261111": "64274c3425fa9844e03cf46bb5c6bdb47a6df5f4",
+    "remote/codex/sf-training-input-diagnostics-20261111": "745356648eb7eabcfc4ad07a64a32023b14acbe4",
+    "remote/codex/strategy-factory-close-time-causal-20261111": "b60d58c7960535e8221c064fa9f815195e9f1e16",
+    "remote/codex/workddc-g234-closure-20261030": "53b1e49a28c54fa73465c559e7e9ffc0da01e92c",
+    "remote/copilot/copilot": "62494b9b6f4f12330ef60c5ddd3fbac7950e3b9e",
+    "remote/copilot/copilot-trading-f06-e2e-matrix": "df9919bc38225075efaf6ea88345a2f6349c200b",
+    "remote/copilot/copilot-trading-p0-six-trade-pool-consumers": "df1aa493e6f959edfd7139c950c8f34a9648d89c",
+    "remote/copilot/ddc-g2-producer-only-signed-immutable": "70844b8be0eaa8e7b61bf901a8b80b3d7e7ee0ea",
+    "remote/copilot/ddc-paper-runtime-integration": "6bfa3f86e507e18b46c6be65827a8a5cb12c53b6",
+    "remote/copilot/fix-operations-tab-connection": "8d38972b62be5c34f39a9c53356e615e04445b63",
+    "remote/copilot/implement-paper-trading-agent-workflow": "617b018b94cf9d6cdd091baa33995e8450c64cb8",
+    "remote/copilot/preparation-g2-standard-release": "cf8d7440c7041c3da0745bb95aabc00d01e36fa0",
+    "remote/copilot/reviewddc-only-29-33-20261030": "c1af11f26605f85fafad34c7ed7454f25e974ee6",
+    "remote/copilot/reviewddc-only-29-33-20261030-research-native-read": "9ab9d6d87a4604dc7a842e1def2c73c1aba8b25b",
+    "remote/copilot/reviewddc-only-audit-non-seven-file-routes": "2325a22591a47be5f2946d71aca23823595279a0",
+    "remote/copilot/workddc-a0-merge-aa8c-20261030-legacy-consumer-mig": "e2628931684810c699edc5cd0ce9af2d38618206",
+    "remote/copilot/zhangwei860906-fix-sg-l1-paper-instrument-metadata": "5bfb9c915cf2cbd62b51f9c76e996f1d92220155",
+    "remote/copilot/zhangwei860906-paw-full-native-pool-oms-paper-fina": "9b329060be78ee76e071ea0e673173c8e7d3b2d1",
+    "remote/ddc/r2-a0-p0-20261029": "f023c1d600714a4d210aabd03a63795a73d8a27e",
+    "remote/dingge": "9ca22836194626169cb0b8258c5190586c3dd755",
+    "remote/docs/codex8-parallel-acceptance-20261126-v2": "7f828b401c1eeb73ff159b2421726ed13d8d3024",
+    "remote/docs/dsh29-parallel-acceptance-20261126-v2": "f097bd05128dd5eda8f97c8e06e4f162cb0da052",
+    "remote/evidence/mobile-3210-c82569c929": "2c691eecd8a82ca12ce824eeb9971971a135b38d",
+    "remote/evidence/paw-engineering-delivery-20261125-2026": "1d95be54c9c2c283bc1eeed4c6bcbbe4b7b10911",
+    "remote/feat/atlas-paper-portfolio-risk-r5-20261027": "bfce1e741b21b33dbc134169757664bf4ce97adb",
+    "remote/feat/l1-paper-decision-witness-r6-20261027": "98a17f81df76cbe322acae9f45e339cee152e413",
+    "remote/feat/paper-account-portfolio-batch-r6-20261027": "e4e999873cf53ddc622c86f3a565c9fd2cb78b71",
+    "remote/feat/paper-native-decision-provenance-r7-20261027": "a26d91e3b13a9901b59fbad85e90b3630fa5202b",
+    "remote/feat/paper-session-explicit-funding-r13-20261027": "50f58f2fea45441711807a4e99f0b796c85119c1",
+    "remote/feat/r10-native-paper-two-owner-rotation-20261027": "66808066880faf44baaadbda196c0d69aa09baa6",
+    "remote/feat/r11-formal-l1-r6-scoped-ingress-20261027": "1c570e93802b4b6db3fe8dead93a43af73099646",
+    "remote/feat/r13-paper-configured-new-session-funding-20261027": "36bac147da7131487f406c580dc00817a736a9fb",
+    "remote/feat/r8-native-paper-target-execution-20261027": "5464904479683161e39efd802bc77883c9dbcd02",
+    "remote/fix/frontend-cicd-closeout": "051ed3653f7ea47bde463d9f8f2de1e46f30221f",
+    "remote/fix/mobile-context-orb-r235-20261126": "4a3b2f006b007a73440498ba6fb1d8ab248c2f9e",
+    "remote/fix/paw3210-okx-accounts-20261106": "54bf24e0e688c4267546206e126199a0e04fc4dd",
+    "remote/fix/paw3210-okx-atlas-leverage-schema-20261106": "4626efb47fb8cd8c0bd6931643034f721642969a",
+    "remote/fix/pwa-owner-pairing-redirect": "b1b581edf46a975e6a42ef4f819208ba9be2e78e",
+    "remote/fix/r13-paper-operator-funded-session-20261027": "630a154898eef9e267c74e6459dbb0a71744441e",
+    "remote/fix/r6-observer-wal-readonly-20261027": "cb3c11bd987b9677aac8d98a8445862bb41fa186",
+    "remote/fix/sg-tmp-reaper-accounting-20261113": "1c25ff495475ee11c1c9827d9312ff86c4826ce8",
+    "remote/governance/ddc-final-delivery-v1-20261030": "47d2fb2843c1a055aff0f21ae552a6bf8aa68bfa",
+    "remote/handoff/paw-codex-delivery-20261123": "78bf39f10f7c9071d47e8e714a72ba58214646e7",
+    "remote/integration/ddc-paper-preflight-20261030": "2d66d217243c91ea705bebfb04655aad1b37e2c5",
+    "remote/main": "c22a22278c3806cf63831cf30fd4d3481e9291a3",
+    "remote/ops/r12-formal-paper-scope-preflight-20261027": "26a3857125eca01b391f1b12a3c49a6ead77782b",
+    "remote/ops/r6-sg-l1-budget-evidence-r4-20261027": "84aa6d70b124e9ebcdb903bfc192fc9cae5d62a1",
+    "remote/ops/r6-sg-l1-decision-visibility-r3-20261027": "10228c78b84d1ca20fbc7a4b795c38bf19d10d8e",
+    "remote/ops/r6-sg-l1-paper-observer-20261027": "0c78816dca23eb7ba71fac27bd5ee5f0bd27fd01",
+    "remote/prompts/ef-transparent-assembly-operable-v1-20261018": "86c55775b43c57ae7c639d8fdc085c0972dfe55a",
+    "remote/release/paw-unified-gates-20261106": "07f509f92dafed26838ad44c39f48eb17d044cb7",
+    "remote/research/funds-model-review-20261031": "9e15967a7ff1cf35e64eb144231292361dae22f4",
+    "remote/review/ddc-only-29-33-20261030": "40ebda2d59c7176bc6759f8b06b1582a01f6de41",
+    "remote/safety/okx-live-portfolio-grants-budget-v1-20261027": "24c63fa6fa09909769829fd2c97bcf673f85ac0f",
+    "remote/safety/okx-read-truth-20261027-review": "60b60d11a3c3eb53040ba9f0d52dabfc2adef54d",
+    "remote/task/paw3210-bidplan-attestation": "417ad89798a6ddd034a07b7ac8205e7faddc4f65",
+    "remote/task/paw3210-w2-dataset-metadata": "496c945634f149bdf53bb00683a6cdf386432f1f",
+    "remote/work/agent-object-parity-20261125": "3c96b2ac65bd4f201c81fe80938c8b9cd3ca4e03",
+    "remote/work/bzone-base-unification-20261105": "8e4f1ca77a74d94efee37df8b767e85099758d16",
+    "remote/work/crypto-gateway-capabilities": "58e78eb0a4faa3826a4c8222ec3b8b35fb4db1f5",
+    "remote/work/ddc-3210-fixedpin-20261122": "e130b435aae5590631cf9b15290fd21907049aa3",
+    "remote/work/ddc-a0-code-review-20261030": "febb98cd14fe6477f1a73bcd1e6182698a617942",
+    "remote/work/ddc-a0-merge-aa8c-20261030": "a0235e1f48baf656db8d826e0b154357efa572d6",
+    "remote/work/ddc-a0-verified-integration-20261030": "4c9b8867604202baf2a1ba9e17c51a32c67e01f1",
+    "remote/work/ddc-auto-relay-integration-20261030-1148": "cfb4a8318cb6a4d91a7b3b446a5d16d9c8d78563",
+    "remote/work/ddc-g234-closure-20261030": "7f13792c4f9d9ba5fdabddc93e583eaf1404c4d2",
+    "remote/work/ddc-parallel-consumers-20261030": "0336c4da827c3b909540645108654dd6837874c8",
+    "remote/work/ddc-parallel-d08-20261030": "7b6ac840e142b8176b1e97cce3fafc637e06fe7f",
+    "remote/work/ddc-parallel-integration-20261030": "e0a8b7635001dc8612801d79e0a61894bf0464fa",
+    "remote/work/ddc-parallel-oss-20261030": "46be0492b1f596834afcafe20df48722933bf2e5",
+    "remote/work/ddc-research-probes-20261122": "375ce97cb697fc94bee0ed28d85556af024d5a73",
+    "remote/work/ddc-u1-main-f200-integrated-20261031": "3a5d357595ddffd9dddf40382bf7c2a4750a408d",
+    "remote/work/ddc-universal-agent-mcp-20261122": "020318b490dbff33392a0d252e5c1fa48eb85bd7",
+    "remote/work/ef-v8-operable-20261013": "facb27916c6f4fac4f0650ea86d89e17fc2c9011",
+    "remote/work/gateway-market-foundation-20261126": "662cee4dbbb9826d6ade8a20fda4e2c81c7ca822",
+    "remote/work/gateway-runtime-cutover-status-20261126": "fc71883c15c58d5639a2981044092edcee7f84d4",
+    "remote/work/mobile-v1.1-trading-agent": "21a72e5773615b5a6ed00cc74b101ac61d2df6a7",
+    "remote/work/trading-a0-mainline-code-scope-20261031": "89b8a75f84350cd61a0ffa9c7187beb9370152dd",
+    "remote/work/trading-f02-capital-chatgpt-run3-20261031": "af9dd476a85613a86ed7156017e4c99e034ac753",
+    "remote/work/trading-guard-admission-20261031": "d10a503a2f5a664eabb13210a629c018fdc54908",
+    "remote/work/trading-owner-capital-cv-fix-20261031": "65cc205e237ab003fb32b4557bcba96dadab80e1",
+    "local/feat/fund-r3-paper-tick-20261130": "db5afe585901bdaab3cf3dca6c10c7750ec5b9f2",
+    "local/feat/fund-r3-switches-20261130": "ffba44729c3238b20c80e981d71f3baa94b4d744",
+    "local/feat/fund-r3-valuation-20261130": "ab80977d5dd61912c16c49c0207fb256e7f4ee35",
+    "local/feat/fund-risk-r3-integration-20261130": "0d559b8585f1168e96d46a485a4994f79865c332",
+    "local/feat/fundrisk-a-rules": "a61d7a3862f9c94bc0eaaf0eac064b0be396968f",
+    "local/feat/fundrisk-b-reserve": "4dd9a06ec7b0f3f2ac4252b73c3c1b5ce963fbad",
+    "local/feat/fundrisk-c-reverse": "baabb447634417d128a099058d144e94da2e6b29",
+    "local/feat/fundrisk-d-pnl": "ba88ef2b9bfe857e3f84252ee0edb4c41cc4a1aa",
+    "local/feat/fundrisk-e-mobile": "56b69d905f0321c33eac2954517d907bf0eb04c4",
+    "local/feat/fundrisk-f-accept": "dd4b9695418995844252ff9b9a9230b6358d55bb",
+    "local/feat/mobile-trade-okx-20261130": "73687d20a5e6a76bfc82df2721c858f441ddf791",
+    "local/feat/r2-a-usage": "84fda430a40b32ccd09fb070d5fd85c226ce101c",
+    "local/feat/r2-b-routing": "cec02aca9ffbd0e0ac036edd6924a180f80f6585",
+    "local/feat/r2-c-cancel": "40c5cac157afc6dc45719ede8b4d87fa9b34907e",
+    "local/feat/r2-d-attribution": "141c85637c8a8e881ae33eaf025065ceda49021c",
+    "local/feat/r2-e-recovery": "67d4583504f2d26be6f6b355056884b1b08c0e4a",
+    "local/feat/r2-f-blackbox": "96ee7456f3d7f95f99ddf45629377c631ffbcb98",
+    "local/feature/cnf-shared-market-periods-20261130": "25bd89a4ae4ae3ad7d2e81d886dcf55c44317185",
+    "local/feature/paw-trading-agent-mcp-read": "b1b02e295974edb9bbcb2ecffc1cc8bdcc96209f",
+    "local/fix/fund-risk-r3-mobile-261130c": "417dd139fc9be1dc709277f006461eddec8a254c",
+    "local/main": "b1b02e295974edb9bbcb2ecffc1cc8bdcc96209f",
+    "local/verify/fund-r3-valuation-with-switches": "17e55fcdc2b960ad52c0736b3319c9cd37de5364"
+  },
+  "branchResults": [
+    {
+      "sha": "017f04f6446cc5613c389c0a5ebe53df1cfa8190",
+      "refs": [
+        "remote/codex/sf-expert-runtime-closeout-20261111"
+      ],
+      "status": "ANCESTOR"
+    },
+    {
+      "sha": "020318b490dbff33392a0d252e5c1fa48eb85bd7",
+      "refs": [
+        "remote/work/ddc-universal-agent-mcp-20261122"
+      ],
+      "status": "SCOPED_DIVERGENCE",
+      "mergeBase": "9503406fbcc53e123ba146e0ae317638eff3bffc",
+      "branchChanged": 7,
+      "exactAbsorbed": 0,
+      "donorOnlyPaths": [],
+      "bothChangedPaths": [
+        "apps/strategy-factory/integrations/chatgpt/ddc-agent-mcp.test.mjs",
+        "apps/strategy-factory/integrations/chatgpt/http-server.test.mjs",
+        "apps/strategy-factory/integrations/chatgpt/market.mjs",
+        "apps/strategy-factory/integrations/chatgpt/read-execution.mjs",
+        "apps/strategy-factory/integrations/chatgpt/server.mjs",
+        "apps/strategy-factory/integrations/chatgpt/transport-read.test.mjs",
+        "apps/strategy-factory/integrations/chatgpt/transport.mjs"
+      ]
+    },
+    {
+      "sha": "0336c4da827c3b909540645108654dd6837874c8",
+      "refs": [
+        "remote/work/ddc-parallel-consumers-20261030"
+      ],
+      "status": "SCOPED_DIVERGENCE",
+      "mergeBase": "45dca35c2657ff4e4b34c3f66f722ba859b4470e",
+      "branchChanged": 28,
+      "exactAbsorbed": 0,
+      "donorOnlyPaths": [
+        "apps/paw-agent-ui/server/ddc-demand-bridge.mjs",
+        "apps/paw-agent-ui/server/ddc-demand-bridge.test.mjs",
+        "apps/paw-agent-ui/server/ddc-dynamic-bff.test.mjs",
+        "apps/paw-agent-ui/server/ddc-native-mcp-config.mjs",
+        "apps/paw-agent-ui/server/ddc-native-mcp.mjs",
+        "apps/paw-agent-ui/server/ddc-native-mcp.test.mjs",
+        "apps/paw-agent-ui/server/ddc-session-grants.mjs",
+        "apps/paw-agent-ui/server/ddc-session-grants.test.mjs",
+        "apps/paw-agent-ui/server/ddc-token-minter.test.mjs",
+        "apps/paw-agent-ui/server/http-ddc-demand.test.mjs",
+        "apps/paw-agent-ui/server/session-store.mjs",
+        "apps/paw-agent-ui/src/ddc-demand-client.mjs",
+        "apps/paw-agent-ui/src/ddc-demand-client.test.mjs",
+        "apps/paw-agent-ui/src/ddc-surface-demand.test.mjs",
+        "apps/paw-agent-ui/src/dsh-client.test.mjs",
+        "services/trading-agent/atlas_os/api/v1/research_evidence.py",
+        "services/trading-agent/atlas_os/platform/research_evidence_store.py",
+        "services/trading-agent/atlas_os/tests/test_research_evidence_atlas_runtime_registration.py",
+        "services/trading-agent/atlas_os/tests/test_research_evidence_intake_ddc.py",
+        "services/trading-agent/atlas_os/tests/test_standard_product_source_g3_v1.py"
+      ],
+      "bothChangedPaths": [
+        "apps/paw-agent-ui/server/dsh-sdk.mjs",
+        "apps/paw-agent-ui/server/http.mjs",
+        "apps/paw-agent-ui/server/http.test.mjs",
+        "apps/paw-agent-ui/src/ddc-surface.js",
+        "apps/paw-agent-ui/src/dsh-client.js",
+        "apps/paw-agent-ui/src/main.js",
+        "services/trading-agent/atlas_os/market_data/standard_product_source_v1.py",
+        "services/trading-agent/atlas_os/server.py"
+      ]
+    },
+    {
+      "sha": "04a29ab3a3cea06a937ffabd4bc2f9136c069fba",
+      "refs": [
+        "remote/archive/w02-closure-paused-20261012"
+      ],
+      "status": "NO_SCOPED_CHANGE",
+      "mergeBase": "5dbaca41af3c6d16abfd34a5d7bcb812beefd55f"
+    },
+    {
+      "sha": "051ed3653f7ea47bde463d9f8f2de1e46f30221f",
+      "refs": [
+        "remote/fix/frontend-cicd-closeout"
+      ],
+      "status": "ANCESTOR"
+    },
+    {
+      "sha": "07f509f92dafed26838ad44c39f48eb17d044cb7",
+      "refs": [
+        "remote/release/paw-unified-gates-20261106"
+      ],
+      "status": "ANCESTOR"
+    },
+    {
+      "sha": "0c78816dca23eb7ba71fac27bd5ee5f0bd27fd01",
+      "refs": [
+        "remote/ops/r6-sg-l1-paper-observer-20261027"
+      ],
+      "status": "SCOPED_DIVERGENCE",
+      "mergeBase": "0ff9c524c6d0340407681ef6896f6be2cdf64046",
+      "branchChanged": 4,
+      "exactAbsorbed": 0,
+      "donorOnlyPaths": [],
+      "bothChangedPaths": [
+        "services/trading-agent/atlas_os/intl/tests/test_r6_sg_paper_observer_contract.py",
+        "services/trading-agent/scripts/R6_SG_PAPER_OBSERVER_EXECUTION_20261027.md",
+        "services/trading-agent/scripts/paw-trading-r6-paper-observer.service",
+        "services/trading-agent/scripts/r6_sg_l1_paper_observer.py"
+      ]
+    },
+    {
+      "sha": "0d559b8585f1168e96d46a485a4994f79865c332",
+      "refs": [
+        "local/feat/fund-risk-r3-integration-20261130"
+      ],
+      "status": "SCOPED_DIVERGENCE",
+      "mergeBase": "b1b02e295974edb9bbcb2ecffc1cc8bdcc96209f",
+      "branchChanged": 30,
+      "exactAbsorbed": 0,
+      "donorOnlyPaths": [
+        "apps/paw-agent-ui/mobile/fund-risk-native.js",
+        "apps/paw-agent-ui/mobile/fund-risk-native.test.cjs",
+        "apps/paw-agent-ui/server/file-channel-proxy-post.test.mjs",
+        "services/trading-agent/atlas_os/intl/adapters/paper/adapter.py",
+        "services/trading-agent/atlas_os/intl/api/fund_rules.py",
+        "services/trading-agent/atlas_os/intl/chain/operator.py",
+        "services/trading-agent/atlas_os/intl/chain/risk.py",
+        "services/trading-agent/atlas_os/intl/contracts/risk.py",
+        "services/trading-agent/atlas_os/intl/risk_funds/contracts.py",
+        "services/trading-agent/atlas_os/intl/risk_funds/gate.py",
+        "services/trading-agent/atlas_os/intl/risk_funds/lifecycle.py",
+        "services/trading-agent/atlas_os/intl/risk_funds/occupancy.py",
+        "services/trading-agent/atlas_os/intl/risk_funds/paper_runtime.py",
+        "services/trading-agent/atlas_os/intl/risk_funds/pnl.py",
+        "services/trading-agent/atlas_os/intl/risk_funds/recovery.py",
+        "services/trading-agent/atlas_os/intl/risk_funds/store.py",
+        "services/trading-agent/atlas_os/intl/strategy/instance.py",
+        "services/trading-agent/atlas_os/intl/strategy/paper_position_ownership.py",
+        "services/trading-agent/atlas_os/intl/tests/test_fund_risk_cancel_trigger_v1.py",
+        "services/trading-agent/atlas_os/intl/tests/test_fund_risk_legacy_reservation_v3.py",
+        "services/trading-agent/atlas_os/intl/tests/test_fund_risk_loss_capital_v3.py",
+        "services/trading-agent/atlas_os/intl/tests/test_fund_risk_open_rate_v3.py",
+        "services/trading-agent/atlas_os/intl/tests/test_fund_risk_paper_incremental_observer_v3.py",
+        "services/trading-agent/atlas_os/intl/tests/test_fund_risk_paper_observer_v3.py",
+        "services/trading-agent/atlas_os/intl/tests/test_fund_risk_pnl_lifecycle_v1.py",
+        "services/trading-agent/atlas_os/intl/tests/test_fund_risk_recovery_v2.py",
+        "services/trading-agent/atlas_os/intl/tests/test_fund_risk_switches_v1.py",
+        "services/trading-agent/atlas_os/intl/tests/test_fund_risk_usage_account_v1.py",
+        "services/trading-agent/atlas_os/intl/tests/test_fund_rules_api_v1.py",
+        "services/trading-agent/atlas_os/server_international_v1.py"
+      ],
+      "bothChangedPaths": []
+    },
+    {
+      "sha": "10228c78b84d1ca20fbc7a4b795c38bf19d10d8e",
+      "refs": [
+        "remote/ops/r6-sg-l1-decision-visibility-r3-20261027"
+      ],
+      "status": "SCOPED_DIVERGENCE",
+      "mergeBase": "fd2111682ee22f84bd96ff61d7f05001645be78f",
+      "branchChanged": 4,
+      "exactAbsorbed": 0,
+      "donorOnlyPaths": [],
+      "bothChangedPaths": [
+        "services/trading-agent/atlas_os/intl/tests/test_r6_sg_paper_observer_contract.py",
+        "services/trading-agent/scripts/R6_SG_PAPER_OBSERVER_EXECUTION_20261027.md",
+        "services/trading-agent/scripts/paw-trading-r6-paper-observer.service",
+        "services/trading-agent/scripts/r6_sg_l1_paper_observer.py"
+      ]
+    },
+    {
+      "sha": "1391c8f6168937c0330362d909c63e3e1b21ef4e",
+      "refs": [
+        "remote/codex/pine-rsi-recovery-20261120"
+      ],
+      "status": "NO_SCOPED_CHANGE",
+      "mergeBase": "facc6cb90907f22da0da168d60fe5f305490086c"
+    },
+    {
+      "sha": "13d85e0f0816c764c993f4b6c5100e82aa1ba3d0",
+      "refs": [
+        "remote/codex/mobile-delivery-integrated-20261119"
+      ],
+      "status": "SCOPED_DIVERGENCE",
+      "mergeBase": "55ea78ca7ead10a7d767a6c05939194a77d48016",
+      "branchChanged": 14,
+      "exactAbsorbed": 1,
+      "donorOnlyPaths": [],
+      "bothChangedPaths": [
+        "apps/paw-agent-ui/mobile/SOURCE.md",
+        "apps/paw-agent-ui/mobile/acceptance/acceptance-server.cjs",
+        "apps/paw-agent-ui/mobile/acceptance/memory-acceptance.cjs",
+        "apps/paw-agent-ui/mobile/index.html",
+        "apps/paw-agent-ui/mobile/memory-model.js",
+        "apps/paw-agent-ui/mobile/memory-model.test.cjs",
+        "apps/paw-agent-ui/mobile/memory-native.js",
+        "apps/paw-agent-ui/mobile/object-world-smoke.cjs",
+        "apps/paw-agent-ui/mobile/object-world.js",
+        "apps/paw-agent-ui/mobile/smoke.cjs",
+        "apps/paw-agent-ui/mobile/style.css",
+        "apps/paw-agent-ui/mobile/trade-pool-paging-smoke.cjs",
+        "apps/paw-agent-ui/scripts/mobile-bundle.mjs"
+      ]
+    },
+    {
+      "sha": "141c85637c8a8e881ae33eaf025065ceda49021c",
+      "refs": [
+        "local/feat/r2-d-attribution"
+      ],
+      "status": "SCOPED_IDENTICAL",
+      "mergeBase": "96ee7456f3d7f95f99ddf45629377c631ffbcb98",
+      "branchChanged": 3,
+      "exactAbsorbed": 3,
+      "donorOnlyPaths": [],
+      "bothChangedPaths": []
+    },
+    {
+      "sha": "17e55fcdc2b960ad52c0736b3319c9cd37de5364",
+      "refs": [
+        "local/verify/fund-r3-valuation-with-switches"
+      ],
+      "status": "SCOPED_DIVERGENCE",
+      "mergeBase": "b1b02e295974edb9bbcb2ecffc1cc8bdcc96209f",
+      "branchChanged": 18,
+      "exactAbsorbed": 0,
+      "donorOnlyPaths": [
+        "services/trading-agent/atlas_os/intl/adapters/paper/adapter.py",
+        "services/trading-agent/atlas_os/intl/api/fund_rules.py",
+        "services/trading-agent/atlas_os/intl/chain/operator.py",
+        "services/trading-agent/atlas_os/intl/chain/risk.py",
+        "services/trading-agent/atlas_os/intl/contracts/risk.py",
+        "services/trading-agent/atlas_os/intl/risk_funds/contracts.py",
+        "services/trading-agent/atlas_os/intl/risk_funds/gate.py",
+        "services/trading-agent/atlas_os/intl/risk_funds/occupancy.py",
+        "services/trading-agent/atlas_os/intl/risk_funds/pnl.py",
+        "services/trading-agent/atlas_os/intl/risk_funds/store.py",
+        "services/trading-agent/atlas_os/intl/strategy/instance.py",
+        "services/trading-agent/atlas_os/intl/strategy/paper_position_ownership.py",
+        "services/trading-agent/atlas_os/intl/tests/test_fund_risk_cancel_trigger_v1.py",
+        "services/trading-agent/atlas_os/intl/tests/test_fund_risk_legacy_reservation_v3.py",
+        "services/trading-agent/atlas_os/intl/tests/test_fund_risk_pnl_lifecycle_v1.py",
+        "services/trading-agent/atlas_os/intl/tests/test_fund_risk_switches_v1.py",
+        "services/trading-agent/atlas_os/intl/tests/test_fund_risk_usage_account_v1.py",
+        "services/trading-agent/atlas_os/intl/tests/test_fund_rules_api_v1.py"
+      ],
+      "bothChangedPaths": []
+    },
+    {
+      "sha": "1c25ff495475ee11c1c9827d9312ff86c4826ce8",
+      "refs": [
+        "remote/fix/sg-tmp-reaper-accounting-20261113"
+      ],
+      "status": "NO_SCOPED_CHANGE",
+      "mergeBase": "c9ced1ac0326084d18efe007c3f3f2d3c486ae2c"
+    },
+    {
+      "sha": "1c570e93802b4b6db3fe8dead93a43af73099646",
+      "refs": [
+        "remote/feat/r11-formal-l1-r6-scoped-ingress-20261027"
+      ],
+      "status": "SCOPED_DIVERGENCE",
+      "mergeBase": "34259ad5aa1def6f6041bc3ebdfe0961b5253276",
+      "branchChanged": 4,
+      "exactAbsorbed": 1,
+      "donorOnlyPaths": [],
+      "bothChangedPaths": [
+        "apps/coin-catcher-paper/r6_formal_scope_bridge_v1.py",
+        "apps/coin-catcher-paper/server.py",
+        "apps/coin-catcher-paper/test_r6_formal_scope_bridge_v1.py"
+      ]
+    },
+    {
+      "sha": "1d95be54c9c2c283bc1eeed4c6bcbbe4b7b10911",
+      "refs": [
+        "remote/evidence/paw-engineering-delivery-20261125-2026"
+      ],
+      "status": "NO_SCOPED_CHANGE",
+      "mergeBase": "0a5066470783ed294632a7e867cd92e4d042b7be"
+    },
+    {
+      "sha": "21a72e5773615b5a6ed00cc74b101ac61d2df6a7",
+      "refs": [
+        "remote/work/mobile-v1.1-trading-agent"
+      ],
+      "status": "ANCESTOR"
+    },
+    {
+      "sha": "2325a22591a47be5f2946d71aca23823595279a0",
+      "refs": [
+        "remote/copilot/reviewddc-only-audit-non-seven-file-routes"
+      ],
+      "status": "SCOPED_DIVERGENCE",
+      "mergeBase": "be78441ee5b99d6ae58e522e85c7d6ab9182d7d3",
+      "branchChanged": 29,
+      "exactAbsorbed": 0,
+      "donorOnlyPaths": [
+        "apps/paw-agent-ui/server/ddc-demand-bridge.mjs",
+        "apps/paw-agent-ui/server/ddc-demand-bridge.test.mjs",
+        "apps/paw-agent-ui/server/ddc-dynamic-bff.test.mjs",
+        "apps/paw-agent-ui/server/ddc-native-mcp-config.mjs",
+        "apps/paw-agent-ui/server/ddc-native-mcp.mjs",
+        "apps/paw-agent-ui/server/ddc-native-mcp.test.mjs",
+        "apps/paw-agent-ui/server/ddc-session-grants.mjs",
+        "apps/paw-agent-ui/server/ddc-session-grants.test.mjs",
+        "apps/paw-agent-ui/server/ddc-token-minter.test.mjs",
+        "apps/paw-agent-ui/server/http-ddc-demand.test.mjs",
+        "apps/paw-agent-ui/server/session-store.mjs",
+        "apps/paw-agent-ui/src/ddc-demand-client.mjs",
+        "apps/paw-agent-ui/src/ddc-demand-client.test.mjs",
+        "apps/paw-agent-ui/src/ddc-surface-demand.test.mjs",
+        "apps/paw-agent-ui/src/dsh-client.test.mjs",
+        "services/trading-agent/atlas_os/api/v1/research_evidence.py",
+        "services/trading-agent/atlas_os/platform/research_evidence_store.py",
+        "services/trading-agent/atlas_os/tests/test_research_evidence_atlas_runtime_registration.py",
+        "services/trading-agent/atlas_os/tests/test_research_evidence_intake_ddc.py",
+        "services/trading-agent/atlas_os/tests/test_standard_product_source_g3_v1.py"
+      ],
+      "bothChangedPaths": [
+        "apps/paw-agent-ui/server/dsh-sdk.mjs",
+        "apps/paw-agent-ui/server/http.mjs",
+        "apps/paw-agent-ui/server/http.test.mjs",
+        "apps/paw-agent-ui/src/ddc-surface.js",
+        "apps/paw-agent-ui/src/dsh-client.js",
+        "apps/paw-agent-ui/src/main.js",
+        "apps/trading-gateway/adapters/intelligence_bridge.py",
+        "services/trading-agent/atlas_os/market_data/standard_product_source_v1.py",
+        "services/trading-agent/atlas_os/server.py"
+      ]
+    },
+    {
+      "sha": "24c63fa6fa09909769829fd2c97bcf673f85ac0f",
+      "refs": [
+        "remote/safety/okx-live-portfolio-grants-budget-v1-20261027"
+      ],
+      "status": "SCOPED_DIVERGENCE",
+      "mergeBase": "2229946d0bcddbe0eb2a76f6ae3dbc9883462156",
+      "branchChanged": 6,
+      "exactAbsorbed": 0,
+      "donorOnlyPaths": [
+        "services/trading-agent/atlas_os/intl/chain/portfolio_live_authority_v1.py",
+        "services/trading-agent/atlas_os/intl/tests/LIVE_PORTFOLIO_AUTHORITY_CANDIDATE_20261027.md",
+        "services/trading-agent/atlas_os/intl/tests/test_live_account_write_boundary_v1.py",
+        "services/trading-agent/atlas_os/intl/tests/test_portfolio_live_authority_v1.py"
+      ],
+      "bothChangedPaths": [
+        "services/trading-agent/atlas_os/intl/chain/operator.py",
+        "services/trading-agent/atlas_os/intl/tests/test_live_okx_pending_risk_gate_20261027.py"
+      ]
+    },
+    {
+      "sha": "25bd89a4ae4ae3ad7d2e81d886dcf55c44317185",
+      "refs": [
+        "local/feature/cnf-shared-market-periods-20261130"
+      ],
+      "status": "SCOPED_DIVERGENCE",
+      "mergeBase": "c22a22278c3806cf63831cf30fd4d3481e9291a3",
+      "branchChanged": 8,
+      "exactAbsorbed": 0,
+      "donorOnlyPaths": [
+        "apps/paw-agent-ui/mobile/official-native.js",
+        "apps/paw-web/src/trading-hifi.jsx",
+        "apps/paw-web/src/trading/market-mobile-embed-network-contract.test.mjs",
+        "apps/paw-web/src/trading/market-period-menu.jsx",
+        "apps/paw-web/src/trading/market-r3-contract.test.mjs",
+        "apps/paw-web/src/trading/tq-chart-history.js",
+        "apps/paw-web/src/trading/tq-history-chart.jsx",
+        "apps/paw-web/src/trading/tq-period-toolbar.css"
+      ],
+      "bothChangedPaths": []
+    },
+    {
+      "sha": "26a3857125eca01b391f1b12a3c49a6ead77782b",
+      "refs": [
+        "remote/ops/r12-formal-paper-scope-preflight-20261027"
+      ],
+      "status": "SCOPED_DIVERGENCE",
+      "mergeBase": "c7a10521724ff3a79eb0ac4fef965d9d86d19e63",
+      "branchChanged": 3,
+      "exactAbsorbed": 1,
+      "donorOnlyPaths": [],
+      "bothChangedPaths": [
+        "apps/coin-catcher-paper/r6_formal_scope_bridge_v1.py",
+        "apps/coin-catcher-paper/server.py"
+      ]
+    },
+    {
+      "sha": "2c691eecd8a82ca12ce824eeb9971971a135b38d",
+      "refs": [
+        "remote/evidence/mobile-3210-c82569c929"
+      ],
+      "status": "NO_SCOPED_CHANGE",
+      "mergeBase": "c82569c929f03882b3122d01e4da00c4262d61ad"
+    },
+    {
+      "sha": "2d66d217243c91ea705bebfb04655aad1b37e2c5",
+      "refs": [
+        "remote/integration/ddc-paper-preflight-20261030"
+      ],
+      "status": "SCOPED_DIVERGENCE",
+      "mergeBase": "be78441ee5b99d6ae58e522e85c7d6ab9182d7d3",
+      "branchChanged": 41,
+      "exactAbsorbed": 0,
+      "donorOnlyPaths": [
+        "apps/paw-agent-ui/server/ddc-demand-bridge.mjs",
+        "apps/paw-agent-ui/server/ddc-demand-bridge.test.mjs",
+        "apps/paw-agent-ui/server/ddc-dynamic-bff.test.mjs",
+        "apps/paw-agent-ui/server/ddc-native-mcp-config.mjs",
+        "apps/paw-agent-ui/server/ddc-native-mcp.mjs",
+        "apps/paw-agent-ui/server/ddc-native-mcp.test.mjs",
+        "apps/paw-agent-ui/server/ddc-session-grants.mjs",
+        "apps/paw-agent-ui/server/ddc-session-grants.test.mjs",
+        "apps/paw-agent-ui/server/ddc-token-minter.test.mjs",
+        "apps/paw-agent-ui/server/http-ddc-demand.test.mjs",
+        "apps/paw-agent-ui/server/session-store.mjs",
+        "apps/paw-agent-ui/src/ddc-demand-client.mjs",
+        "apps/paw-agent-ui/src/ddc-demand-client.test.mjs",
+        "apps/paw-agent-ui/src/ddc-surface-demand.test.mjs",
+        "apps/paw-agent-ui/src/dsh-client.test.mjs",
+        "apps/paw-agent-ui/src/paper-order-workflow.js",
+        "apps/paw-agent-ui/src/paper-order-workflow.test.mjs",
+        "apps/paw-agent-ui/src/paper-order.css",
+        "services/trading-agent/atlas_os/api/v1/research_evidence.py",
+        "services/trading-agent/atlas_os/api/v1/trading.py",
+        "services/trading-agent/atlas_os/platform/research_evidence_store.py",
+        "services/trading-agent/atlas_os/server_paper_isolated.py",
+        "services/trading-agent/atlas_os/tests/test_paper_order_idempotency_read_v1.py",
+        "services/trading-agent/atlas_os/tests/test_research_evidence_atlas_runtime_registration.py",
+        "services/trading-agent/atlas_os/tests/test_research_evidence_intake_ddc.py",
+        "services/trading-agent/atlas_os/tests/test_server_paper_isolated.py",
+        "services/trading-agent/atlas_os/tests/test_standard_product_source_g3_v1.py",
+        "services/trading-agent/scripts/paper_isolated_smoke.py"
+      ],
+      "bothChangedPaths": [
+        "apps/paw-agent-ui/server/dsh-sdk.mjs",
+        "apps/paw-agent-ui/server/http.mjs",
+        "apps/paw-agent-ui/server/http.test.mjs",
+        "apps/paw-agent-ui/src/ddc-surface.js",
+        "apps/paw-agent-ui/src/dsh-client.js",
+        "apps/paw-agent-ui/src/main.js",
+        "apps/paw-agent-ui/src/trading-agent-surface.js",
+        "apps/paw-agent-ui/src/trading-agent-surface.test.mjs",
+        "apps/paw-agent-ui/src/trading-surface.js",
+        "services/trading-agent/atlas_os/market_data/standard_product_source_v1.py",
+        "services/trading-agent/atlas_os/server.py",
+        "services/trading-agent/atlas_os/tests/test_paper_trading_service.py",
+        "services/trading-agent/atlas_os/trading/paper_trading_service.py"
+      ]
+    },
+    {
+      "sha": "318d783979f8597c394cc5375b5d08477f93110e",
+      "refs": [
+        "remote/archive/ddc-g3-prod-20261031"
+      ],
+      "status": "NO_SCOPED_CHANGE",
+      "mergeBase": "b3c788d202439e4d3c1566ffd3ac78bf5434b9e3"
+    },
+    {
+      "sha": "36bac147da7131487f406c580dc00817a736a9fb",
+      "refs": [
+        "remote/feat/r13-paper-configured-new-session-funding-20261027"
+      ],
+      "status": "SCOPED_IDENTICAL",
+      "mergeBase": "357c26d1dfefd490adfdd3cdf93ff75fbd982679",
+      "branchChanged": 2,
+      "exactAbsorbed": 2,
+      "donorOnlyPaths": [],
+      "bothChangedPaths": []
+    },
+    {
+      "sha": "36e583f2061e88cec958ffdc8ee536623f618edd",
+      "refs": [
+        "remote/codex/pine-test-paper-20261120"
+      ],
+      "status": "NO_SCOPED_CHANGE",
+      "mergeBase": "facc6cb90907f22da0da168d60fe5f305490086c"
+    },
+    {
+      "sha": "375ce97cb697fc94bee0ed28d85556af024d5a73",
+      "refs": [
+        "remote/work/ddc-research-probes-20261122"
+      ],
+      "status": "NO_SCOPED_CHANGE",
+      "mergeBase": "b3829dd64aa7e977e2dfbe09d6372f6fb3308eec"
+    },
+    {
+      "sha": "3a5d357595ddffd9dddf40382bf7c2a4750a408d",
+      "refs": [
+        "remote/work/ddc-u1-main-f200-integrated-20261031"
+      ],
+      "status": "NO_SCOPED_CHANGE",
+      "mergeBase": "a65c86cf3d8b77eb12185b1372cd70ab2d80e790"
+    },
+    {
+      "sha": "3c96b2ac65bd4f201c81fe80938c8b9cd3ca4e03",
+      "refs": [
+        "remote/work/agent-object-parity-20261125"
+      ],
+      "status": "ANCESTOR"
+    },
+    {
+      "sha": "40c5cac157afc6dc45719ede8b4d87fa9b34907e",
+      "refs": [
+        "local/feat/r2-c-cancel"
+      ],
+      "status": "SCOPED_DIVERGENCE",
+      "mergeBase": "96ee7456f3d7f95f99ddf45629377c631ffbcb98",
+      "branchChanged": 4,
+      "exactAbsorbed": 3,
+      "donorOnlyPaths": [],
+      "bothChangedPaths": [
+        "services/trading-agent/atlas_os/intl/risk_funds/pnl.py"
+      ]
+    },
+    {
+      "sha": "40e2a86891dfbd5544a83248dea229049903baae",
+      "refs": [
+        "remote/codex/pine-indicator-consumption-20261120"
+      ],
+      "status": "NO_SCOPED_CHANGE",
+      "mergeBase": "facc6cb90907f22da0da168d60fe5f305490086c"
+    },
+    {
+      "sha": "40ebda2d59c7176bc6759f8b06b1582a01f6de41",
+      "refs": [
+        "remote/review/ddc-only-29-33-20261030"
+      ],
+      "status": "SCOPED_DIVERGENCE",
+      "mergeBase": "be78441ee5b99d6ae58e522e85c7d6ab9182d7d3",
+      "branchChanged": 28,
+      "exactAbsorbed": 0,
+      "donorOnlyPaths": [
+        "apps/paw-agent-ui/server/ddc-demand-bridge.mjs",
+        "apps/paw-agent-ui/server/ddc-demand-bridge.test.mjs",
+        "apps/paw-agent-ui/server/ddc-dynamic-bff.test.mjs",
+        "apps/paw-agent-ui/server/ddc-native-mcp-config.mjs",
+        "apps/paw-agent-ui/server/ddc-native-mcp.mjs",
+        "apps/paw-agent-ui/server/ddc-native-mcp.test.mjs",
+        "apps/paw-agent-ui/server/ddc-session-grants.mjs",
+        "apps/paw-agent-ui/server/ddc-session-grants.test.mjs",
+        "apps/paw-agent-ui/server/ddc-token-minter.test.mjs",
+        "apps/paw-agent-ui/server/http-ddc-demand.test.mjs",
+        "apps/paw-agent-ui/server/session-store.mjs",
+        "apps/paw-agent-ui/src/ddc-demand-client.mjs",
+        "apps/paw-agent-ui/src/ddc-demand-client.test.mjs",
+        "apps/paw-agent-ui/src/ddc-surface-demand.test.mjs",
+        "apps/paw-agent-ui/src/dsh-client.test.mjs",
+        "services/trading-agent/atlas_os/api/v1/research_evidence.py",
+        "services/trading-agent/atlas_os/platform/research_evidence_store.py",
+        "services/trading-agent/atlas_os/tests/test_research_evidence_atlas_runtime_registration.py",
+        "services/trading-agent/atlas_os/tests/test_research_evidence_intake_ddc.py",
+        "services/trading-agent/atlas_os/tests/test_standard_product_source_g3_v1.py"
+      ],
+      "bothChangedPaths": [
+        "apps/paw-agent-ui/server/dsh-sdk.mjs",
+        "apps/paw-agent-ui/server/http.mjs",
+        "apps/paw-agent-ui/server/http.test.mjs",
+        "apps/paw-agent-ui/src/ddc-surface.js",
+        "apps/paw-agent-ui/src/dsh-client.js",
+        "apps/paw-agent-ui/src/main.js",
+        "services/trading-agent/atlas_os/market_data/standard_product_source_v1.py",
+        "services/trading-agent/atlas_os/server.py"
+      ]
+    },
+    {
+      "sha": "417ad89798a6ddd034a07b7ac8205e7faddc4f65",
+      "refs": [
+        "remote/task/paw3210-bidplan-attestation"
+      ],
+      "status": "ANCESTOR"
+    },
+    {
+      "sha": "417dd139fc9be1dc709277f006461eddec8a254c",
+      "refs": [
+        "local/fix/fund-risk-r3-mobile-261130c"
+      ],
+      "status": "SCOPED_DIVERGENCE",
+      "mergeBase": "b1b02e295974edb9bbcb2ecffc1cc8bdcc96209f",
+      "branchChanged": 3,
+      "exactAbsorbed": 0,
+      "donorOnlyPaths": [
+        "apps/paw-agent-ui/mobile/fund-risk-native.js",
+        "apps/paw-agent-ui/mobile/fund-risk-native.test.cjs",
+        "apps/paw-agent-ui/server/file-channel-proxy-post.test.mjs"
+      ],
+      "bothChangedPaths": []
+    },
+    {
+      "sha": "4626efb47fb8cd8c0bd6931643034f721642969a",
+      "refs": [
+        "remote/fix/paw3210-okx-atlas-leverage-schema-20261106"
+      ],
+      "status": "ANCESTOR"
+    },
+    {
+      "sha": "46be0492b1f596834afcafe20df48722933bf2e5",
+      "refs": [
+        "remote/work/ddc-parallel-oss-20261030"
+      ],
+      "status": "SCOPED_DIVERGENCE",
+      "mergeBase": "45dca35c2657ff4e4b34c3f66f722ba859b4470e",
+      "branchChanged": 27,
+      "exactAbsorbed": 0,
+      "donorOnlyPaths": [
+        "apps/paw-agent-ui/server/ddc-demand-bridge.mjs",
+        "apps/paw-agent-ui/server/ddc-demand-bridge.test.mjs",
+        "apps/paw-agent-ui/server/ddc-dynamic-bff.test.mjs",
+        "apps/paw-agent-ui/server/ddc-native-mcp-config.mjs",
+        "apps/paw-agent-ui/server/ddc-native-mcp.mjs",
+        "apps/paw-agent-ui/server/ddc-native-mcp.test.mjs",
+        "apps/paw-agent-ui/server/ddc-session-grants.mjs",
+        "apps/paw-agent-ui/server/ddc-session-grants.test.mjs",
+        "apps/paw-agent-ui/server/ddc-token-minter.test.mjs",
+        "apps/paw-agent-ui/server/http-ddc-demand.test.mjs",
+        "apps/paw-agent-ui/server/session-store.mjs",
+        "apps/paw-agent-ui/src/ddc-demand-client.mjs",
+        "apps/paw-agent-ui/src/ddc-demand-client.test.mjs",
+        "apps/paw-agent-ui/src/ddc-surface-demand.test.mjs",
+        "apps/paw-agent-ui/src/dsh-client.test.mjs",
+        "services/trading-agent/atlas_os/api/v1/research_evidence.py",
+        "services/trading-agent/atlas_os/platform/research_evidence_store.py",
+        "services/trading-agent/atlas_os/tests/test_research_evidence_atlas_runtime_registration.py",
+        "services/trading-agent/atlas_os/tests/test_research_evidence_intake_ddc.py"
+      ],
+      "bothChangedPaths": [
+        "apps/paw-agent-ui/server/dsh-sdk.mjs",
+        "apps/paw-agent-ui/server/http.mjs",
+        "apps/paw-agent-ui/server/http.test.mjs",
+        "apps/paw-agent-ui/src/ddc-surface.js",
+        "apps/paw-agent-ui/src/dsh-client.js",
+        "apps/paw-agent-ui/src/main.js",
+        "services/trading-agent/atlas_os/market_data/standard_product_source_v1.py",
+        "services/trading-agent/atlas_os/server.py"
+      ]
+    },
+    {
+      "sha": "47d2fb2843c1a055aff0f21ae552a6bf8aa68bfa",
+      "refs": [
+        "remote/governance/ddc-final-delivery-v1-20261030"
+      ],
+      "status": "SCOPED_DIVERGENCE",
+      "mergeBase": "be78441ee5b99d6ae58e522e85c7d6ab9182d7d3",
+      "branchChanged": 28,
+      "exactAbsorbed": 0,
+      "donorOnlyPaths": [
+        "apps/paw-agent-ui/server/ddc-demand-bridge.mjs",
+        "apps/paw-agent-ui/server/ddc-demand-bridge.test.mjs",
+        "apps/paw-agent-ui/server/ddc-dynamic-bff.test.mjs",
+        "apps/paw-agent-ui/server/ddc-native-mcp-config.mjs",
+        "apps/paw-agent-ui/server/ddc-native-mcp.mjs",
+        "apps/paw-agent-ui/server/ddc-native-mcp.test.mjs",
+        "apps/paw-agent-ui/server/ddc-session-grants.mjs",
+        "apps/paw-agent-ui/server/ddc-session-grants.test.mjs",
+        "apps/paw-agent-ui/server/ddc-token-minter.test.mjs",
+        "apps/paw-agent-ui/server/http-ddc-demand.test.mjs",
+        "apps/paw-agent-ui/server/session-store.mjs",
+        "apps/paw-agent-ui/src/ddc-demand-client.mjs",
+        "apps/paw-agent-ui/src/ddc-demand-client.test.mjs",
+        "apps/paw-agent-ui/src/ddc-surface-demand.test.mjs",
+        "apps/paw-agent-ui/src/dsh-client.test.mjs",
+        "services/trading-agent/atlas_os/api/v1/research_evidence.py",
+        "services/trading-agent/atlas_os/platform/research_evidence_store.py",
+        "services/trading-agent/atlas_os/tests/test_research_evidence_atlas_runtime_registration.py",
+        "services/trading-agent/atlas_os/tests/test_research_evidence_intake_ddc.py",
+        "services/trading-agent/atlas_os/tests/test_standard_product_source_g3_v1.py"
+      ],
+      "bothChangedPaths": [
+        "apps/paw-agent-ui/server/dsh-sdk.mjs",
+        "apps/paw-agent-ui/server/http.mjs",
+        "apps/paw-agent-ui/server/http.test.mjs",
+        "apps/paw-agent-ui/src/ddc-surface.js",
+        "apps/paw-agent-ui/src/dsh-client.js",
+        "apps/paw-agent-ui/src/main.js",
+        "services/trading-agent/atlas_os/market_data/standard_product_source_v1.py",
+        "services/trading-agent/atlas_os/server.py"
+      ]
+    },
+    {
+      "sha": "496c945634f149bdf53bb00683a6cdf386432f1f",
+      "refs": [
+        "remote/task/paw3210-w2-dataset-metadata"
+      ],
+      "status": "SCOPED_IDENTICAL",
+      "mergeBase": "388c1d7c71fca474be8da7bd4e08560f648db222",
+      "branchChanged": 3,
+      "exactAbsorbed": 3,
+      "donorOnlyPaths": [],
+      "bothChangedPaths": []
+    },
+    {
+      "sha": "4a3b2f006b007a73440498ba6fb1d8ab248c2f9e",
+      "refs": [
+        "remote/fix/mobile-context-orb-r235-20261126"
+      ],
+      "status": "SCOPED_DIVERGENCE",
+      "mergeBase": "d5ba8c57f79af548e9324f8dba68490ff2507b0d",
+      "branchChanged": 4,
+      "exactAbsorbed": 0,
+      "donorOnlyPaths": [],
+      "bothChangedPaths": [
+        "apps/paw-agent-ui/mobile/agent-context-bridge.js",
+        "apps/paw-agent-ui/mobile/agent-context-bridge.test.cjs",
+        "apps/paw-agent-ui/mobile/smoke.cjs",
+        "apps/paw-agent-ui/mobile/style.css"
+      ]
+    },
+    {
+      "sha": "4c9b8867604202baf2a1ba9e17c51a32c67e01f1",
+      "refs": [
+        "remote/work/ddc-a0-verified-integration-20261030"
+      ],
+      "status": "SCOPED_DIVERGENCE",
+      "mergeBase": "ee96fb1df23d7e19d69be81c3ea2ae530f2892d2",
+      "branchChanged": 28,
+      "exactAbsorbed": 0,
+      "donorOnlyPaths": [
+        "apps/paw-agent-ui/server/ddc-demand-bridge.mjs",
+        "apps/paw-agent-ui/server/ddc-demand-bridge.test.mjs",
+        "apps/paw-agent-ui/server/ddc-dynamic-bff.test.mjs",
+        "apps/paw-agent-ui/server/ddc-native-mcp-config.mjs",
+        "apps/paw-agent-ui/server/ddc-native-mcp.mjs",
+        "apps/paw-agent-ui/server/ddc-native-mcp.test.mjs",
+        "apps/paw-agent-ui/server/ddc-session-grants.mjs",
+        "apps/paw-agent-ui/server/ddc-session-grants.test.mjs",
+        "apps/paw-agent-ui/server/ddc-token-minter.test.mjs",
+        "apps/paw-agent-ui/server/http-ddc-demand.test.mjs",
+        "apps/paw-agent-ui/server/session-store.mjs",
+        "apps/paw-agent-ui/src/ddc-demand-client.mjs",
+        "apps/paw-agent-ui/src/ddc-demand-client.test.mjs",
+        "apps/paw-agent-ui/src/ddc-surface-demand.test.mjs",
+        "apps/paw-agent-ui/src/dsh-client.test.mjs",
+        "services/trading-agent/atlas_os/api/v1/research_evidence.py",
+        "services/trading-agent/atlas_os/platform/research_evidence_store.py",
+        "services/trading-agent/atlas_os/tests/test_research_evidence_atlas_runtime_registration.py",
+        "services/trading-agent/atlas_os/tests/test_research_evidence_intake_ddc.py",
+        "services/trading-agent/atlas_os/tests/test_standard_product_source_g3_v1.py"
+      ],
+      "bothChangedPaths": [
+        "apps/paw-agent-ui/server/dsh-sdk.mjs",
+        "apps/paw-agent-ui/server/http.mjs",
+        "apps/paw-agent-ui/server/http.test.mjs",
+        "apps/paw-agent-ui/src/ddc-surface.js",
+        "apps/paw-agent-ui/src/dsh-client.js",
+        "apps/paw-agent-ui/src/main.js",
+        "services/trading-agent/atlas_os/market_data/standard_product_source_v1.py",
+        "services/trading-agent/atlas_os/server.py"
+      ]
+    },
+    {
+      "sha": "4dd9a06ec7b0f3f2ac4252b73c3c1b5ce963fbad",
+      "refs": [
+        "local/feat/fundrisk-b-reserve"
+      ],
+      "status": "SCOPED_DIVERGENCE",
+      "mergeBase": "9dab457387403fd75f0feafc7faae93a9c51acba",
+      "branchChanged": 5,
+      "exactAbsorbed": 0,
+      "donorOnlyPaths": [],
+      "bothChangedPaths": [
+        "services/trading-agent/atlas_os/intl/chain/risk.py",
+        "services/trading-agent/atlas_os/intl/contracts/risk.py",
+        "services/trading-agent/atlas_os/intl/risk_funds/gate.py",
+        "services/trading-agent/atlas_os/intl/risk_funds/journal.py",
+        "services/trading-agent/atlas_os/intl/tests/test_fund_risk_two_layer_v1.py"
+      ]
+    },
+    {
+      "sha": "4f97245ccf5c179009d1cd5a2af8f74d360be6fe",
+      "refs": [
+        "remote/codex/b04-c05-factory-closeout"
+      ],
+      "status": "NO_SCOPED_CHANGE",
+      "mergeBase": "cdb9c2db13f141e521cfb19000914a8610d6ab8e"
+    },
+    {
+      "sha": "50f58f2fea45441711807a4e99f0b796c85119c1",
+      "refs": [
+        "remote/feat/paper-session-explicit-funding-r13-20261027"
+      ],
+      "status": "SCOPED_DIVERGENCE",
+      "mergeBase": "b8e8272b88b8c71d18e3c2d6327647a0181d73ef",
+      "branchChanged": 5,
+      "exactAbsorbed": 1,
+      "donorOnlyPaths": [],
+      "bothChangedPaths": [
+        "apps/coin-catcher-paper/paper_session_funding_v1.py",
+        "apps/coin-catcher-paper/server.py",
+        "apps/coin-catcher-paper/test_paper_session_funding_v1.py",
+        "services/trading-agent/atlas_os/runtime/bootstrap.py"
+      ]
+    },
+    {
+      "sha": "53b1e49a28c54fa73465c559e7e9ffc0da01e92c",
+      "refs": [
+        "remote/codex/workddc-g234-closure-20261030"
+      ],
+      "status": "NO_SCOPED_CHANGE",
+      "mergeBase": "be78441ee5b99d6ae58e522e85c7d6ab9182d7d3"
+    },
+    {
+      "sha": "5464904479683161e39efd802bc77883c9dbcd02",
+      "refs": [
+        "remote/feat/r8-native-paper-target-execution-20261027"
+      ],
+      "status": "SCOPED_IDENTICAL",
+      "mergeBase": "423ca0327fda9a7044d92d036784d2ed178eb5b5",
+      "branchChanged": 5,
+      "exactAbsorbed": 5,
+      "donorOnlyPaths": [],
+      "bothChangedPaths": []
+    },
+    {
+      "sha": "54bf24e0e688c4267546206e126199a0e04fc4dd",
+      "refs": [
+        "remote/fix/paw3210-okx-accounts-20261106"
+      ],
+      "status": "ANCESTOR"
+    },
+    {
+      "sha": "56b69d905f0321c33eac2954517d907bf0eb04c4",
+      "refs": [
+        "local/feat/fundrisk-e-mobile"
+      ],
+      "status": "SCOPED_DIVERGENCE",
+      "mergeBase": "9dab457387403fd75f0feafc7faae93a9c51acba",
+      "branchChanged": 6,
+      "exactAbsorbed": 4,
+      "donorOnlyPaths": [],
+      "bothChangedPaths": [
+        "apps/paw-agent-ui/mobile/fund-risk-native.js",
+        "apps/paw-agent-ui/mobile/fund-risk-native.test.cjs"
+      ]
+    },
+    {
+      "sha": "58e189fa4e62c389485b1ddf7328a02c21e0a532",
+      "refs": [
+        "remote/codex/mobile-memory-read-20261119"
+      ],
+      "status": "SCOPED_DIVERGENCE",
+      "mergeBase": "28556d4544528e76a77a7996d3a809538453b2b8",
+      "branchChanged": 13,
+      "exactAbsorbed": 1,
+      "donorOnlyPaths": [],
+      "bothChangedPaths": [
+        "apps/paw-agent-ui/mobile/SOURCE.md",
+        "apps/paw-agent-ui/mobile/acceptance/acceptance-server.cjs",
+        "apps/paw-agent-ui/mobile/acceptance/memory-acceptance.cjs",
+        "apps/paw-agent-ui/mobile/index.html",
+        "apps/paw-agent-ui/mobile/memory-model.js",
+        "apps/paw-agent-ui/mobile/memory-model.test.cjs",
+        "apps/paw-agent-ui/mobile/memory-native.js",
+        "apps/paw-agent-ui/mobile/object-world-smoke.cjs",
+        "apps/paw-agent-ui/mobile/object-world.js",
+        "apps/paw-agent-ui/mobile/smoke.cjs",
+        "apps/paw-agent-ui/mobile/trade-pool-paging-smoke.cjs",
+        "apps/paw-agent-ui/scripts/mobile-bundle.mjs"
+      ]
+    },
+    {
+      "sha": "58e78eb0a4faa3826a4c8222ec3b8b35fb4db1f5",
+      "refs": [
+        "remote/work/crypto-gateway-capabilities"
+      ],
+      "status": "ANCESTOR"
+    },
+    {
+      "sha": "5bfb9c915cf2cbd62b51f9c76e996f1d92220155",
+      "refs": [
+        "remote/copilot/zhangwei860906-fix-sg-l1-paper-instrument-metadata"
+      ],
+      "status": "SCOPED_DIVERGENCE",
+      "mergeBase": "be78441ee5b99d6ae58e522e85c7d6ab9182d7d3",
+      "branchChanged": 4,
+      "exactAbsorbed": 0,
+      "donorOnlyPaths": [
+        "apps/coin-catcher-paper/instrument_metadata_gate_v1.py",
+        "apps/coin-catcher-paper/test_instrument_metadata_gate_v1.py"
+      ],
+      "bothChangedPaths": [
+        "apps/coin-catcher-paper/HANDOFF.md",
+        "apps/coin-catcher-paper/server.py"
+      ]
+    },
+    {
+      "sha": "60b60d11a3c3eb53040ba9f0d52dabfc2adef54d",
+      "refs": [
+        "remote/safety/okx-read-truth-20261027-review"
+      ],
+      "status": "SCOPED_DIVERGENCE",
+      "mergeBase": "ca9109fb4e3d4499a00c79ee3ee9939909b368ba",
+      "branchChanged": 7,
+      "exactAbsorbed": 2,
+      "donorOnlyPaths": [],
+      "bothChangedPaths": [
+        "services/trading-agent/atlas_os/intl/adapters/okx/adapter.py",
+        "services/trading-agent/atlas_os/intl/adapters/okx/rest.py",
+        "services/trading-agent/atlas_os/intl/recovery/reconciliation.py",
+        "services/trading-agent/atlas_os/intl/tests/test_okx_read_truth_safety_20261027.py",
+        "services/trading-agent/atlas_os/intl/tests/test_recovery.py"
+      ]
+    },
+    {
+      "sha": "617b018b94cf9d6cdd091baa33995e8450c64cb8",
+      "refs": [
+        "remote/copilot/implement-paper-trading-agent-workflow"
+      ],
+      "status": "SCOPED_DIVERGENCE",
+      "mergeBase": "be78441ee5b99d6ae58e522e85c7d6ab9182d7d3",
+      "branchChanged": 11,
+      "exactAbsorbed": 0,
+      "donorOnlyPaths": [
+        "apps/paw-agent-ui/src/paper-order-workflow.js",
+        "apps/paw-agent-ui/src/paper-order-workflow.test.mjs",
+        "apps/paw-agent-ui/src/paper-order.css",
+        "services/trading-agent/atlas_os/api/v1/trading.py",
+        "services/trading-agent/atlas_os/tests/test_paper_order_idempotency_read_v1.py"
+      ],
+      "bothChangedPaths": [
+        "apps/paw-agent-ui/src/main.js",
+        "apps/paw-agent-ui/src/trading-agent-surface.js",
+        "apps/paw-agent-ui/src/trading-agent-surface.test.mjs",
+        "apps/paw-agent-ui/src/trading-surface.js",
+        "services/trading-agent/atlas_os/tests/test_paper_trading_service.py",
+        "services/trading-agent/atlas_os/trading/paper_trading_service.py"
+      ]
+    },
+    {
+      "sha": "62494b9b6f4f12330ef60c5ddd3fbac7950e3b9e",
+      "refs": [
+        "remote/copilot/copilot"
+      ],
+      "status": "SCOPED_DIVERGENCE",
+      "mergeBase": "be78441ee5b99d6ae58e522e85c7d6ab9182d7d3",
+      "branchChanged": 28,
+      "exactAbsorbed": 0,
+      "donorOnlyPaths": [
+        "apps/paw-agent-ui/server/ddc-demand-bridge.mjs",
+        "apps/paw-agent-ui/server/ddc-demand-bridge.test.mjs",
+        "apps/paw-agent-ui/server/ddc-dynamic-bff.test.mjs",
+        "apps/paw-agent-ui/server/ddc-native-mcp-config.mjs",
+        "apps/paw-agent-ui/server/ddc-native-mcp.mjs",
+        "apps/paw-agent-ui/server/ddc-native-mcp.test.mjs",
+        "apps/paw-agent-ui/server/ddc-session-grants.mjs",
+        "apps/paw-agent-ui/server/ddc-session-grants.test.mjs",
+        "apps/paw-agent-ui/server/ddc-token-minter.test.mjs",
+        "apps/paw-agent-ui/server/http-ddc-demand.test.mjs",
+        "apps/paw-agent-ui/server/session-store.mjs",
+        "apps/paw-agent-ui/src/ddc-demand-client.mjs",
+        "apps/paw-agent-ui/src/ddc-demand-client.test.mjs",
+        "apps/paw-agent-ui/src/ddc-surface-demand.test.mjs",
+        "apps/paw-agent-ui/src/dsh-client.test.mjs",
+        "services/trading-agent/atlas_os/api/v1/research_evidence.py",
+        "services/trading-agent/atlas_os/platform/research_evidence_store.py",
+        "services/trading-agent/atlas_os/tests/test_research_evidence_atlas_runtime_registration.py",
+        "services/trading-agent/atlas_os/tests/test_research_evidence_intake_ddc.py",
+        "services/trading-agent/atlas_os/tests/test_standard_product_source_g3_v1.py"
+      ],
+      "bothChangedPaths": [
+        "apps/paw-agent-ui/server/dsh-sdk.mjs",
+        "apps/paw-agent-ui/server/http.mjs",
+        "apps/paw-agent-ui/server/http.test.mjs",
+        "apps/paw-agent-ui/src/ddc-surface.js",
+        "apps/paw-agent-ui/src/dsh-client.js",
+        "apps/paw-agent-ui/src/main.js",
+        "services/trading-agent/atlas_os/market_data/standard_product_source_v1.py",
+        "services/trading-agent/atlas_os/server.py"
+      ]
+    },
+    {
+      "sha": "630a154898eef9e267c74e6459dbb0a71744441e",
+      "refs": [
+        "remote/fix/r13-paper-operator-funded-session-20261027"
+      ],
+      "status": "SCOPED_IDENTICAL",
+      "mergeBase": "2768d55d6d1160a6bfd46e2d2f253da10ef88344",
+      "branchChanged": 2,
+      "exactAbsorbed": 2,
+      "donorOnlyPaths": [],
+      "bothChangedPaths": []
+    },
+    {
+      "sha": "64274c3425fa9844e03cf46bb5c6bdb47a6df5f4",
+      "refs": [
+        "remote/codex/sf-parameter-point-api-20261111"
+      ],
+      "status": "ANCESTOR"
+    },
+    {
+      "sha": "648aee1812360c5c404ddb1ed8b7f81e24031412",
+      "refs": [
+        "remote/codex/pine-operable-20261120"
+      ],
+      "status": "NO_SCOPED_CHANGE",
+      "mergeBase": "facc6cb90907f22da0da168d60fe5f305490086c"
+    },
+    {
+      "sha": "65cc205e237ab003fb32b4557bcba96dadab80e1",
+      "refs": [
+        "remote/work/trading-owner-capital-cv-fix-20261031"
+      ],
+      "status": "SCOPED_DIVERGENCE",
+      "mergeBase": "be78441ee5b99d6ae58e522e85c7d6ab9182d7d3",
+      "branchChanged": 132,
+      "exactAbsorbed": 2,
+      "donorOnlyPaths": [
+        "apps/coin-catcher-paper/instrument_metadata_gate_v1.py",
+        "apps/coin-catcher-paper/test_f03_metadata_fault_closure_v1.py",
+        "apps/coin-catcher-paper/test_instrument_metadata_gate_v1.py",
+        "apps/coin-catcher-paper/test_trade_pool_binding_v1.py",
+        "apps/paw-agent-ui/src/paper-order-bff-contract.fixture.json",
+        "apps/paw-agent-ui/src/paper-order-bff-contract.test.mjs",
+        "apps/paw-agent-ui/src/paper-order-workflow.js",
+        "apps/paw-agent-ui/src/paper-order-workflow.test.mjs",
+        "apps/paw-agent-ui/src/paper-order.css",
+        "apps/paw-web/src/trading/market-r7-operable.test.mjs",
+        "apps/paw-web/src/trading/market-shell.test.mjs",
+        "apps/paw-web/src/trading/read-failure-text.js",
+        "apps/paw-web/src/trading/read-failure-text.test.mjs",
+        "apps/paw-web/src/trading/sim-read-timeout.js",
+        "apps/paw-web/src/trading/sim-read-timeout.test.mjs",
+        "apps/trading-gateway/adapters/strategy_center.py",
+        "apps/trading-gateway/tests/test_f06_account_directory_private_isolated_read_v1.py",
+        "apps/trading-gateway/tests/test_f06_freshness_token_boundary_v1.py",
+        "apps/trading-gateway/tests/test_f06_loading_bounded_vs_stuck_v1.py",
+        "apps/trading-gateway/tests/test_f07_ddc_no_raw_bridge_v1.py",
+        "apps/trading-gateway/tests/test_f07_identity_probe_separation_v1.py",
+        "apps/trading-gateway/tests/test_f07_scanner_sample_source_truth_v1.py",
+        "apps/trading-gateway/tests/test_guard_pool_stale_generation_v1.py",
+        "apps/trading-gateway/tests/test_paper_selected_session_timeout_v1.py",
+        "apps/trading-gateway/tests/test_standard_products_hardening.py",
+        "apps/trading-gateway/tests/test_strategy_center_loading_convergence_v1.py",
+        "services/trading-agent/atlas_os/api/v1/trading.py",
+        "services/trading-agent/atlas_os/intl/adapters/okx/readplane.py",
+        "services/trading-agent/atlas_os/intl/adapters/okx/spot_readonly.py",
+        "services/trading-agent/atlas_os/intl/api/exchange_readplane.py",
+        "services/trading-agent/atlas_os/intl/recovery/exchange_order_readplane_v1.py",
+        "services/trading-agent/atlas_os/intl/tests/test_f08_exchange_readplane_mount_v1.py",
+        "services/trading-agent/atlas_os/intl/tests/test_f08_owner_exchange_readplane_v1.py",
+        "services/trading-agent/atlas_os/intl/tests/test_f08_spot_get_only_v1.py",
+        "services/trading-agent/atlas_os/intl/tests/test_f08b_unproven_outcome_blocks_entry_v1.py",
+        "services/trading-agent/atlas_os/market_data/atlas_public_ticker_consumer_v1.py",
+        "services/trading-agent/atlas_os/server_paper_isolated.py",
+        "services/trading-agent/atlas_os/tests/fixtures/f04_native_pool_snapshot_perp_exit_projection.json",
+        "services/trading-agent/atlas_os/tests/fixtures/f04_native_pool_snapshot_perp_projection.json",
+        "services/trading-agent/atlas_os/tests/fixtures/f04_native_pool_snapshot_projection.json",
+        "services/trading-agent/atlas_os/tests/fixtures/f04_native_pool_snapshot_spot_projection.json",
+        "services/trading-agent/atlas_os/tests/fixtures/f04_pool_snapshot_real_projection.json",
+        "services/trading-agent/atlas_os/tests/fixtures/f04_research_pool_snapshot_projection.json",
+        "services/trading-agent/atlas_os/tests/test_a0_p1_unknown_blocks_entry_only_v1.py",
+        "services/trading-agent/atlas_os/tests/test_a0_p2_paper_pool_scope_v1.py",
+        "services/trading-agent/atlas_os/tests/test_atlas_public_ticker_consumer_v1.py",
+        "services/trading-agent/atlas_os/tests/test_f02_owner_approved_paper_capital_v1.py",
+        "services/trading-agent/atlas_os/tests/test_f04_auth02_authorized_account_v1.py",
+        "services/trading-agent/atlas_os/tests/test_f04_auth02_end_to_end_chain_v1.py",
+        "services/trading-agent/atlas_os/tests/test_f04_native_applied_gate_v1.py",
+        "services/trading-agent/atlas_os/tests/test_f04_native_consumer_protocol_v1.py",
+        "services/trading-agent/atlas_os/tests/test_f04_native_gate_counterexamples_v1.py",
+        "services/trading-agent/atlas_os/tests/test_f04_native_handlers_stage2_v1.py",
+        "services/trading-agent/atlas_os/tests/test_f04_pool_final_write_gate_v1.py",
+        "services/trading-agent/atlas_os/tests/test_f04_pool_order_scope_v1.py",
+        "services/trading-agent/atlas_os/tests/test_f04_r4_market_truth_risk_inputs_v1.py",
+        "services/trading-agent/atlas_os/tests/test_f04_research_native_v1.py",
+        "services/trading-agent/atlas_os/tests/test_f04_stdlib_platform_shadow_sentinel_v1.py",
+        "services/trading-agent/atlas_os/tests/test_f04_unknown06_joint_gate_v1.py",
+        "services/trading-agent/atlas_os/tests/test_international_vertical.py",
+        "services/trading-agent/atlas_os/tests/test_paper_close_attribution_v1.py",
+        "services/trading-agent/atlas_os/tests/test_paper_order_idempotency_read_v1.py",
+        "services/trading-agent/atlas_os/tests/test_paper_partial_fill_readback_v1.py",
+        "services/trading-agent/atlas_os/tests/test_server_paper_isolated.py",
+        "services/trading-agent/atlas_os/tests/test_trade_pool_final_lease_http_v1.py",
+        "services/trading-agent/atlas_os/trading/contracts/owner_paper_capital_v1_20261031.json",
+        "services/trading-agent/atlas_os/trading/native_applied_gate_v1.py",
+        "services/trading-agent/atlas_os/trading/native_consumer_cli_v1.py",
+        "services/trading-agent/atlas_os/trading/native_consumer_conformance_v1.py",
+        "services/trading-agent/atlas_os/trading/native_consumer_journal_v1.py",
+        "services/trading-agent/atlas_os/trading/native_consumer_protocol_v1.py",
+        "services/trading-agent/atlas_os/trading/native_consumer_runner_v1.py",
+        "services/trading-agent/atlas_os/trading/native_consumers/__init__.py",
+        "services/trading-agent/atlas_os/trading/native_consumers/atlas_risk_v1.py",
+        "services/trading-agent/atlas_os/trading/native_consumers/authorized_account_source_v1.py",
+        "services/trading-agent/atlas_os/trading/native_consumers/futures_sub_v1.py",
+        "services/trading-agent/atlas_os/trading/native_consumers/market_truth_v1.py",
+        "services/trading-agent/atlas_os/trading/native_consumers/memory_v1.py",
+        "services/trading-agent/atlas_os/trading/native_consumers/pool_market_evidence_v1.py",
+        "services/trading-agent/atlas_os/trading/native_consumers/research_v1.py",
+        "services/trading-agent/atlas_os/trading/native_consumers/risk_inputs_source_v1.py",
+        "services/trading-agent/atlas_os/trading/native_consumers/rotation_v1.py",
+        "services/trading-agent/atlas_os/trading/native_consumers/sim_v1.py",
+        "services/trading-agent/atlas_os/trading/order_unknown_joint_gate_v1.py",
+        "services/trading-agent/atlas_os/trading/owner_paper_capital_v1.py",
+        "services/trading-agent/atlas_os/trading/trade_pool_final_order_gate_v1.py",
+        "services/trading-agent/atlas_os/trading/trade_pool_order_scope_v1.py",
+        "services/trading-agent/scripts/f08_exchange_order_truth_read.py",
+        "services/trading-agent/scripts/paper_fullstack_isolated_acceptance.py",
+        "services/trading-agent/scripts/paper_isolated_smoke.py",
+        "services/trading-agent/tests/test_f02_f09_paper_lifecycle_v1.py",
+        "services/trading-agent/tests/test_f02_f09_paper_margin_mode_restart_v1.py",
+        "services/trading-agent/tests/test_f02_partial_fill_v2.py",
+        "services/trading-agent/tests/test_f03_instrument_metadata_loader_v1.py"
+      ],
+      "bothChangedPaths": [
+        "apps/coin-catcher-paper/HANDOFF.md",
+        "apps/coin-catcher-paper/server.py",
+        "apps/coin-catcher-paper/test_lifecycle_v1.py",
+        "apps/paw-agent-ui/src/main.js",
+        "apps/paw-agent-ui/src/trading-agent-surface.js",
+        "apps/paw-agent-ui/src/trading-agent-surface.test.mjs",
+        "apps/paw-agent-ui/src/trading-surface.js",
+        "apps/paw-agent-ui/src/trading-surface.test.mjs",
+        "apps/paw-web/src/trading-hifi.jsx",
+        "apps/paw-web/src/trading/execution-scope-model.js",
+        "apps/paw-web/src/trading/execution-scope-model.test.mjs",
+        "apps/paw-web/src/trading/market-chart-lifecycle.test.mjs",
+        "apps/paw-web/src/trading/market-registry.js",
+        "apps/paw-web/src/trading/market-shell.jsx",
+        "apps/paw-web/src/trading/market-trade-pool-consumers.js",
+        "apps/paw-web/src/trading/market-trade-pool-consumers.test.mjs",
+        "apps/paw-web/src/trading/market-trade-pool.jsx",
+        "apps/paw-web/src/trading/operations-rc7-regions.jsx",
+        "apps/paw-web/src/trading/product-language.js",
+        "apps/paw-web/src/trading/product-language.test.mjs",
+        "apps/paw-web/src/trading/simulation-center.jsx",
+        "apps/trading-gateway/adapters/coin_market.py",
+        "apps/trading-gateway/adapters/execution_scope.py",
+        "apps/trading-gateway/adapters/intelligence_bridge.py",
+        "apps/trading-gateway/adapters/paper_selected_session.py",
+        "apps/trading-gateway/adapters/standard_products.py",
+        "apps/trading-gateway/server.py",
+        "services/trading-agent/atlas_os/intl/chain/oms.py",
+        "services/trading-agent/atlas_os/intl/chain/operator.py",
+        "services/trading-agent/atlas_os/market_data/market_data_service.py",
+        "services/trading-agent/atlas_os/runtime/fill_handler.py",
+        "services/trading-agent/atlas_os/runtime/ledger_replay.py",
+        "services/trading-agent/atlas_os/server_international_v1.py",
+        "services/trading-agent/atlas_os/tests/test_paper_trading_service.py",
+        "services/trading-agent/atlas_os/tests/test_v1_1_operable_live_actions.py",
+        "services/trading-agent/atlas_os/trading/paper_trading_service.py"
+      ]
+    },
+    {
+      "sha": "662cee4dbbb9826d6ade8a20fda4e2c81c7ca822",
+      "refs": [
+        "remote/work/gateway-market-foundation-20261126"
+      ],
+      "status": "SCOPED_DIVERGENCE",
+      "mergeBase": "a1231ea817295cbb8c55b61fb68dfc7fa6de6863",
+      "branchChanged": 59,
+      "exactAbsorbed": 53,
+      "donorOnlyPaths": [],
+      "bothChangedPaths": [
+        "apps/paw-agent-ui/mobile/agent-context-bridge.js",
+        "apps/paw-agent-ui/mobile/trading-gateway-readback.test.cjs",
+        "apps/paw-agent-ui/mobile/trading-model.js",
+        "apps/paw-agent-ui/mobile/trading-native.js",
+        "apps/trading-gateway/adapters/public_market_gateways.py",
+        "apps/trading-gateway/server.py"
+      ]
+    },
+    {
+      "sha": "66808066880faf44baaadbda196c0d69aa09baa6",
+      "refs": [
+        "remote/feat/r10-native-paper-two-owner-rotation-20261027"
+      ],
+      "status": "SCOPED_DIVERGENCE",
+      "mergeBase": "78624253e5dd720b8d8d0cd319a07946db0e784c",
+      "branchChanged": 3,
+      "exactAbsorbed": 1,
+      "donorOnlyPaths": [],
+      "bothChangedPaths": [
+        "services/trading-agent/atlas_os/intl/strategy/paper_r6_two_owner_dispatch_v1.py",
+        "services/trading-agent/atlas_os/intl/tests/test_paper_r6_two_owner_dispatch_v1.py"
+      ]
+    },
+    {
+      "sha": "67d4583504f2d26be6f6b355056884b1b08c0e4a",
+      "refs": [
+        "local/feat/r2-e-recovery"
+      ],
+      "status": "SCOPED_DIVERGENCE",
+      "mergeBase": "96ee7456f3d7f95f99ddf45629377c631ffbcb98",
+      "branchChanged": 3,
+      "exactAbsorbed": 2,
+      "donorOnlyPaths": [],
+      "bothChangedPaths": [
+        "services/trading-agent/atlas_os/server_international_v1.py"
+      ]
+    },
+    {
+      "sha": "6bf42246a321ae5a3078495e061fb1563ab96e60",
+      "refs": [
+        "remote/candidate/paper-sim-frozen-cap"
+      ],
+      "status": "SCOPED_DIVERGENCE",
+      "mergeBase": "6a4bc6eba2216395840c7962215479fe3ef8ba3c",
+      "branchChanged": 7,
+      "exactAbsorbed": 1,
+      "donorOnlyPaths": [],
+      "bothChangedPaths": [
+        "apps/coin-catcher-paper/factory_runtime_v1.py",
+        "apps/coin-catcher-paper/paper_notional_cap.py",
+        "apps/coin-catcher-paper/tests/test_paper_notional_cap.py",
+        "apps/trading-gateway/adapters/factory_paper_sizing.py",
+        "apps/trading-gateway/adapters/strategy_execution_policy.py",
+        "apps/trading-gateway/adapters/test_factory_paper_sizing.py"
+      ]
+    },
+    {
+      "sha": "6bfa3f86e507e18b46c6be65827a8a5cb12c53b6",
+      "refs": [
+        "remote/copilot/ddc-paper-runtime-integration"
+      ],
+      "status": "SCOPED_DIVERGENCE",
+      "mergeBase": "be78441ee5b99d6ae58e522e85c7d6ab9182d7d3",
+      "branchChanged": 41,
+      "exactAbsorbed": 0,
+      "donorOnlyPaths": [
+        "apps/paw-agent-ui/server/ddc-demand-bridge.mjs",
+        "apps/paw-agent-ui/server/ddc-demand-bridge.test.mjs",
+        "apps/paw-agent-ui/server/ddc-dynamic-bff.test.mjs",
+        "apps/paw-agent-ui/server/ddc-native-mcp-config.mjs",
+        "apps/paw-agent-ui/server/ddc-native-mcp.mjs",
+        "apps/paw-agent-ui/server/ddc-native-mcp.test.mjs",
+        "apps/paw-agent-ui/server/ddc-session-grants.mjs",
+        "apps/paw-agent-ui/server/ddc-session-grants.test.mjs",
+        "apps/paw-agent-ui/server/ddc-token-minter.test.mjs",
+        "apps/paw-agent-ui/server/http-ddc-demand.test.mjs",
+        "apps/paw-agent-ui/server/session-store.mjs",
+        "apps/paw-agent-ui/src/ddc-demand-client.mjs",
+        "apps/paw-agent-ui/src/ddc-demand-client.test.mjs",
+        "apps/paw-agent-ui/src/ddc-surface-demand.test.mjs",
+        "apps/paw-agent-ui/src/dsh-client.test.mjs",
+        "apps/paw-agent-ui/src/paper-order-workflow.js",
+        "apps/paw-agent-ui/src/paper-order-workflow.test.mjs",
+        "apps/paw-agent-ui/src/paper-order.css",
+        "services/trading-agent/atlas_os/api/v1/research_evidence.py",
+        "services/trading-agent/atlas_os/api/v1/trading.py",
+        "services/trading-agent/atlas_os/platform/research_evidence_store.py",
+        "services/trading-agent/atlas_os/server_paper_isolated.py",
+        "services/trading-agent/atlas_os/tests/test_paper_order_idempotency_read_v1.py",
+        "services/trading-agent/atlas_os/tests/test_research_evidence_atlas_runtime_registration.py",
+        "services/trading-agent/atlas_os/tests/test_research_evidence_intake_ddc.py",
+        "services/trading-agent/atlas_os/tests/test_server_paper_isolated.py",
+        "services/trading-agent/atlas_os/tests/test_standard_product_source_g3_v1.py",
+        "services/trading-agent/scripts/paper_isolated_smoke.py"
+      ],
+      "bothChangedPaths": [
+        "apps/paw-agent-ui/server/dsh-sdk.mjs",
+        "apps/paw-agent-ui/server/http.mjs",
+        "apps/paw-agent-ui/server/http.test.mjs",
+        "apps/paw-agent-ui/src/ddc-surface.js",
+        "apps/paw-agent-ui/src/dsh-client.js",
+        "apps/paw-agent-ui/src/main.js",
+        "apps/paw-agent-ui/src/trading-agent-surface.js",
+        "apps/paw-agent-ui/src/trading-agent-surface.test.mjs",
+        "apps/paw-agent-ui/src/trading-surface.js",
+        "services/trading-agent/atlas_os/market_data/standard_product_source_v1.py",
+        "services/trading-agent/atlas_os/server.py",
+        "services/trading-agent/atlas_os/tests/test_paper_trading_service.py",
+        "services/trading-agent/atlas_os/trading/paper_trading_service.py"
+      ]
+    },
+    {
+      "sha": "70844b8be0eaa8e7b61bf901a8b80b3d7e7ee0ea",
+      "refs": [
+        "remote/copilot/ddc-g2-producer-only-signed-immutable"
+      ],
+      "status": "SCOPED_DIVERGENCE",
+      "mergeBase": "be78441ee5b99d6ae58e522e85c7d6ab9182d7d3",
+      "branchChanged": 28,
+      "exactAbsorbed": 0,
+      "donorOnlyPaths": [
+        "apps/paw-agent-ui/server/ddc-demand-bridge.mjs",
+        "apps/paw-agent-ui/server/ddc-demand-bridge.test.mjs",
+        "apps/paw-agent-ui/server/ddc-dynamic-bff.test.mjs",
+        "apps/paw-agent-ui/server/ddc-native-mcp-config.mjs",
+        "apps/paw-agent-ui/server/ddc-native-mcp.mjs",
+        "apps/paw-agent-ui/server/ddc-native-mcp.test.mjs",
+        "apps/paw-agent-ui/server/ddc-session-grants.mjs",
+        "apps/paw-agent-ui/server/ddc-session-grants.test.mjs",
+        "apps/paw-agent-ui/server/ddc-token-minter.test.mjs",
+        "apps/paw-agent-ui/server/http-ddc-demand.test.mjs",
+        "apps/paw-agent-ui/server/session-store.mjs",
+        "apps/paw-agent-ui/src/ddc-demand-client.mjs",
+        "apps/paw-agent-ui/src/ddc-demand-client.test.mjs",
+        "apps/paw-agent-ui/src/ddc-surface-demand.test.mjs",
+        "apps/paw-agent-ui/src/dsh-client.test.mjs",
+        "services/trading-agent/atlas_os/api/v1/research_evidence.py",
+        "services/trading-agent/atlas_os/platform/research_evidence_store.py",
+        "services/trading-agent/atlas_os/tests/test_research_evidence_atlas_runtime_registration.py",
+        "services/trading-agent/atlas_os/tests/test_research_evidence_intake_ddc.py",
+        "services/trading-agent/atlas_os/tests/test_standard_product_source_g3_v1.py"
+      ],
+      "bothChangedPaths": [
+        "apps/paw-agent-ui/server/dsh-sdk.mjs",
+        "apps/paw-agent-ui/server/http.mjs",
+        "apps/paw-agent-ui/server/http.test.mjs",
+        "apps/paw-agent-ui/src/ddc-surface.js",
+        "apps/paw-agent-ui/src/dsh-client.js",
+        "apps/paw-agent-ui/src/main.js",
+        "services/trading-agent/atlas_os/market_data/standard_product_source_v1.py",
+        "services/trading-agent/atlas_os/server.py"
+      ]
+    },
+    {
+      "sha": "73687d20a5e6a76bfc82df2721c858f441ddf791",
+      "refs": [
+        "local/feat/mobile-trade-okx-20261130"
+      ],
+      "status": "SCOPED_DIVERGENCE",
+      "mergeBase": "b1b02e295974edb9bbcb2ecffc1cc8bdcc96209f",
+      "branchChanged": 13,
+      "exactAbsorbed": 0,
+      "donorOnlyPaths": [
+        "apps/paw-agent-ui/mobile/agent-orb.css",
+        "apps/paw-agent-ui/mobile/agent-orb.js",
+        "apps/paw-agent-ui/mobile/agent-orb.test.cjs",
+        "apps/paw-agent-ui/mobile/app.js",
+        "apps/paw-agent-ui/mobile/mobile-order-context.test.cjs",
+        "apps/paw-agent-ui/mobile/object-trading-context.test.cjs",
+        "apps/paw-agent-ui/mobile/object-world.js",
+        "apps/paw-agent-ui/mobile/smoke.cjs",
+        "apps/paw-agent-ui/mobile/style.css",
+        "apps/paw-agent-ui/mobile/trading-draft-invalidation.test.cjs",
+        "apps/paw-agent-ui/mobile/trading-native.js",
+        "apps/paw-agent-ui/mobile/trading-option-paper-read.test.cjs",
+        "apps/paw-web/src/trading/market-workspace.jsx"
+      ],
+      "bothChangedPaths": []
+    },
+    {
+      "sha": "745356648eb7eabcfc4ad07a64a32023b14acbe4",
+      "refs": [
+        "remote/codex/sf-training-input-diagnostics-20261111"
+      ],
+      "status": "NO_SCOPED_CHANGE",
+      "mergeBase": "3a3eafcfeddc4d6f96c594771ad108624b78db26"
+    },
+    {
+      "sha": "78bf39f10f7c9071d47e8e714a72ba58214646e7",
+      "refs": [
+        "remote/handoff/paw-codex-delivery-20261123"
+      ],
+      "status": "NO_SCOPED_CHANGE",
+      "mergeBase": "fbac92238999db8749bc15f9f11280b017cec94c"
+    },
+    {
+      "sha": "79581a62f125f81e11b31c85bdcf8df962d318b7",
+      "refs": [
+        "remote/codex/paw-test-attempts-20261123"
+      ],
+      "status": "NO_SCOPED_CHANGE",
+      "mergeBase": "81e87334d0fa9f7d062f4a261ca0034feaba555b"
+    },
+    {
+      "sha": "7b6ac840e142b8176b1e97cce3fafc637e06fe7f",
+      "refs": [
+        "remote/work/ddc-parallel-d08-20261030"
+      ],
+      "status": "SCOPED_DIVERGENCE",
+      "mergeBase": "45dca35c2657ff4e4b34c3f66f722ba859b4470e",
+      "branchChanged": 27,
+      "exactAbsorbed": 0,
+      "donorOnlyPaths": [
+        "apps/paw-agent-ui/server/ddc-demand-bridge.mjs",
+        "apps/paw-agent-ui/server/ddc-demand-bridge.test.mjs",
+        "apps/paw-agent-ui/server/ddc-dynamic-bff.test.mjs",
+        "apps/paw-agent-ui/server/ddc-native-mcp-config.mjs",
+        "apps/paw-agent-ui/server/ddc-native-mcp.mjs",
+        "apps/paw-agent-ui/server/ddc-native-mcp.test.mjs",
+        "apps/paw-agent-ui/server/ddc-session-grants.mjs",
+        "apps/paw-agent-ui/server/ddc-session-grants.test.mjs",
+        "apps/paw-agent-ui/server/ddc-token-minter.test.mjs",
+        "apps/paw-agent-ui/server/http-ddc-demand.test.mjs",
+        "apps/paw-agent-ui/server/session-store.mjs",
+        "apps/paw-agent-ui/src/ddc-demand-client.mjs",
+        "apps/paw-agent-ui/src/ddc-demand-client.test.mjs",
+        "apps/paw-agent-ui/src/ddc-surface-demand.test.mjs",
+        "apps/paw-agent-ui/src/dsh-client.test.mjs",
+        "services/trading-agent/atlas_os/api/v1/research_evidence.py",
+        "services/trading-agent/atlas_os/platform/research_evidence_store.py",
+        "services/trading-agent/atlas_os/tests/test_research_evidence_atlas_runtime_registration.py",
+        "services/trading-agent/atlas_os/tests/test_research_evidence_intake_ddc.py"
+      ],
+      "bothChangedPaths": [
+        "apps/paw-agent-ui/server/dsh-sdk.mjs",
+        "apps/paw-agent-ui/server/http.mjs",
+        "apps/paw-agent-ui/server/http.test.mjs",
+        "apps/paw-agent-ui/src/ddc-surface.js",
+        "apps/paw-agent-ui/src/dsh-client.js",
+        "apps/paw-agent-ui/src/main.js",
+        "services/trading-agent/atlas_os/market_data/standard_product_source_v1.py",
+        "services/trading-agent/atlas_os/server.py"
+      ]
+    },
+    {
+      "sha": "7f13792c4f9d9ba5fdabddc93e583eaf1404c4d2",
+      "refs": [
+        "remote/work/ddc-g234-closure-20261030"
+      ],
+      "status": "SCOPED_DIVERGENCE",
+      "mergeBase": "be78441ee5b99d6ae58e522e85c7d6ab9182d7d3",
+      "branchChanged": 28,
+      "exactAbsorbed": 0,
+      "donorOnlyPaths": [
+        "apps/paw-agent-ui/server/ddc-demand-bridge.mjs",
+        "apps/paw-agent-ui/server/ddc-demand-bridge.test.mjs",
+        "apps/paw-agent-ui/server/ddc-dynamic-bff.test.mjs",
+        "apps/paw-agent-ui/server/ddc-native-mcp-config.mjs",
+        "apps/paw-agent-ui/server/ddc-native-mcp.mjs",
+        "apps/paw-agent-ui/server/ddc-native-mcp.test.mjs",
+        "apps/paw-agent-ui/server/ddc-session-grants.mjs",
+        "apps/paw-agent-ui/server/ddc-session-grants.test.mjs",
+        "apps/paw-agent-ui/server/ddc-token-minter.test.mjs",
+        "apps/paw-agent-ui/server/http-ddc-demand.test.mjs",
+        "apps/paw-agent-ui/server/session-store.mjs",
+        "apps/paw-agent-ui/src/ddc-demand-client.mjs",
+        "apps/paw-agent-ui/src/ddc-demand-client.test.mjs",
+        "apps/paw-agent-ui/src/ddc-surface-demand.test.mjs",
+        "apps/paw-agent-ui/src/dsh-client.test.mjs",
+        "services/trading-agent/atlas_os/api/v1/research_evidence.py",
+        "services/trading-agent/atlas_os/platform/research_evidence_store.py",
+        "services/trading-agent/atlas_os/tests/test_research_evidence_atlas_runtime_registration.py",
+        "services/trading-agent/atlas_os/tests/test_research_evidence_intake_ddc.py",
+        "services/trading-agent/atlas_os/tests/test_standard_product_source_g3_v1.py"
+      ],
+      "bothChangedPaths": [
+        "apps/paw-agent-ui/server/dsh-sdk.mjs",
+        "apps/paw-agent-ui/server/http.mjs",
+        "apps/paw-agent-ui/server/http.test.mjs",
+        "apps/paw-agent-ui/src/ddc-surface.js",
+        "apps/paw-agent-ui/src/dsh-client.js",
+        "apps/paw-agent-ui/src/main.js",
+        "services/trading-agent/atlas_os/market_data/standard_product_source_v1.py",
+        "services/trading-agent/atlas_os/server.py"
+      ]
+    },
+    {
+      "sha": "7f828b401c1eeb73ff159b2421726ed13d8d3024",
+      "refs": [
+        "remote/docs/codex8-parallel-acceptance-20261126-v2"
+      ],
+      "status": "NO_SCOPED_CHANGE",
+      "mergeBase": "0f8d45311e46ccff973f969a723b8256a440b2e9"
+    },
+    {
+      "sha": "84aa6d70b124e9ebcdb903bfc192fc9cae5d62a1",
+      "refs": [
+        "remote/ops/r6-sg-l1-budget-evidence-r4-20261027"
+      ],
+      "status": "SCOPED_DIVERGENCE",
+      "mergeBase": "545f61b25367eaedcffc97e682e5073d2701f0f5",
+      "branchChanged": 4,
+      "exactAbsorbed": 2,
+      "donorOnlyPaths": [],
+      "bothChangedPaths": [
+        "services/trading-agent/atlas_os/intl/tests/test_r6_sg_paper_observer_contract.py",
+        "services/trading-agent/scripts/r6_sg_l1_paper_observer.py"
+      ]
+    },
+    {
+      "sha": "84fda430a40b32ccd09fb070d5fd85c226ce101c",
+      "refs": [
+        "local/feat/r2-a-usage"
+      ],
+      "status": "SCOPED_DIVERGENCE",
+      "mergeBase": "96ee7456f3d7f95f99ddf45629377c631ffbcb98",
+      "branchChanged": 6,
+      "exactAbsorbed": 5,
+      "donorOnlyPaths": [],
+      "bothChangedPaths": [
+        "services/trading-agent/atlas_os/intl/risk_funds/gate.py"
+      ]
+    },
+    {
+      "sha": "86c40e9f60138206dfbd21082ce6189e95ab969d",
+      "refs": [
+        "remote/codex/atlas-legacy-bootstrap-proof-20261107"
+      ],
+      "status": "SCOPED_DIVERGENCE",
+      "mergeBase": "d9ae1f0e61e73370f69749607130315867ae23bd",
+      "branchChanged": 7,
+      "exactAbsorbed": 0,
+      "donorOnlyPaths": [
+        "services/trading-agent/atlas_os/intl/api/system.py",
+        "services/trading-agent/atlas_os/intl/tests/test_ws06_truth.py"
+      ],
+      "bothChangedPaths": [
+        "apps/trading-gateway/release_runtime_v1.py",
+        "apps/trading-gateway/server.py",
+        "apps/trading-gateway/test_release_runtime_v1.py",
+        "services/trading-agent/atlas_os/intl/api/trading.py",
+        "services/trading-agent/atlas_os/intl/tests/test_deploy_quiescence_contract.py"
+      ]
+    },
+    {
+      "sha": "86c55775b43c57ae7c639d8fdc085c0972dfe55a",
+      "refs": [
+        "remote/prompts/ef-transparent-assembly-operable-v1-20261018"
+      ],
+      "status": "NO_SCOPED_CHANGE",
+      "mergeBase": "98b134085f150047a250ae8a687fe31672a7752c"
+    },
+    {
+      "sha": "87a7d5d03941f76a82fd62a8fa047441c7079d03",
+      "refs": [
+        "remote/archive/dingge-20261013"
+      ],
+      "status": "NO_SCOPED_CHANGE",
+      "mergeBase": "61b689aa55fe9b8587fa33c55646ac51b692c0c4"
+    },
+    {
+      "sha": "89b8a75f84350cd61a0ffa9c7187beb9370152dd",
+      "refs": [
+        "remote/work/trading-a0-mainline-code-scope-20261031"
+      ],
+      "status": "SCOPED_DIVERGENCE",
+      "mergeBase": "be78441ee5b99d6ae58e522e85c7d6ab9182d7d3",
+      "branchChanged": 127,
+      "exactAbsorbed": 2,
+      "donorOnlyPaths": [
+        "apps/coin-catcher-paper/instrument_metadata_gate_v1.py",
+        "apps/coin-catcher-paper/test_f03_metadata_fault_closure_v1.py",
+        "apps/coin-catcher-paper/test_instrument_metadata_gate_v1.py",
+        "apps/coin-catcher-paper/test_trade_pool_binding_v1.py",
+        "apps/paw-agent-ui/src/paper-order-bff-contract.fixture.json",
+        "apps/paw-agent-ui/src/paper-order-bff-contract.test.mjs",
+        "apps/paw-agent-ui/src/paper-order-workflow.js",
+        "apps/paw-agent-ui/src/paper-order-workflow.test.mjs",
+        "apps/paw-agent-ui/src/paper-order.css",
+        "apps/paw-web/src/trading/market-r7-operable.test.mjs",
+        "apps/paw-web/src/trading/market-shell.test.mjs",
+        "apps/paw-web/src/trading/read-failure-text.js",
+        "apps/paw-web/src/trading/read-failure-text.test.mjs",
+        "apps/paw-web/src/trading/sim-read-timeout.js",
+        "apps/paw-web/src/trading/sim-read-timeout.test.mjs",
+        "apps/trading-gateway/adapters/strategy_center.py",
+        "apps/trading-gateway/tests/test_f06_account_directory_private_isolated_read_v1.py",
+        "apps/trading-gateway/tests/test_f06_freshness_token_boundary_v1.py",
+        "apps/trading-gateway/tests/test_f06_loading_bounded_vs_stuck_v1.py",
+        "apps/trading-gateway/tests/test_f07_ddc_no_raw_bridge_v1.py",
+        "apps/trading-gateway/tests/test_f07_identity_probe_separation_v1.py",
+        "apps/trading-gateway/tests/test_f07_scanner_sample_source_truth_v1.py",
+        "apps/trading-gateway/tests/test_guard_pool_stale_generation_v1.py",
+        "apps/trading-gateway/tests/test_paper_selected_session_timeout_v1.py",
+        "apps/trading-gateway/tests/test_standard_products_hardening.py",
+        "apps/trading-gateway/tests/test_strategy_center_loading_convergence_v1.py",
+        "services/trading-agent/atlas_os/api/v1/trading.py",
+        "services/trading-agent/atlas_os/intl/adapters/okx/readplane.py",
+        "services/trading-agent/atlas_os/intl/adapters/okx/spot_readonly.py",
+        "services/trading-agent/atlas_os/intl/api/exchange_readplane.py",
+        "services/trading-agent/atlas_os/intl/recovery/exchange_order_readplane_v1.py",
+        "services/trading-agent/atlas_os/intl/tests/test_f08_exchange_readplane_mount_v1.py",
+        "services/trading-agent/atlas_os/intl/tests/test_f08_owner_exchange_readplane_v1.py",
+        "services/trading-agent/atlas_os/intl/tests/test_f08_spot_get_only_v1.py",
+        "services/trading-agent/atlas_os/intl/tests/test_f08b_unproven_outcome_blocks_entry_v1.py",
+        "services/trading-agent/atlas_os/server_paper_isolated.py",
+        "services/trading-agent/atlas_os/tests/fixtures/f04_native_pool_snapshot_perp_exit_projection.json",
+        "services/trading-agent/atlas_os/tests/fixtures/f04_native_pool_snapshot_perp_projection.json",
+        "services/trading-agent/atlas_os/tests/fixtures/f04_native_pool_snapshot_projection.json",
+        "services/trading-agent/atlas_os/tests/fixtures/f04_native_pool_snapshot_spot_projection.json",
+        "services/trading-agent/atlas_os/tests/fixtures/f04_pool_snapshot_real_projection.json",
+        "services/trading-agent/atlas_os/tests/fixtures/f04_research_pool_snapshot_projection.json",
+        "services/trading-agent/atlas_os/tests/test_a0_p1_unknown_blocks_entry_only_v1.py",
+        "services/trading-agent/atlas_os/tests/test_a0_p2_paper_pool_scope_v1.py",
+        "services/trading-agent/atlas_os/tests/test_f04_auth02_authorized_account_v1.py",
+        "services/trading-agent/atlas_os/tests/test_f04_auth02_end_to_end_chain_v1.py",
+        "services/trading-agent/atlas_os/tests/test_f04_native_applied_gate_v1.py",
+        "services/trading-agent/atlas_os/tests/test_f04_native_consumer_protocol_v1.py",
+        "services/trading-agent/atlas_os/tests/test_f04_native_gate_counterexamples_v1.py",
+        "services/trading-agent/atlas_os/tests/test_f04_native_handlers_stage2_v1.py",
+        "services/trading-agent/atlas_os/tests/test_f04_pool_final_write_gate_v1.py",
+        "services/trading-agent/atlas_os/tests/test_f04_pool_order_scope_v1.py",
+        "services/trading-agent/atlas_os/tests/test_f04_r4_market_truth_risk_inputs_v1.py",
+        "services/trading-agent/atlas_os/tests/test_f04_research_native_v1.py",
+        "services/trading-agent/atlas_os/tests/test_f04_stdlib_platform_shadow_sentinel_v1.py",
+        "services/trading-agent/atlas_os/tests/test_f04_unknown06_joint_gate_v1.py",
+        "services/trading-agent/atlas_os/tests/test_international_vertical.py",
+        "services/trading-agent/atlas_os/tests/test_paper_close_attribution_v1.py",
+        "services/trading-agent/atlas_os/tests/test_paper_order_idempotency_read_v1.py",
+        "services/trading-agent/atlas_os/tests/test_paper_partial_fill_readback_v1.py",
+        "services/trading-agent/atlas_os/tests/test_server_paper_isolated.py",
+        "services/trading-agent/atlas_os/tests/test_trade_pool_final_lease_http_v1.py",
+        "services/trading-agent/atlas_os/trading/native_applied_gate_v1.py",
+        "services/trading-agent/atlas_os/trading/native_consumer_cli_v1.py",
+        "services/trading-agent/atlas_os/trading/native_consumer_conformance_v1.py",
+        "services/trading-agent/atlas_os/trading/native_consumer_journal_v1.py",
+        "services/trading-agent/atlas_os/trading/native_consumer_protocol_v1.py",
+        "services/trading-agent/atlas_os/trading/native_consumer_runner_v1.py",
+        "services/trading-agent/atlas_os/trading/native_consumers/__init__.py",
+        "services/trading-agent/atlas_os/trading/native_consumers/atlas_risk_v1.py",
+        "services/trading-agent/atlas_os/trading/native_consumers/authorized_account_source_v1.py",
+        "services/trading-agent/atlas_os/trading/native_consumers/futures_sub_v1.py",
+        "services/trading-agent/atlas_os/trading/native_consumers/market_truth_v1.py",
+        "services/trading-agent/atlas_os/trading/native_consumers/memory_v1.py",
+        "services/trading-agent/atlas_os/trading/native_consumers/pool_market_evidence_v1.py",
+        "services/trading-agent/atlas_os/trading/native_consumers/research_v1.py",
+        "services/trading-agent/atlas_os/trading/native_consumers/risk_inputs_source_v1.py",
+        "services/trading-agent/atlas_os/trading/native_consumers/rotation_v1.py",
+        "services/trading-agent/atlas_os/trading/native_consumers/sim_v1.py",
+        "services/trading-agent/atlas_os/trading/order_unknown_joint_gate_v1.py",
+        "services/trading-agent/atlas_os/trading/trade_pool_final_order_gate_v1.py",
+        "services/trading-agent/atlas_os/trading/trade_pool_order_scope_v1.py",
+        "services/trading-agent/scripts/f08_exchange_order_truth_read.py",
+        "services/trading-agent/scripts/paper_fullstack_isolated_acceptance.py",
+        "services/trading-agent/scripts/paper_isolated_smoke.py",
+        "services/trading-agent/tests/test_f02_f09_paper_lifecycle_v1.py",
+        "services/trading-agent/tests/test_f02_f09_paper_margin_mode_restart_v1.py",
+        "services/trading-agent/tests/test_f02_partial_fill_v2.py",
+        "services/trading-agent/tests/test_f03_instrument_metadata_loader_v1.py"
+      ],
+      "bothChangedPaths": [
+        "apps/coin-catcher-paper/HANDOFF.md",
+        "apps/coin-catcher-paper/server.py",
+        "apps/coin-catcher-paper/test_lifecycle_v1.py",
+        "apps/paw-agent-ui/src/main.js",
+        "apps/paw-agent-ui/src/trading-agent-surface.js",
+        "apps/paw-agent-ui/src/trading-agent-surface.test.mjs",
+        "apps/paw-agent-ui/src/trading-surface.js",
+        "apps/paw-agent-ui/src/trading-surface.test.mjs",
+        "apps/paw-web/src/trading-hifi.jsx",
+        "apps/paw-web/src/trading/execution-scope-model.js",
+        "apps/paw-web/src/trading/execution-scope-model.test.mjs",
+        "apps/paw-web/src/trading/market-chart-lifecycle.test.mjs",
+        "apps/paw-web/src/trading/market-registry.js",
+        "apps/paw-web/src/trading/market-shell.jsx",
+        "apps/paw-web/src/trading/market-trade-pool-consumers.js",
+        "apps/paw-web/src/trading/market-trade-pool-consumers.test.mjs",
+        "apps/paw-web/src/trading/market-trade-pool.jsx",
+        "apps/paw-web/src/trading/operations-rc7-regions.jsx",
+        "apps/paw-web/src/trading/product-language.js",
+        "apps/paw-web/src/trading/product-language.test.mjs",
+        "apps/paw-web/src/trading/simulation-center.jsx",
+        "apps/trading-gateway/adapters/coin_market.py",
+        "apps/trading-gateway/adapters/execution_scope.py",
+        "apps/trading-gateway/adapters/intelligence_bridge.py",
+        "apps/trading-gateway/adapters/paper_selected_session.py",
+        "apps/trading-gateway/adapters/standard_products.py",
+        "apps/trading-gateway/server.py",
+        "services/trading-agent/atlas_os/intl/chain/oms.py",
+        "services/trading-agent/atlas_os/intl/chain/operator.py",
+        "services/trading-agent/atlas_os/market_data/market_data_service.py",
+        "services/trading-agent/atlas_os/runtime/fill_handler.py",
+        "services/trading-agent/atlas_os/runtime/ledger_replay.py",
+        "services/trading-agent/atlas_os/server_international_v1.py",
+        "services/trading-agent/atlas_os/tests/test_paper_trading_service.py",
+        "services/trading-agent/atlas_os/tests/test_v1_1_operable_live_actions.py",
+        "services/trading-agent/atlas_os/trading/paper_trading_service.py"
+      ]
+    },
+    {
+      "sha": "8befaf643c4ce6a1b12809833c41ce5fbb05abfe",
+      "refs": [
+        "remote/codex/mobile-trading-touch-20261119"
+      ],
+      "status": "SCOPED_DIVERGENCE",
+      "mergeBase": "735b2f4f4032b440d6b0bbdd17560f0e62ade597",
+      "branchChanged": 1,
+      "exactAbsorbed": 0,
+      "donorOnlyPaths": [],
+      "bothChangedPaths": [
+        "apps/paw-agent-ui/mobile/style.css"
+      ]
+    },
+    {
+      "sha": "8d38972b62be5c34f39a9c53356e615e04445b63",
+      "refs": [
+        "remote/copilot/fix-operations-tab-connection"
+      ],
+      "status": "SCOPED_DIVERGENCE",
+      "mergeBase": "be78441ee5b99d6ae58e522e85c7d6ab9182d7d3",
+      "branchChanged": 3,
+      "exactAbsorbed": 2,
+      "donorOnlyPaths": [],
+      "bothChangedPaths": [
+        "apps/paw-web/src/trading/operations-rc7-regions.jsx"
+      ]
+    },
+    {
+      "sha": "8e4f1ca77a74d94efee37df8b767e85099758d16",
+      "refs": [
+        "remote/work/bzone-base-unification-20261105"
+      ],
+      "status": "ANCESTOR"
+    },
+    {
+      "sha": "91860699ab5b18fb891b067d8f6b03f371708293",
+      "refs": [
+        "remote/codex/pine-inventory-20261120"
+      ],
+      "status": "NO_SCOPED_CHANGE",
+      "mergeBase": "facc6cb90907f22da0da168d60fe5f305490086c"
+    },
+    {
+      "sha": "96ee7456f3d7f95f99ddf45629377c631ffbcb98",
+      "refs": [
+        "local/feat/r2-f-blackbox"
+      ],
+      "status": "ANCESTOR"
+    },
+    {
+      "sha": "98a17f81df76cbe322acae9f45e339cee152e413",
+      "refs": [
+        "remote/feat/l1-paper-decision-witness-r6-20261027"
+      ],
+      "status": "SCOPED_DIVERGENCE",
+      "mergeBase": "c74760f2d9813ce90f57d262c9ba473bdc944f35",
+      "branchChanged": 4,
+      "exactAbsorbed": 3,
+      "donorOnlyPaths": [],
+      "bothChangedPaths": [
+        "apps/coin-catcher-paper/server.py"
+      ]
+    },
+    {
+      "sha": "9ab9d6d87a4604dc7a842e1def2c73c1aba8b25b",
+      "refs": [
+        "remote/copilot/reviewddc-only-29-33-20261030-research-native-read"
+      ],
+      "status": "SCOPED_DIVERGENCE",
+      "mergeBase": "be78441ee5b99d6ae58e522e85c7d6ab9182d7d3",
+      "branchChanged": 34,
+      "exactAbsorbed": 0,
+      "donorOnlyPaths": [
+        "apps/paw-agent-ui/server/ddc-demand-bridge.mjs",
+        "apps/paw-agent-ui/server/ddc-demand-bridge.test.mjs",
+        "apps/paw-agent-ui/server/ddc-dynamic-bff.test.mjs",
+        "apps/paw-agent-ui/server/ddc-native-mcp-config.mjs",
+        "apps/paw-agent-ui/server/ddc-native-mcp.mjs",
+        "apps/paw-agent-ui/server/ddc-native-mcp.test.mjs",
+        "apps/paw-agent-ui/server/ddc-session-grants.mjs",
+        "apps/paw-agent-ui/server/ddc-session-grants.test.mjs",
+        "apps/paw-agent-ui/server/ddc-standard-consumer-bridge.mjs",
+        "apps/paw-agent-ui/server/ddc-standard-consumer-bridge.test.mjs",
+        "apps/paw-agent-ui/server/ddc-token-minter.test.mjs",
+        "apps/paw-agent-ui/server/http-ddc-demand.test.mjs",
+        "apps/paw-agent-ui/server/http-ddc-standard.test.mjs",
+        "apps/paw-agent-ui/server/session-store.mjs",
+        "apps/paw-agent-ui/src/ddc-demand-client.mjs",
+        "apps/paw-agent-ui/src/ddc-demand-client.test.mjs",
+        "apps/paw-agent-ui/src/ddc-standard-consumer-client.mjs",
+        "apps/paw-agent-ui/src/ddc-standard-consumer-client.test.mjs",
+        "apps/paw-agent-ui/src/ddc-surface-demand.test.mjs",
+        "apps/paw-agent-ui/src/dsh-client.test.mjs",
+        "services/trading-agent/atlas_os/api/v1/research_evidence.py",
+        "services/trading-agent/atlas_os/platform/research_evidence_store.py",
+        "services/trading-agent/atlas_os/tests/test_research_evidence_atlas_runtime_registration.py",
+        "services/trading-agent/atlas_os/tests/test_research_evidence_intake_ddc.py",
+        "services/trading-agent/atlas_os/tests/test_standard_product_source_g3_v1.py"
+      ],
+      "bothChangedPaths": [
+        "apps/paw-agent-ui/server/dsh-sdk.mjs",
+        "apps/paw-agent-ui/server/http.mjs",
+        "apps/paw-agent-ui/server/http.test.mjs",
+        "apps/paw-agent-ui/src/ddc-surface.css",
+        "apps/paw-agent-ui/src/ddc-surface.js",
+        "apps/paw-agent-ui/src/dsh-client.js",
+        "apps/paw-agent-ui/src/main.js",
+        "services/trading-agent/atlas_os/market_data/standard_product_source_v1.py",
+        "services/trading-agent/atlas_os/server.py"
+      ]
+    },
+    {
+      "sha": "9b329060be78ee76e071ea0e673173c8e7d3b2d1",
+      "refs": [
+        "remote/copilot/zhangwei860906-paw-full-native-pool-oms-paper-fina"
+      ],
+      "status": "SCOPED_DIVERGENCE",
+      "mergeBase": "be78441ee5b99d6ae58e522e85c7d6ab9182d7d3",
+      "branchChanged": 2,
+      "exactAbsorbed": 0,
+      "donorOnlyPaths": [],
+      "bothChangedPaths": [
+        "services/trading-agent/atlas_os/intl/chain/operator.py",
+        "services/trading-agent/atlas_os/tests/test_trade_pool_strict_lease_effects_v1.py"
+      ]
+    },
+    {
+      "sha": "9ca22836194626169cb0b8258c5190586c3dd755",
+      "refs": [
+        "remote/dingge"
+      ],
+      "status": "NO_SCOPED_CHANGE",
+      "mergeBase": "61b689aa55fe9b8587fa33c55646ac51b692c0c4"
+    },
+    {
+      "sha": "9e15967a7ff1cf35e64eb144231292361dae22f4",
+      "refs": [
+        "remote/research/funds-model-review-20261031"
+      ],
+      "status": "NO_SCOPED_CHANGE",
+      "mergeBase": "be78441ee5b99d6ae58e522e85c7d6ab9182d7d3"
+    },
+    {
+      "sha": "a0235e1f48baf656db8d826e0b154357efa572d6",
+      "refs": [
+        "remote/work/ddc-a0-merge-aa8c-20261030"
+      ],
+      "status": "SCOPED_DIVERGENCE",
+      "mergeBase": "be78441ee5b99d6ae58e522e85c7d6ab9182d7d3",
+      "branchChanged": 28,
+      "exactAbsorbed": 0,
+      "donorOnlyPaths": [
+        "apps/paw-agent-ui/server/ddc-demand-bridge.mjs",
+        "apps/paw-agent-ui/server/ddc-demand-bridge.test.mjs",
+        "apps/paw-agent-ui/server/ddc-dynamic-bff.test.mjs",
+        "apps/paw-agent-ui/server/ddc-native-mcp-config.mjs",
+        "apps/paw-agent-ui/server/ddc-native-mcp.mjs",
+        "apps/paw-agent-ui/server/ddc-native-mcp.test.mjs",
+        "apps/paw-agent-ui/server/ddc-session-grants.mjs",
+        "apps/paw-agent-ui/server/ddc-session-grants.test.mjs",
+        "apps/paw-agent-ui/server/ddc-token-minter.test.mjs",
+        "apps/paw-agent-ui/server/http-ddc-demand.test.mjs",
+        "apps/paw-agent-ui/server/session-store.mjs",
+        "apps/paw-agent-ui/src/ddc-demand-client.mjs",
+        "apps/paw-agent-ui/src/ddc-demand-client.test.mjs",
+        "apps/paw-agent-ui/src/ddc-surface-demand.test.mjs",
+        "apps/paw-agent-ui/src/dsh-client.test.mjs",
+        "services/trading-agent/atlas_os/api/v1/research_evidence.py",
+        "services/trading-agent/atlas_os/platform/research_evidence_store.py",
+        "services/trading-agent/atlas_os/tests/test_research_evidence_atlas_runtime_registration.py",
+        "services/trading-agent/atlas_os/tests/test_research_evidence_intake_ddc.py",
+        "services/trading-agent/atlas_os/tests/test_standard_product_source_g3_v1.py"
+      ],
+      "bothChangedPaths": [
+        "apps/paw-agent-ui/server/dsh-sdk.mjs",
+        "apps/paw-agent-ui/server/http.mjs",
+        "apps/paw-agent-ui/server/http.test.mjs",
+        "apps/paw-agent-ui/src/ddc-surface.js",
+        "apps/paw-agent-ui/src/dsh-client.js",
+        "apps/paw-agent-ui/src/main.js",
+        "services/trading-agent/atlas_os/market_data/standard_product_source_v1.py",
+        "services/trading-agent/atlas_os/server.py"
+      ]
+    },
+    {
+      "sha": "a26d91e3b13a9901b59fbad85e90b3630fa5202b",
+      "refs": [
+        "remote/feat/paper-native-decision-provenance-r7-20261027"
+      ],
+      "status": "SCOPED_DIVERGENCE",
+      "mergeBase": "b222c00db58075b5f1acc4fdfe8c8084c2740817",
+      "branchChanged": 6,
+      "exactAbsorbed": 1,
+      "donorOnlyPaths": [],
+      "bothChangedPaths": [
+        "apps/coin-catcher-paper/factory_runtime_v1.py",
+        "apps/coin-catcher-paper/server.py",
+        "apps/coin-catcher-paper/test_r7_paper_decision_trace_adapters.py",
+        "services/trading-agent/atlas_os/tests/test_paper_instance_attribution_persistence_v1.py",
+        "services/trading-agent/atlas_os/trading/paper_trading_service.py"
+      ]
+    },
+    {
+      "sha": "a61d7a3862f9c94bc0eaaf0eac064b0be396968f",
+      "refs": [
+        "local/feat/fundrisk-a-rules"
+      ],
+      "status": "SCOPED_DIVERGENCE",
+      "mergeBase": "9dab457387403fd75f0feafc7faae93a9c51acba",
+      "branchChanged": 2,
+      "exactAbsorbed": 0,
+      "donorOnlyPaths": [],
+      "bothChangedPaths": [
+        "services/trading-agent/atlas_os/intl/api/fund_rules.py",
+        "services/trading-agent/atlas_os/intl/tests/test_fund_rules_api_v1.py"
+      ]
+    },
+    {
+      "sha": "a9a5224fa264cfe6adad9a02676676e91d0a17de",
+      "refs": [
+        "remote/codex/gateway-release-state-machine-20261107"
+      ],
+      "status": "SCOPED_DIVERGENCE",
+      "mergeBase": "24a32968d68e5dddb7d29660c2e5b0cecf7e1597",
+      "branchChanged": 11,
+      "exactAbsorbed": 3,
+      "donorOnlyPaths": [
+        "apps/trading-gateway/test_release_health_fallback.py"
+      ],
+      "bothChangedPaths": [
+        "apps/trading-gateway/release_runtime_v1.py",
+        "apps/trading-gateway/server.py",
+        "apps/trading-gateway/test_release_runtime_v1.py",
+        "services/trading-agent/atlas_os/intl/adapters/okx/adapter.py",
+        "services/trading-agent/atlas_os/intl/adapters/okx/rest.py",
+        "services/trading-agent/atlas_os/intl/tests/test_okx_read_truth_safety_20261027.py",
+        "services/trading-agent/atlas_os/server_international_v1.py"
+      ]
+    },
+    {
+      "sha": "ab80977d5dd61912c16c49c0207fb256e7f4ee35",
+      "refs": [
+        "local/feat/fund-r3-valuation-20261130"
+      ],
+      "status": "SCOPED_DIVERGENCE",
+      "mergeBase": "b1b02e295974edb9bbcb2ecffc1cc8bdcc96209f",
+      "branchChanged": 8,
+      "exactAbsorbed": 0,
+      "donorOnlyPaths": [
+        "services/trading-agent/atlas_os/intl/adapters/paper/adapter.py",
+        "services/trading-agent/atlas_os/intl/chain/operator.py",
+        "services/trading-agent/atlas_os/intl/chain/risk.py",
+        "services/trading-agent/atlas_os/intl/contracts/risk.py",
+        "services/trading-agent/atlas_os/intl/strategy/instance.py",
+        "services/trading-agent/atlas_os/intl/strategy/paper_position_ownership.py",
+        "services/trading-agent/atlas_os/intl/tests/test_fund_risk_legacy_reservation_v3.py",
+        "services/trading-agent/atlas_os/intl/tests/test_fund_risk_usage_account_v1.py"
+      ],
+      "bothChangedPaths": []
+    },
+    {
+      "sha": "af9dd476a85613a86ed7156017e4c99e034ac753",
+      "refs": [
+        "remote/archive/trading-f02-20261031",
+        "remote/work/trading-f02-capital-chatgpt-run3-20261031"
+      ],
+      "status": "SCOPED_DIVERGENCE",
+      "mergeBase": "be78441ee5b99d6ae58e522e85c7d6ab9182d7d3",
+      "branchChanged": 131,
+      "exactAbsorbed": 2,
+      "donorOnlyPaths": [
+        "apps/coin-catcher-paper/instrument_metadata_gate_v1.py",
+        "apps/coin-catcher-paper/test_f03_metadata_fault_closure_v1.py",
+        "apps/coin-catcher-paper/test_instrument_metadata_gate_v1.py",
+        "apps/coin-catcher-paper/test_trade_pool_binding_v1.py",
+        "apps/paw-agent-ui/src/paper-order-bff-contract.fixture.json",
+        "apps/paw-agent-ui/src/paper-order-bff-contract.test.mjs",
+        "apps/paw-agent-ui/src/paper-order-workflow.js",
+        "apps/paw-agent-ui/src/paper-order-workflow.test.mjs",
+        "apps/paw-agent-ui/src/paper-order.css",
+        "apps/paw-web/src/trading/market-r7-operable.test.mjs",
+        "apps/paw-web/src/trading/market-shell.test.mjs",
+        "apps/paw-web/src/trading/read-failure-text.js",
+        "apps/paw-web/src/trading/read-failure-text.test.mjs",
+        "apps/paw-web/src/trading/sim-read-timeout.js",
+        "apps/paw-web/src/trading/sim-read-timeout.test.mjs",
+        "apps/trading-gateway/adapters/strategy_center.py",
+        "apps/trading-gateway/tests/test_f06_account_directory_private_isolated_read_v1.py",
+        "apps/trading-gateway/tests/test_f06_freshness_token_boundary_v1.py",
+        "apps/trading-gateway/tests/test_f06_loading_bounded_vs_stuck_v1.py",
+        "apps/trading-gateway/tests/test_f07_ddc_no_raw_bridge_v1.py",
+        "apps/trading-gateway/tests/test_f07_identity_probe_separation_v1.py",
+        "apps/trading-gateway/tests/test_f07_scanner_sample_source_truth_v1.py",
+        "apps/trading-gateway/tests/test_guard_pool_stale_generation_v1.py",
+        "apps/trading-gateway/tests/test_paper_selected_session_timeout_v1.py",
+        "apps/trading-gateway/tests/test_standard_products_hardening.py",
+        "apps/trading-gateway/tests/test_strategy_center_loading_convergence_v1.py",
+        "services/trading-agent/atlas_os/api/v1/trading.py",
+        "services/trading-agent/atlas_os/intl/adapters/okx/readplane.py",
+        "services/trading-agent/atlas_os/intl/adapters/okx/spot_readonly.py",
+        "services/trading-agent/atlas_os/intl/api/exchange_readplane.py",
+        "services/trading-agent/atlas_os/intl/recovery/exchange_order_readplane_v1.py",
+        "services/trading-agent/atlas_os/intl/tests/test_f08_exchange_readplane_mount_v1.py",
+        "services/trading-agent/atlas_os/intl/tests/test_f08_owner_exchange_readplane_v1.py",
+        "services/trading-agent/atlas_os/intl/tests/test_f08_spot_get_only_v1.py",
+        "services/trading-agent/atlas_os/intl/tests/test_f08b_unproven_outcome_blocks_entry_v1.py",
+        "services/trading-agent/atlas_os/server_paper_isolated.py",
+        "services/trading-agent/atlas_os/tests/fixtures/f04_native_pool_snapshot_perp_exit_projection.json",
+        "services/trading-agent/atlas_os/tests/fixtures/f04_native_pool_snapshot_perp_projection.json",
+        "services/trading-agent/atlas_os/tests/fixtures/f04_native_pool_snapshot_projection.json",
+        "services/trading-agent/atlas_os/tests/fixtures/f04_native_pool_snapshot_spot_projection.json",
+        "services/trading-agent/atlas_os/tests/fixtures/f04_pool_snapshot_real_projection.json",
+        "services/trading-agent/atlas_os/tests/fixtures/f04_research_pool_snapshot_projection.json",
+        "services/trading-agent/atlas_os/tests/fixtures/owner_approved_f02_capital_v1.json",
+        "services/trading-agent/atlas_os/tests/test_a0_p1_unknown_blocks_entry_only_v1.py",
+        "services/trading-agent/atlas_os/tests/test_a0_p2_paper_pool_scope_v1.py",
+        "services/trading-agent/atlas_os/tests/test_f04_auth02_authorized_account_v1.py",
+        "services/trading-agent/atlas_os/tests/test_f04_auth02_end_to_end_chain_v1.py",
+        "services/trading-agent/atlas_os/tests/test_f04_native_applied_gate_v1.py",
+        "services/trading-agent/atlas_os/tests/test_f04_native_consumer_protocol_v1.py",
+        "services/trading-agent/atlas_os/tests/test_f04_native_gate_counterexamples_v1.py",
+        "services/trading-agent/atlas_os/tests/test_f04_native_handlers_stage2_v1.py",
+        "services/trading-agent/atlas_os/tests/test_f04_pool_final_write_gate_v1.py",
+        "services/trading-agent/atlas_os/tests/test_f04_pool_order_scope_v1.py",
+        "services/trading-agent/atlas_os/tests/test_f04_r4_market_truth_risk_inputs_v1.py",
+        "services/trading-agent/atlas_os/tests/test_f04_research_native_v1.py",
+        "services/trading-agent/atlas_os/tests/test_f04_stdlib_platform_shadow_sentinel_v1.py",
+        "services/trading-agent/atlas_os/tests/test_f04_unknown06_joint_gate_v1.py",
+        "services/trading-agent/atlas_os/tests/test_formal_paper_capital_v1.py",
+        "services/trading-agent/atlas_os/tests/test_formal_paper_runtime_v1.py",
+        "services/trading-agent/atlas_os/tests/test_international_vertical.py",
+        "services/trading-agent/atlas_os/tests/test_paper_close_attribution_v1.py",
+        "services/trading-agent/atlas_os/tests/test_paper_order_idempotency_read_v1.py",
+        "services/trading-agent/atlas_os/tests/test_paper_partial_fill_readback_v1.py",
+        "services/trading-agent/atlas_os/tests/test_server_paper_isolated.py",
+        "services/trading-agent/atlas_os/tests/test_trade_pool_final_lease_http_v1.py",
+        "services/trading-agent/atlas_os/trading/formal_paper_capital_v1.py",
+        "services/trading-agent/atlas_os/trading/native_applied_gate_v1.py",
+        "services/trading-agent/atlas_os/trading/native_consumer_cli_v1.py",
+        "services/trading-agent/atlas_os/trading/native_consumer_conformance_v1.py",
+        "services/trading-agent/atlas_os/trading/native_consumer_journal_v1.py",
+        "services/trading-agent/atlas_os/trading/native_consumer_protocol_v1.py",
+        "services/trading-agent/atlas_os/trading/native_consumer_runner_v1.py",
+        "services/trading-agent/atlas_os/trading/native_consumers/__init__.py",
+        "services/trading-agent/atlas_os/trading/native_consumers/atlas_risk_v1.py",
+        "services/trading-agent/atlas_os/trading/native_consumers/authorized_account_source_v1.py",
+        "services/trading-agent/atlas_os/trading/native_consumers/futures_sub_v1.py",
+        "services/trading-agent/atlas_os/trading/native_consumers/market_truth_v1.py",
+        "services/trading-agent/atlas_os/trading/native_consumers/memory_v1.py",
+        "services/trading-agent/atlas_os/trading/native_consumers/pool_market_evidence_v1.py",
+        "services/trading-agent/atlas_os/trading/native_consumers/research_v1.py",
+        "services/trading-agent/atlas_os/trading/native_consumers/risk_inputs_source_v1.py",
+        "services/trading-agent/atlas_os/trading/native_consumers/rotation_v1.py",
+        "services/trading-agent/atlas_os/trading/native_consumers/sim_v1.py",
+        "services/trading-agent/atlas_os/trading/order_unknown_joint_gate_v1.py",
+        "services/trading-agent/atlas_os/trading/trade_pool_final_order_gate_v1.py",
+        "services/trading-agent/atlas_os/trading/trade_pool_order_scope_v1.py",
+        "services/trading-agent/scripts/f08_exchange_order_truth_read.py",
+        "services/trading-agent/scripts/paper_fullstack_isolated_acceptance.py",
+        "services/trading-agent/scripts/paper_isolated_smoke.py",
+        "services/trading-agent/tests/test_f02_f09_paper_lifecycle_v1.py",
+        "services/trading-agent/tests/test_f02_f09_paper_margin_mode_restart_v1.py",
+        "services/trading-agent/tests/test_f02_partial_fill_v2.py",
+        "services/trading-agent/tests/test_f03_instrument_metadata_loader_v1.py"
+      ],
+      "bothChangedPaths": [
+        "apps/coin-catcher-paper/HANDOFF.md",
+        "apps/coin-catcher-paper/server.py",
+        "apps/coin-catcher-paper/test_lifecycle_v1.py",
+        "apps/paw-agent-ui/src/main.js",
+        "apps/paw-agent-ui/src/trading-agent-surface.js",
+        "apps/paw-agent-ui/src/trading-agent-surface.test.mjs",
+        "apps/paw-agent-ui/src/trading-surface.js",
+        "apps/paw-agent-ui/src/trading-surface.test.mjs",
+        "apps/paw-web/src/trading-hifi.jsx",
+        "apps/paw-web/src/trading/execution-scope-model.js",
+        "apps/paw-web/src/trading/execution-scope-model.test.mjs",
+        "apps/paw-web/src/trading/market-chart-lifecycle.test.mjs",
+        "apps/paw-web/src/trading/market-registry.js",
+        "apps/paw-web/src/trading/market-shell.jsx",
+        "apps/paw-web/src/trading/market-trade-pool-consumers.js",
+        "apps/paw-web/src/trading/market-trade-pool-consumers.test.mjs",
+        "apps/paw-web/src/trading/market-trade-pool.jsx",
+        "apps/paw-web/src/trading/operations-rc7-regions.jsx",
+        "apps/paw-web/src/trading/product-language.js",
+        "apps/paw-web/src/trading/product-language.test.mjs",
+        "apps/paw-web/src/trading/simulation-center.jsx",
+        "apps/trading-gateway/adapters/coin_market.py",
+        "apps/trading-gateway/adapters/execution_scope.py",
+        "apps/trading-gateway/adapters/intelligence_bridge.py",
+        "apps/trading-gateway/adapters/paper_selected_session.py",
+        "apps/trading-gateway/adapters/standard_products.py",
+        "apps/trading-gateway/server.py",
+        "services/trading-agent/atlas_os/intl/chain/oms.py",
+        "services/trading-agent/atlas_os/intl/chain/operator.py",
+        "services/trading-agent/atlas_os/market_data/market_data_service.py",
+        "services/trading-agent/atlas_os/runtime/fill_handler.py",
+        "services/trading-agent/atlas_os/runtime/ledger_replay.py",
+        "services/trading-agent/atlas_os/server_international_v1.py",
+        "services/trading-agent/atlas_os/tests/test_paper_trading_service.py",
+        "services/trading-agent/atlas_os/tests/test_v1_1_operable_live_actions.py",
+        "services/trading-agent/atlas_os/trading/paper_trading_service.py"
+      ]
+    },
+    {
+      "sha": "b1b02e295974edb9bbcb2ecffc1cc8bdcc96209f",
+      "refs": [
+        "local/feature/paw-trading-agent-mcp-read",
+        "local/main"
+      ],
+      "status": "ANCESTOR"
+    },
+    {
+      "sha": "b1b581edf46a975e6a42ef4f819208ba9be2e78e",
+      "refs": [
+        "remote/fix/pwa-owner-pairing-redirect"
+      ],
+      "status": "SCOPED_DIVERGENCE",
+      "mergeBase": "2410f49fe539e3dd10c426458b064fdaa6d8e020",
+      "branchChanged": 5,
+      "exactAbsorbed": 0,
+      "donorOnlyPaths": [
+        "apps/paw-agent-ui/src/dsh-client.test.mjs"
+      ],
+      "bothChangedPaths": [
+        "apps/paw-agent-ui/server/file-channel-client.mjs",
+        "apps/paw-agent-ui/server/file-channel-pwa.test.mjs",
+        "apps/paw-agent-ui/server/file-channel.mjs",
+        "apps/paw-agent-ui/src/dsh-client.js"
+      ]
+    },
+    {
+      "sha": "b60d58c7960535e8221c064fa9f815195e9f1e16",
+      "refs": [
+        "remote/codex/strategy-factory-close-time-causal-20261111"
+      ],
+      "status": "ANCESTOR"
+    },
+    {
+      "sha": "ba88ef2b9bfe857e3f84252ee0edb4c41cc4a1aa",
+      "refs": [
+        "local/feat/fundrisk-d-pnl"
+      ],
+      "status": "SCOPED_DIVERGENCE",
+      "mergeBase": "9dab457387403fd75f0feafc7faae93a9c51acba",
+      "branchChanged": 5,
+      "exactAbsorbed": 1,
+      "donorOnlyPaths": [],
+      "bothChangedPaths": [
+        "services/trading-agent/atlas_os/intl/fill_history.py",
+        "services/trading-agent/atlas_os/intl/risk_funds/lifecycle.py",
+        "services/trading-agent/atlas_os/intl/risk_funds/pnl.py",
+        "services/trading-agent/atlas_os/intl/strategy/instance.py"
+      ]
+    },
+    {
+      "sha": "baabb447634417d128a099058d144e94da2e6b29",
+      "refs": [
+        "local/feat/fundrisk-c-reverse"
+      ],
+      "status": "SCOPED_DIVERGENCE",
+      "mergeBase": "9dab457387403fd75f0feafc7faae93a9c51acba",
+      "branchChanged": 3,
+      "exactAbsorbed": 2,
+      "donorOnlyPaths": [],
+      "bothChangedPaths": [
+        "services/trading-agent/atlas_os/intl/chain/operator.py"
+      ]
+    },
+    {
+      "sha": "bfce1e741b21b33dbc134169757664bf4ce97adb",
+      "refs": [
+        "remote/feat/atlas-paper-portfolio-risk-r5-20261027"
+      ],
+      "status": "SCOPED_DIVERGENCE",
+      "mergeBase": "dece50a3531b23d33a4c4dcf934544449aabc09b",
+      "branchChanged": 5,
+      "exactAbsorbed": 2,
+      "donorOnlyPaths": [],
+      "bothChangedPaths": [
+        "services/trading-agent/atlas_os/intl/chain/operator.py",
+        "services/trading-agent/atlas_os/intl/strategy/portfolio_arbiter_paper_v1.py",
+        "services/trading-agent/atlas_os/intl/tests/test_live_okx_pending_risk_gate_20261027.py"
+      ]
+    },
+    {
+      "sha": "c1af11f26605f85fafad34c7ed7454f25e974ee6",
+      "refs": [
+        "remote/copilot/reviewddc-only-29-33-20261030"
+      ],
+      "status": "SCOPED_DIVERGENCE",
+      "mergeBase": "be78441ee5b99d6ae58e522e85c7d6ab9182d7d3",
+      "branchChanged": 28,
+      "exactAbsorbed": 0,
+      "donorOnlyPaths": [
+        "apps/paw-agent-ui/server/ddc-demand-bridge.mjs",
+        "apps/paw-agent-ui/server/ddc-demand-bridge.test.mjs",
+        "apps/paw-agent-ui/server/ddc-dynamic-bff.test.mjs",
+        "apps/paw-agent-ui/server/ddc-native-mcp-config.mjs",
+        "apps/paw-agent-ui/server/ddc-native-mcp.mjs",
+        "apps/paw-agent-ui/server/ddc-native-mcp.test.mjs",
+        "apps/paw-agent-ui/server/ddc-session-grants.mjs",
+        "apps/paw-agent-ui/server/ddc-session-grants.test.mjs",
+        "apps/paw-agent-ui/server/ddc-token-minter.test.mjs",
+        "apps/paw-agent-ui/server/http-ddc-demand.test.mjs",
+        "apps/paw-agent-ui/server/session-store.mjs",
+        "apps/paw-agent-ui/src/ddc-demand-client.mjs",
+        "apps/paw-agent-ui/src/ddc-demand-client.test.mjs",
+        "apps/paw-agent-ui/src/ddc-surface-demand.test.mjs",
+        "apps/paw-agent-ui/src/dsh-client.test.mjs",
+        "services/trading-agent/atlas_os/api/v1/research_evidence.py",
+        "services/trading-agent/atlas_os/platform/research_evidence_store.py",
+        "services/trading-agent/atlas_os/tests/test_research_evidence_atlas_runtime_registration.py",
+        "services/trading-agent/atlas_os/tests/test_research_evidence_intake_ddc.py",
+        "services/trading-agent/atlas_os/tests/test_standard_product_source_g3_v1.py"
+      ],
+      "bothChangedPaths": [
+        "apps/paw-agent-ui/server/dsh-sdk.mjs",
+        "apps/paw-agent-ui/server/http.mjs",
+        "apps/paw-agent-ui/server/http.test.mjs",
+        "apps/paw-agent-ui/src/ddc-surface.js",
+        "apps/paw-agent-ui/src/dsh-client.js",
+        "apps/paw-agent-ui/src/main.js",
+        "services/trading-agent/atlas_os/market_data/standard_product_source_v1.py",
+        "services/trading-agent/atlas_os/server.py"
+      ]
+    },
+    {
+      "sha": "c22a22278c3806cf63831cf30fd4d3481e9291a3",
+      "refs": [
+        "remote/main"
+      ],
+      "status": "ANCESTOR"
+    },
+    {
+      "sha": "cb3c11bd987b9677aac8d98a8445862bb41fa186",
+      "refs": [
+        "remote/fix/r6-observer-wal-readonly-20261027"
+      ],
+      "status": "SCOPED_DIVERGENCE",
+      "mergeBase": "dfbef879f0e05497316e15b869a28c7ce144b227",
+      "branchChanged": 2,
+      "exactAbsorbed": 0,
+      "donorOnlyPaths": [],
+      "bothChangedPaths": [
+        "services/trading-agent/atlas_os/intl/tests/test_r6_sg_paper_observer_contract.py",
+        "services/trading-agent/scripts/r6_sg_l1_paper_observer.py"
+      ]
+    },
+    {
+      "sha": "cd0c1129d7a11114d05f35fe4f0adc58ba5d4c72",
+      "refs": [
+        "remote/codex/selected-paper-session-route"
+      ],
+      "status": "SCOPED_DIVERGENCE",
+      "mergeBase": "6a4bc6eba2216395840c7962215479fe3ef8ba3c",
+      "branchChanged": 7,
+      "exactAbsorbed": 6,
+      "donorOnlyPaths": [],
+      "bothChangedPaths": [
+        "services/trading-agent/atlas_os/trading_agent/execution_engine/governed_write.py"
+      ]
+    },
+    {
+      "sha": "cec02aca9ffbd0e0ac036edd6924a180f80f6585",
+      "refs": [
+        "local/feat/r2-b-routing"
+      ],
+      "status": "SCOPED_IDENTICAL",
+      "mergeBase": "96ee7456f3d7f95f99ddf45629377c631ffbcb98",
+      "branchChanged": 2,
+      "exactAbsorbed": 2,
+      "donorOnlyPaths": [],
+      "bothChangedPaths": []
+    },
+    {
+      "sha": "cf8d7440c7041c3da0745bb95aabc00d01e36fa0",
+      "refs": [
+        "remote/copilot/preparation-g2-standard-release"
+      ],
+      "status": "SCOPED_DIVERGENCE",
+      "mergeBase": "be78441ee5b99d6ae58e522e85c7d6ab9182d7d3",
+      "branchChanged": 28,
+      "exactAbsorbed": 0,
+      "donorOnlyPaths": [
+        "apps/paw-agent-ui/server/ddc-demand-bridge.mjs",
+        "apps/paw-agent-ui/server/ddc-demand-bridge.test.mjs",
+        "apps/paw-agent-ui/server/ddc-dynamic-bff.test.mjs",
+        "apps/paw-agent-ui/server/ddc-native-mcp-config.mjs",
+        "apps/paw-agent-ui/server/ddc-native-mcp.mjs",
+        "apps/paw-agent-ui/server/ddc-native-mcp.test.mjs",
+        "apps/paw-agent-ui/server/ddc-session-grants.mjs",
+        "apps/paw-agent-ui/server/ddc-session-grants.test.mjs",
+        "apps/paw-agent-ui/server/ddc-token-minter.test.mjs",
+        "apps/paw-agent-ui/server/http-ddc-demand.test.mjs",
+        "apps/paw-agent-ui/server/session-store.mjs",
+        "apps/paw-agent-ui/src/ddc-demand-client.mjs",
+        "apps/paw-agent-ui/src/ddc-demand-client.test.mjs",
+        "apps/paw-agent-ui/src/ddc-surface-demand.test.mjs",
+        "apps/paw-agent-ui/src/dsh-client.test.mjs",
+        "services/trading-agent/atlas_os/api/v1/research_evidence.py",
+        "services/trading-agent/atlas_os/platform/research_evidence_store.py",
+        "services/trading-agent/atlas_os/tests/test_research_evidence_atlas_runtime_registration.py",
+        "services/trading-agent/atlas_os/tests/test_research_evidence_intake_ddc.py",
+        "services/trading-agent/atlas_os/tests/test_standard_product_source_g3_v1.py"
+      ],
+      "bothChangedPaths": [
+        "apps/paw-agent-ui/server/dsh-sdk.mjs",
+        "apps/paw-agent-ui/server/http.mjs",
+        "apps/paw-agent-ui/server/http.test.mjs",
+        "apps/paw-agent-ui/src/ddc-surface.js",
+        "apps/paw-agent-ui/src/dsh-client.js",
+        "apps/paw-agent-ui/src/main.js",
+        "services/trading-agent/atlas_os/market_data/standard_product_source_v1.py",
+        "services/trading-agent/atlas_os/server.py"
+      ]
+    },
+    {
+      "sha": "cfb4a8318cb6a4d91a7b3b446a5d16d9c8d78563",
+      "refs": [
+        "remote/work/ddc-auto-relay-integration-20261030-1148"
+      ],
+      "status": "SCOPED_DIVERGENCE",
+      "mergeBase": "be78441ee5b99d6ae58e522e85c7d6ab9182d7d3",
+      "branchChanged": 35,
+      "exactAbsorbed": 0,
+      "donorOnlyPaths": [
+        "apps/paw-agent-ui/server/ddc-demand-bridge.mjs",
+        "apps/paw-agent-ui/server/ddc-demand-bridge.test.mjs",
+        "apps/paw-agent-ui/server/ddc-dynamic-bff.test.mjs",
+        "apps/paw-agent-ui/server/ddc-native-mcp-config.mjs",
+        "apps/paw-agent-ui/server/ddc-native-mcp.mjs",
+        "apps/paw-agent-ui/server/ddc-native-mcp.test.mjs",
+        "apps/paw-agent-ui/server/ddc-session-grants.mjs",
+        "apps/paw-agent-ui/server/ddc-session-grants.test.mjs",
+        "apps/paw-agent-ui/server/ddc-standard-consumer-bridge.mjs",
+        "apps/paw-agent-ui/server/ddc-standard-consumer-bridge.test.mjs",
+        "apps/paw-agent-ui/server/ddc-token-minter.test.mjs",
+        "apps/paw-agent-ui/server/http-ddc-demand.test.mjs",
+        "apps/paw-agent-ui/server/http-ddc-standard.test.mjs",
+        "apps/paw-agent-ui/server/session-store.mjs",
+        "apps/paw-agent-ui/src/ddc-demand-client.mjs",
+        "apps/paw-agent-ui/src/ddc-demand-client.test.mjs",
+        "apps/paw-agent-ui/src/ddc-standard-consumer-client.mjs",
+        "apps/paw-agent-ui/src/ddc-standard-consumer-client.test.mjs",
+        "apps/paw-agent-ui/src/ddc-surface-demand.test.mjs",
+        "apps/paw-agent-ui/src/dsh-client.test.mjs",
+        "services/trading-agent/atlas_os/api/v1/research_evidence.py",
+        "services/trading-agent/atlas_os/platform/research_evidence_store.py",
+        "services/trading-agent/atlas_os/tests/test_research_evidence_atlas_runtime_registration.py",
+        "services/trading-agent/atlas_os/tests/test_research_evidence_intake_ddc.py",
+        "services/trading-agent/atlas_os/tests/test_standard_product_source_g3_v1.py"
+      ],
+      "bothChangedPaths": [
+        "apps/paw-agent-ui/server/dsh-sdk.mjs",
+        "apps/paw-agent-ui/server/http.mjs",
+        "apps/paw-agent-ui/server/http.test.mjs",
+        "apps/paw-agent-ui/src/ddc-surface.css",
+        "apps/paw-agent-ui/src/ddc-surface.js",
+        "apps/paw-agent-ui/src/dsh-client.js",
+        "apps/paw-agent-ui/src/main.js",
+        "apps/trading-gateway/adapters/intelligence_bridge.py",
+        "services/trading-agent/atlas_os/market_data/standard_product_source_v1.py",
+        "services/trading-agent/atlas_os/server.py"
+      ]
+    },
+    {
+      "sha": "d10a503a2f5a664eabb13210a629c018fdc54908",
+      "refs": [
+        "remote/work/trading-guard-admission-20261031"
+      ],
+      "status": "SCOPED_DIVERGENCE",
+      "mergeBase": "be78441ee5b99d6ae58e522e85c7d6ab9182d7d3",
+      "branchChanged": 127,
+      "exactAbsorbed": 2,
+      "donorOnlyPaths": [
+        "apps/coin-catcher-paper/instrument_metadata_gate_v1.py",
+        "apps/coin-catcher-paper/test_f03_metadata_fault_closure_v1.py",
+        "apps/coin-catcher-paper/test_instrument_metadata_gate_v1.py",
+        "apps/coin-catcher-paper/test_trade_pool_binding_v1.py",
+        "apps/paw-agent-ui/src/paper-order-bff-contract.fixture.json",
+        "apps/paw-agent-ui/src/paper-order-bff-contract.test.mjs",
+        "apps/paw-agent-ui/src/paper-order-workflow.js",
+        "apps/paw-agent-ui/src/paper-order-workflow.test.mjs",
+        "apps/paw-agent-ui/src/paper-order.css",
+        "apps/paw-web/src/trading/market-r7-operable.test.mjs",
+        "apps/paw-web/src/trading/market-shell.test.mjs",
+        "apps/paw-web/src/trading/read-failure-text.js",
+        "apps/paw-web/src/trading/read-failure-text.test.mjs",
+        "apps/paw-web/src/trading/sim-read-timeout.js",
+        "apps/paw-web/src/trading/sim-read-timeout.test.mjs",
+        "apps/trading-gateway/adapters/strategy_center.py",
+        "apps/trading-gateway/tests/test_f06_account_directory_private_isolated_read_v1.py",
+        "apps/trading-gateway/tests/test_f06_freshness_token_boundary_v1.py",
+        "apps/trading-gateway/tests/test_f06_loading_bounded_vs_stuck_v1.py",
+        "apps/trading-gateway/tests/test_f07_ddc_no_raw_bridge_v1.py",
+        "apps/trading-gateway/tests/test_f07_identity_probe_separation_v1.py",
+        "apps/trading-gateway/tests/test_f07_scanner_sample_source_truth_v1.py",
+        "apps/trading-gateway/tests/test_guard_pool_stale_generation_v1.py",
+        "apps/trading-gateway/tests/test_paper_selected_session_timeout_v1.py",
+        "apps/trading-gateway/tests/test_standard_products_hardening.py",
+        "apps/trading-gateway/tests/test_strategy_center_loading_convergence_v1.py",
+        "services/trading-agent/atlas_os/api/v1/trading.py",
+        "services/trading-agent/atlas_os/intl/adapters/okx/readplane.py",
+        "services/trading-agent/atlas_os/intl/adapters/okx/spot_readonly.py",
+        "services/trading-agent/atlas_os/intl/api/exchange_readplane.py",
+        "services/trading-agent/atlas_os/intl/recovery/exchange_order_readplane_v1.py",
+        "services/trading-agent/atlas_os/intl/tests/test_f08_exchange_readplane_mount_v1.py",
+        "services/trading-agent/atlas_os/intl/tests/test_f08_owner_exchange_readplane_v1.py",
+        "services/trading-agent/atlas_os/intl/tests/test_f08_spot_get_only_v1.py",
+        "services/trading-agent/atlas_os/intl/tests/test_f08b_unproven_outcome_blocks_entry_v1.py",
+        "services/trading-agent/atlas_os/server_paper_isolated.py",
+        "services/trading-agent/atlas_os/tests/fixtures/f04_native_pool_snapshot_perp_exit_projection.json",
+        "services/trading-agent/atlas_os/tests/fixtures/f04_native_pool_snapshot_perp_projection.json",
+        "services/trading-agent/atlas_os/tests/fixtures/f04_native_pool_snapshot_projection.json",
+        "services/trading-agent/atlas_os/tests/fixtures/f04_native_pool_snapshot_spot_projection.json",
+        "services/trading-agent/atlas_os/tests/fixtures/f04_pool_snapshot_real_projection.json",
+        "services/trading-agent/atlas_os/tests/fixtures/f04_research_pool_snapshot_projection.json",
+        "services/trading-agent/atlas_os/tests/test_a0_p1_unknown_blocks_entry_only_v1.py",
+        "services/trading-agent/atlas_os/tests/test_a0_p2_paper_pool_scope_v1.py",
+        "services/trading-agent/atlas_os/tests/test_f04_auth02_authorized_account_v1.py",
+        "services/trading-agent/atlas_os/tests/test_f04_auth02_end_to_end_chain_v1.py",
+        "services/trading-agent/atlas_os/tests/test_f04_native_applied_gate_v1.py",
+        "services/trading-agent/atlas_os/tests/test_f04_native_consumer_protocol_v1.py",
+        "services/trading-agent/atlas_os/tests/test_f04_native_gate_counterexamples_v1.py",
+        "services/trading-agent/atlas_os/tests/test_f04_native_handlers_stage2_v1.py",
+        "services/trading-agent/atlas_os/tests/test_f04_pool_final_write_gate_v1.py",
+        "services/trading-agent/atlas_os/tests/test_f04_pool_order_scope_v1.py",
+        "services/trading-agent/atlas_os/tests/test_f04_r4_market_truth_risk_inputs_v1.py",
+        "services/trading-agent/atlas_os/tests/test_f04_research_native_v1.py",
+        "services/trading-agent/atlas_os/tests/test_f04_stdlib_platform_shadow_sentinel_v1.py",
+        "services/trading-agent/atlas_os/tests/test_f04_unknown06_joint_gate_v1.py",
+        "services/trading-agent/atlas_os/tests/test_international_vertical.py",
+        "services/trading-agent/atlas_os/tests/test_paper_close_attribution_v1.py",
+        "services/trading-agent/atlas_os/tests/test_paper_order_idempotency_read_v1.py",
+        "services/trading-agent/atlas_os/tests/test_paper_partial_fill_readback_v1.py",
+        "services/trading-agent/atlas_os/tests/test_server_paper_isolated.py",
+        "services/trading-agent/atlas_os/tests/test_trade_pool_final_lease_http_v1.py",
+        "services/trading-agent/atlas_os/trading/native_applied_gate_v1.py",
+        "services/trading-agent/atlas_os/trading/native_consumer_cli_v1.py",
+        "services/trading-agent/atlas_os/trading/native_consumer_conformance_v1.py",
+        "services/trading-agent/atlas_os/trading/native_consumer_journal_v1.py",
+        "services/trading-agent/atlas_os/trading/native_consumer_protocol_v1.py",
+        "services/trading-agent/atlas_os/trading/native_consumer_runner_v1.py",
+        "services/trading-agent/atlas_os/trading/native_consumers/__init__.py",
+        "services/trading-agent/atlas_os/trading/native_consumers/atlas_risk_v1.py",
+        "services/trading-agent/atlas_os/trading/native_consumers/authorized_account_source_v1.py",
+        "services/trading-agent/atlas_os/trading/native_consumers/futures_sub_v1.py",
+        "services/trading-agent/atlas_os/trading/native_consumers/market_truth_v1.py",
+        "services/trading-agent/atlas_os/trading/native_consumers/memory_v1.py",
+        "services/trading-agent/atlas_os/trading/native_consumers/pool_market_evidence_v1.py",
+        "services/trading-agent/atlas_os/trading/native_consumers/research_v1.py",
+        "services/trading-agent/atlas_os/trading/native_consumers/risk_inputs_source_v1.py",
+        "services/trading-agent/atlas_os/trading/native_consumers/rotation_v1.py",
+        "services/trading-agent/atlas_os/trading/native_consumers/sim_v1.py",
+        "services/trading-agent/atlas_os/trading/order_unknown_joint_gate_v1.py",
+        "services/trading-agent/atlas_os/trading/trade_pool_final_order_gate_v1.py",
+        "services/trading-agent/atlas_os/trading/trade_pool_order_scope_v1.py",
+        "services/trading-agent/scripts/f08_exchange_order_truth_read.py",
+        "services/trading-agent/scripts/paper_fullstack_isolated_acceptance.py",
+        "services/trading-agent/scripts/paper_isolated_smoke.py",
+        "services/trading-agent/tests/test_f02_f09_paper_lifecycle_v1.py",
+        "services/trading-agent/tests/test_f02_f09_paper_margin_mode_restart_v1.py",
+        "services/trading-agent/tests/test_f02_partial_fill_v2.py",
+        "services/trading-agent/tests/test_f03_instrument_metadata_loader_v1.py"
+      ],
+      "bothChangedPaths": [
+        "apps/coin-catcher-paper/HANDOFF.md",
+        "apps/coin-catcher-paper/server.py",
+        "apps/coin-catcher-paper/test_lifecycle_v1.py",
+        "apps/paw-agent-ui/src/main.js",
+        "apps/paw-agent-ui/src/trading-agent-surface.js",
+        "apps/paw-agent-ui/src/trading-agent-surface.test.mjs",
+        "apps/paw-agent-ui/src/trading-surface.js",
+        "apps/paw-agent-ui/src/trading-surface.test.mjs",
+        "apps/paw-web/src/trading-hifi.jsx",
+        "apps/paw-web/src/trading/execution-scope-model.js",
+        "apps/paw-web/src/trading/execution-scope-model.test.mjs",
+        "apps/paw-web/src/trading/market-chart-lifecycle.test.mjs",
+        "apps/paw-web/src/trading/market-registry.js",
+        "apps/paw-web/src/trading/market-shell.jsx",
+        "apps/paw-web/src/trading/market-trade-pool-consumers.js",
+        "apps/paw-web/src/trading/market-trade-pool-consumers.test.mjs",
+        "apps/paw-web/src/trading/market-trade-pool.jsx",
+        "apps/paw-web/src/trading/operations-rc7-regions.jsx",
+        "apps/paw-web/src/trading/product-language.js",
+        "apps/paw-web/src/trading/product-language.test.mjs",
+        "apps/paw-web/src/trading/simulation-center.jsx",
+        "apps/trading-gateway/adapters/coin_market.py",
+        "apps/trading-gateway/adapters/execution_scope.py",
+        "apps/trading-gateway/adapters/intelligence_bridge.py",
+        "apps/trading-gateway/adapters/paper_selected_session.py",
+        "apps/trading-gateway/adapters/standard_products.py",
+        "apps/trading-gateway/server.py",
+        "services/trading-agent/atlas_os/intl/chain/oms.py",
+        "services/trading-agent/atlas_os/intl/chain/operator.py",
+        "services/trading-agent/atlas_os/market_data/market_data_service.py",
+        "services/trading-agent/atlas_os/runtime/fill_handler.py",
+        "services/trading-agent/atlas_os/runtime/ledger_replay.py",
+        "services/trading-agent/atlas_os/server_international_v1.py",
+        "services/trading-agent/atlas_os/tests/test_paper_trading_service.py",
+        "services/trading-agent/atlas_os/tests/test_v1_1_operable_live_actions.py",
+        "services/trading-agent/atlas_os/trading/paper_trading_service.py"
+      ]
+    },
+    {
+      "sha": "db5afe585901bdaab3cf3dca6c10c7750ec5b9f2",
+      "refs": [
+        "local/feat/fund-r3-paper-tick-20261130"
+      ],
+      "status": "SCOPED_DIVERGENCE",
+      "mergeBase": "b1b02e295974edb9bbcb2ecffc1cc8bdcc96209f",
+      "branchChanged": 28,
+      "exactAbsorbed": 0,
+      "donorOnlyPaths": [
+        "apps/paw-agent-ui/mobile/fund-risk-native.js",
+        "apps/paw-agent-ui/mobile/fund-risk-native.test.cjs",
+        "apps/paw-agent-ui/server/file-channel-proxy-post.test.mjs",
+        "services/trading-agent/atlas_os/intl/adapters/paper/adapter.py",
+        "services/trading-agent/atlas_os/intl/api/fund_rules.py",
+        "services/trading-agent/atlas_os/intl/chain/operator.py",
+        "services/trading-agent/atlas_os/intl/chain/risk.py",
+        "services/trading-agent/atlas_os/intl/contracts/risk.py",
+        "services/trading-agent/atlas_os/intl/risk_funds/contracts.py",
+        "services/trading-agent/atlas_os/intl/risk_funds/gate.py",
+        "services/trading-agent/atlas_os/intl/risk_funds/lifecycle.py",
+        "services/trading-agent/atlas_os/intl/risk_funds/occupancy.py",
+        "services/trading-agent/atlas_os/intl/risk_funds/paper_runtime.py",
+        "services/trading-agent/atlas_os/intl/risk_funds/pnl.py",
+        "services/trading-agent/atlas_os/intl/risk_funds/recovery.py",
+        "services/trading-agent/atlas_os/intl/risk_funds/store.py",
+        "services/trading-agent/atlas_os/intl/strategy/instance.py",
+        "services/trading-agent/atlas_os/intl/strategy/paper_position_ownership.py",
+        "services/trading-agent/atlas_os/intl/tests/test_fund_risk_cancel_trigger_v1.py",
+        "services/trading-agent/atlas_os/intl/tests/test_fund_risk_legacy_reservation_v3.py",
+        "services/trading-agent/atlas_os/intl/tests/test_fund_risk_paper_incremental_observer_v3.py",
+        "services/trading-agent/atlas_os/intl/tests/test_fund_risk_paper_observer_v3.py",
+        "services/trading-agent/atlas_os/intl/tests/test_fund_risk_pnl_lifecycle_v1.py",
+        "services/trading-agent/atlas_os/intl/tests/test_fund_risk_recovery_v2.py",
+        "services/trading-agent/atlas_os/intl/tests/test_fund_risk_switches_v1.py",
+        "services/trading-agent/atlas_os/intl/tests/test_fund_risk_usage_account_v1.py",
+        "services/trading-agent/atlas_os/intl/tests/test_fund_rules_api_v1.py",
+        "services/trading-agent/atlas_os/server_international_v1.py"
+      ],
+      "bothChangedPaths": []
+    },
+    {
+      "sha": "dd4b9695418995844252ff9b9a9230b6358d55bb",
+      "refs": [
+        "local/feat/fundrisk-f-accept"
+      ],
+      "status": "SCOPED_IDENTICAL",
+      "mergeBase": "9dab457387403fd75f0feafc7faae93a9c51acba",
+      "branchChanged": 1,
+      "exactAbsorbed": 1,
+      "donorOnlyPaths": [],
+      "bothChangedPaths": []
+    },
+    {
+      "sha": "defc9e3b66cc8283ddfa16a4630759430e6214e5",
+      "refs": [
+        "remote/archive/okx-read-safety-20261027"
+      ],
+      "status": "SCOPED_DIVERGENCE",
+      "mergeBase": "f2e67f8b97789b77cf985a407cbc28878592fc29",
+      "branchChanged": 46,
+      "exactAbsorbed": 20,
+      "donorOnlyPaths": [
+        "services/trading-agent/atlas_os/intl/chain/portfolio_live_authority_v1.py",
+        "services/trading-agent/atlas_os/intl/tests/LIVE_PORTFOLIO_AUTHORITY_CANDIDATE_20261027.md",
+        "services/trading-agent/atlas_os/intl/tests/test_live_account_write_boundary_v1.py",
+        "services/trading-agent/atlas_os/intl/tests/test_portfolio_live_authority_v1.py"
+      ],
+      "bothChangedPaths": [
+        "apps/coin-catcher-paper/factory_runtime_v1.py",
+        "apps/coin-catcher-paper/paper_session_funding_v1.py",
+        "apps/coin-catcher-paper/r6_formal_scope_bridge_v1.py",
+        "apps/coin-catcher-paper/server.py",
+        "apps/coin-catcher-paper/test_paper_session_funding_v1.py",
+        "apps/coin-catcher-paper/test_r6_formal_scope_bridge_v1.py",
+        "apps/coin-catcher-paper/test_r7_paper_decision_trace_adapters.py",
+        "services/trading-agent/atlas_os/intl/adapters/okx/adapter.py",
+        "services/trading-agent/atlas_os/intl/adapters/okx/rest.py",
+        "services/trading-agent/atlas_os/intl/chain/operator.py",
+        "services/trading-agent/atlas_os/intl/recovery/reconciliation.py",
+        "services/trading-agent/atlas_os/intl/strategy/paper_r6_two_owner_dispatch_v1.py",
+        "services/trading-agent/atlas_os/intl/strategy/portfolio_arbiter_paper_v1.py",
+        "services/trading-agent/atlas_os/intl/tests/test_live_okx_pending_risk_gate_20261027.py",
+        "services/trading-agent/atlas_os/intl/tests/test_okx_read_truth_safety_20261027.py",
+        "services/trading-agent/atlas_os/intl/tests/test_paper_r6_two_owner_dispatch_v1.py",
+        "services/trading-agent/atlas_os/intl/tests/test_r6_sg_paper_observer_contract.py",
+        "services/trading-agent/atlas_os/intl/tests/test_recovery.py",
+        "services/trading-agent/atlas_os/runtime/bootstrap.py",
+        "services/trading-agent/atlas_os/tests/test_paper_instance_attribution_persistence_v1.py",
+        "services/trading-agent/atlas_os/trading/paper_trading_service.py",
+        "services/trading-agent/scripts/r6_sg_l1_paper_observer.py"
+      ]
+    },
+    {
+      "sha": "df1aa493e6f959edfd7139c950c8f34a9648d89c",
+      "refs": [
+        "remote/copilot/copilot-trading-p0-six-trade-pool-consumers"
+      ],
+      "status": "SCOPED_DIVERGENCE",
+      "mergeBase": "be78441ee5b99d6ae58e522e85c7d6ab9182d7d3",
+      "branchChanged": 3,
+      "exactAbsorbed": 0,
+      "donorOnlyPaths": [],
+      "bothChangedPaths": [
+        "apps/paw-web/src/trading/market-trade-pool-consumers.js",
+        "apps/paw-web/src/trading/market-trade-pool-consumers.test.mjs",
+        "apps/paw-web/src/trading/market-trade-pool.jsx"
+      ]
+    },
+    {
+      "sha": "df9919bc38225075efaf6ea88345a2f6349c200b",
+      "refs": [
+        "remote/copilot/copilot-trading-f06-e2e-matrix"
+      ],
+      "status": "NO_SCOPED_CHANGE",
+      "mergeBase": "be78441ee5b99d6ae58e522e85c7d6ab9182d7d3"
+    },
+    {
+      "sha": "e0a8b7635001dc8612801d79e0a61894bf0464fa",
+      "refs": [
+        "remote/work/ddc-parallel-integration-20261030"
+      ],
+      "status": "NO_SCOPED_CHANGE",
+      "mergeBase": "a7545030e00cb22dfa2fa490f8f6df5091ac5dc1"
+    },
+    {
+      "sha": "e130b435aae5590631cf9b15290fd21907049aa3",
+      "refs": [
+        "remote/work/ddc-3210-fixedpin-20261122"
+      ],
+      "status": "SCOPED_DIVERGENCE",
+      "mergeBase": "e9102b9f028e80c1716a2f93c9afa4665a194046",
+      "branchChanged": 4,
+      "exactAbsorbed": 1,
+      "donorOnlyPaths": [],
+      "bothChangedPaths": [
+        "apps/paw-web/src/trading-hifi.jsx",
+        "apps/trading-gateway/adapters/coin_market.py",
+        "apps/trading-gateway/adapters/standard_products.py"
+      ]
+    },
+    {
+      "sha": "e21368538b0928a1b4bf2f6656df2ac95ace624a",
+      "refs": [
+        "remote/a0/blocked8-closure-20261126"
+      ],
+      "status": "NO_SCOPED_CHANGE",
+      "mergeBase": "6ef33815c10026b823260f124af78122135064ee"
+    },
+    {
+      "sha": "e2628931684810c699edc5cd0ce9af2d38618206",
+      "refs": [
+        "remote/copilot/workddc-a0-merge-aa8c-20261030-legacy-consumer-mig"
+      ],
+      "status": "SCOPED_DIVERGENCE",
+      "mergeBase": "be78441ee5b99d6ae58e522e85c7d6ab9182d7d3",
+      "branchChanged": 28,
+      "exactAbsorbed": 0,
+      "donorOnlyPaths": [
+        "apps/paw-agent-ui/server/ddc-demand-bridge.mjs",
+        "apps/paw-agent-ui/server/ddc-demand-bridge.test.mjs",
+        "apps/paw-agent-ui/server/ddc-dynamic-bff.test.mjs",
+        "apps/paw-agent-ui/server/ddc-native-mcp-config.mjs",
+        "apps/paw-agent-ui/server/ddc-native-mcp.mjs",
+        "apps/paw-agent-ui/server/ddc-native-mcp.test.mjs",
+        "apps/paw-agent-ui/server/ddc-session-grants.mjs",
+        "apps/paw-agent-ui/server/ddc-session-grants.test.mjs",
+        "apps/paw-agent-ui/server/ddc-token-minter.test.mjs",
+        "apps/paw-agent-ui/server/http-ddc-demand.test.mjs",
+        "apps/paw-agent-ui/server/session-store.mjs",
+        "apps/paw-agent-ui/src/ddc-demand-client.mjs",
+        "apps/paw-agent-ui/src/ddc-demand-client.test.mjs",
+        "apps/paw-agent-ui/src/ddc-surface-demand.test.mjs",
+        "apps/paw-agent-ui/src/dsh-client.test.mjs",
+        "services/trading-agent/atlas_os/api/v1/research_evidence.py",
+        "services/trading-agent/atlas_os/platform/research_evidence_store.py",
+        "services/trading-agent/atlas_os/tests/test_research_evidence_atlas_runtime_registration.py",
+        "services/trading-agent/atlas_os/tests/test_research_evidence_intake_ddc.py",
+        "services/trading-agent/atlas_os/tests/test_standard_product_source_g3_v1.py"
+      ],
+      "bothChangedPaths": [
+        "apps/paw-agent-ui/server/dsh-sdk.mjs",
+        "apps/paw-agent-ui/server/http.mjs",
+        "apps/paw-agent-ui/server/http.test.mjs",
+        "apps/paw-agent-ui/src/ddc-surface.js",
+        "apps/paw-agent-ui/src/dsh-client.js",
+        "apps/paw-agent-ui/src/main.js",
+        "services/trading-agent/atlas_os/market_data/standard_product_source_v1.py",
+        "services/trading-agent/atlas_os/server.py"
+      ]
+    },
+    {
+      "sha": "e4e999873cf53ddc622c86f3a565c9fd2cb78b71",
+      "refs": [
+        "remote/feat/paper-account-portfolio-batch-r6-20261027"
+      ],
+      "status": "SCOPED_DIVERGENCE",
+      "mergeBase": "381d9e9019cf6517cf6ab598bb2e86aaf3c4b018",
+      "branchChanged": 3,
+      "exactAbsorbed": 2,
+      "donorOnlyPaths": [],
+      "bothChangedPaths": [
+        "services/trading-agent/atlas_os/intl/strategy/portfolio_arbiter_paper_v1.py"
+      ]
+    },
+    {
+      "sha": "e91027bfdc42e09e01d1e81e18f46ba5e5b2f4f6",
+      "refs": [
+        "remote/codex/paw-batch10-offline-20261123"
+      ],
+      "status": "NO_SCOPED_CHANGE",
+      "mergeBase": "d3390bf1026905d393f70b8d1cbc906ee6a9b3a8"
+    },
+    {
+      "sha": "f023c1d600714a4d210aabd03a63795a73d8a27e",
+      "refs": [
+        "remote/archive/ddc-r2-a0-20261029",
+        "remote/ddc/r2-a0-p0-20261029"
+      ],
+      "status": "SCOPED_DIVERGENCE",
+      "mergeBase": "45dca35c2657ff4e4b34c3f66f722ba859b4470e",
+      "branchChanged": 27,
+      "exactAbsorbed": 0,
+      "donorOnlyPaths": [
+        "apps/paw-agent-ui/server/ddc-demand-bridge.mjs",
+        "apps/paw-agent-ui/server/ddc-demand-bridge.test.mjs",
+        "apps/paw-agent-ui/server/ddc-dynamic-bff.test.mjs",
+        "apps/paw-agent-ui/server/ddc-native-mcp-config.mjs",
+        "apps/paw-agent-ui/server/ddc-native-mcp.mjs",
+        "apps/paw-agent-ui/server/ddc-native-mcp.test.mjs",
+        "apps/paw-agent-ui/server/ddc-session-grants.mjs",
+        "apps/paw-agent-ui/server/ddc-session-grants.test.mjs",
+        "apps/paw-agent-ui/server/ddc-token-minter.test.mjs",
+        "apps/paw-agent-ui/server/http-ddc-demand.test.mjs",
+        "apps/paw-agent-ui/server/session-store.mjs",
+        "apps/paw-agent-ui/src/ddc-demand-client.mjs",
+        "apps/paw-agent-ui/src/ddc-demand-client.test.mjs",
+        "apps/paw-agent-ui/src/ddc-surface-demand.test.mjs",
+        "apps/paw-agent-ui/src/dsh-client.test.mjs",
+        "services/trading-agent/atlas_os/api/v1/research_evidence.py",
+        "services/trading-agent/atlas_os/platform/research_evidence_store.py",
+        "services/trading-agent/atlas_os/tests/test_research_evidence_atlas_runtime_registration.py",
+        "services/trading-agent/atlas_os/tests/test_research_evidence_intake_ddc.py"
+      ],
+      "bothChangedPaths": [
+        "apps/paw-agent-ui/server/dsh-sdk.mjs",
+        "apps/paw-agent-ui/server/http.mjs",
+        "apps/paw-agent-ui/server/http.test.mjs",
+        "apps/paw-agent-ui/src/ddc-surface.js",
+        "apps/paw-agent-ui/src/dsh-client.js",
+        "apps/paw-agent-ui/src/main.js",
+        "services/trading-agent/atlas_os/market_data/standard_product_source_v1.py",
+        "services/trading-agent/atlas_os/server.py"
+      ]
+    },
+    {
+      "sha": "f097bd05128dd5eda8f97c8e06e4f162cb0da052",
+      "refs": [
+        "remote/docs/dsh29-parallel-acceptance-20261126-v2"
+      ],
+      "status": "NO_SCOPED_CHANGE",
+      "mergeBase": "841758e83a34c2017a92c8dcd1d09081875d4ad5"
+    },
+    {
+      "sha": "facb27916c6f4fac4f0650ea86d89e17fc2c9011",
+      "refs": [
+        "remote/work/ef-v8-operable-20261013"
+      ],
+      "status": "NO_SCOPED_CHANGE",
+      "mergeBase": "061f230f627f1af47dfde64b1e8e9f3be6d115d2"
+    },
+    {
+      "sha": "fc71883c15c58d5639a2981044092edcee7f84d4",
+      "refs": [
+        "remote/work/gateway-runtime-cutover-status-20261126"
+      ],
+      "status": "NO_SCOPED_CHANGE",
+      "mergeBase": "df1b3950f136061ac2977bc11b6432ee9a83bff2"
+    },
+    {
+      "sha": "febb98cd14fe6477f1a73bcd1e6182698a617942",
+      "refs": [
+        "remote/work/ddc-a0-code-review-20261030"
+      ],
+      "status": "SCOPED_DIVERGENCE",
+      "mergeBase": "be78441ee5b99d6ae58e522e85c7d6ab9182d7d3",
+      "branchChanged": 35,
+      "exactAbsorbed": 0,
+      "donorOnlyPaths": [
+        "apps/paw-agent-ui/server/ddc-demand-bridge.mjs",
+        "apps/paw-agent-ui/server/ddc-demand-bridge.test.mjs",
+        "apps/paw-agent-ui/server/ddc-dynamic-bff.test.mjs",
+        "apps/paw-agent-ui/server/ddc-native-mcp-config.mjs",
+        "apps/paw-agent-ui/server/ddc-native-mcp.mjs",
+        "apps/paw-agent-ui/server/ddc-native-mcp.test.mjs",
+        "apps/paw-agent-ui/server/ddc-session-grants.mjs",
+        "apps/paw-agent-ui/server/ddc-session-grants.test.mjs",
+        "apps/paw-agent-ui/server/ddc-standard-consumer-bridge.mjs",
+        "apps/paw-agent-ui/server/ddc-standard-consumer-bridge.test.mjs",
+        "apps/paw-agent-ui/server/ddc-token-minter.test.mjs",
+        "apps/paw-agent-ui/server/http-ddc-demand.test.mjs",
+        "apps/paw-agent-ui/server/http-ddc-standard.test.mjs",
+        "apps/paw-agent-ui/server/session-store.mjs",
+        "apps/paw-agent-ui/src/ddc-demand-client.mjs",
+        "apps/paw-agent-ui/src/ddc-demand-client.test.mjs",
+        "apps/paw-agent-ui/src/ddc-standard-consumer-client.mjs",
+        "apps/paw-agent-ui/src/ddc-standard-consumer-client.test.mjs",
+        "apps/paw-agent-ui/src/ddc-surface-demand.test.mjs",
+        "apps/paw-agent-ui/src/dsh-client.test.mjs",
+        "services/trading-agent/atlas_os/api/v1/research_evidence.py",
+        "services/trading-agent/atlas_os/platform/research_evidence_store.py",
+        "services/trading-agent/atlas_os/tests/test_research_evidence_atlas_runtime_registration.py",
+        "services/trading-agent/atlas_os/tests/test_research_evidence_intake_ddc.py",
+        "services/trading-agent/atlas_os/tests/test_standard_product_source_g3_v1.py"
+      ],
+      "bothChangedPaths": [
+        "apps/paw-agent-ui/server/dsh-sdk.mjs",
+        "apps/paw-agent-ui/server/http.mjs",
+        "apps/paw-agent-ui/server/http.test.mjs",
+        "apps/paw-agent-ui/src/ddc-surface.css",
+        "apps/paw-agent-ui/src/ddc-surface.js",
+        "apps/paw-agent-ui/src/dsh-client.js",
+        "apps/paw-agent-ui/src/main.js",
+        "apps/trading-gateway/adapters/intelligence_bridge.py",
+        "services/trading-agent/atlas_os/market_data/standard_product_source_v1.py",
+        "services/trading-agent/atlas_os/server.py"
+      ]
+    },
+    {
+      "sha": "ffba44729c3238b20c80e981d71f3baa94b4d744",
+      "refs": [
+        "local/feat/fund-r3-switches-20261130"
+      ],
+      "status": "SCOPED_DIVERGENCE",
+      "mergeBase": "b1b02e295974edb9bbcb2ecffc1cc8bdcc96209f",
+      "branchChanged": 10,
+      "exactAbsorbed": 0,
+      "donorOnlyPaths": [
+        "services/trading-agent/atlas_os/intl/api/fund_rules.py",
+        "services/trading-agent/atlas_os/intl/risk_funds/contracts.py",
+        "services/trading-agent/atlas_os/intl/risk_funds/gate.py",
+        "services/trading-agent/atlas_os/intl/risk_funds/occupancy.py",
+        "services/trading-agent/atlas_os/intl/risk_funds/pnl.py",
+        "services/trading-agent/atlas_os/intl/risk_funds/store.py",
+        "services/trading-agent/atlas_os/intl/tests/test_fund_risk_cancel_trigger_v1.py",
+        "services/trading-agent/atlas_os/intl/tests/test_fund_risk_pnl_lifecycle_v1.py",
+        "services/trading-agent/atlas_os/intl/tests/test_fund_risk_switches_v1.py",
+        "services/trading-agent/atlas_os/intl/tests/test_fund_rules_api_v1.py"
+      ],
+      "bothChangedPaths": []
+    }
+  ],
+  "manifestVariants": [
+    {
+      "path": "services/trading-agent/gar_packages/trading-agent/agent.yaml",
+      "version": "2.1-graduation",
+      "sha256": "bb45a553dcae67db03e0da060ca38956b5b152295fcc105846b8179860e1db43",
+      "capabilities": [
+        "runtime_inspection",
+        "entry_explanation",
+        "trade_review",
+        "systems_status",
+        "market_quote",
+        "market_depth",
+        "market_klines",
+        "market_trades",
+        "market_funding",
+        "market_instrument",
+        "market_universe",
+        "market_context",
+        "account_snapshot",
+        "portfolio_inspect",
+        "position_inspect",
+        "order_inspect",
+        "fill_inspect",
+        "pnl_inspect",
+        "risk_inspect",
+        "risk_exposure",
+        "risk_budget",
+        "risk_gates",
+        "strategy_select",
+        "strategy_spec",
+        "strategy_ledger",
+        "strategy_inspect",
+        "strategy_parameters",
+        "strategy_universe",
+        "strategy_signal_inspect",
+        "strategy_performance",
+        "exit_explanation",
+        "trade_plan",
+        "trade_preview",
+        "leverage_preview",
+        "margin_mode_preview",
+        "external_context",
+        "experience_candidate",
+        "trade_execute",
+        "trade_cancel",
+        "position_close",
+        "execution_status",
+        "strategy_start",
+        "strategy_pause",
+        "strategy_resume",
+        "strategy_stop",
+        "strategy_restart",
+        "parameter_preview",
+        "parameter_patch",
+        "parameter_apply",
+        "universe_change_preview",
+        "universe_change",
+        "risk_close_only_set",
+        "risk_entry_permission_control",
+        "risk_emergency_stop",
+        "risk_emergency_stop_clear",
+        "risk_emergency_close",
+        "market_monitor",
+        "account_monitor",
+        "position_monitor",
+        "order_monitor",
+        "strategy_monitor",
+        "risk_monitor",
+        "system_monitor",
+        "monitor_all",
+        "performance_review",
+        "incident_review",
+        "memory_recall",
+        "memory_propose",
+        "memory_review",
+        "memory_admission_request",
+        "memory_operability",
+        "news_context",
+        "macro_context",
+        "social_context",
+        "event_context"
+      ],
+      "tools": [
+        "trading_analysis",
+        "trading_market",
+        "trading_account",
+        "trading_strategy",
+        "trading_risk",
+        "trading_plan",
+        "trading_execute",
+        "trading_strategy_control",
+        "trading_risk_control",
+        "trading_monitor",
+        "trading_review",
+        "trading_memory",
+        "trading_external"
+      ]
+    },
+    {
+      "path": "services/paw-nexus-live/generic-agent-runtime/gar_packages/trading-agent/agent.yaml",
+      "version": "1.1-read-only-professional",
+      "sha256": "62402053b164167b0856ad6656f203fafeed77a4df780f0d65a3e483af4732df",
+      "capabilities": [
+        "market_analysis",
+        "trade_planning",
+        "risk_control",
+        "execution_bridge",
+        "professional_read",
+        "evidence_monitoring",
+        "trade_review"
+      ],
+      "tools": [
+        "trading.engineering_task",
+        "trading.handoff",
+        "trading.trade_history",
+        "trading.fills_probe",
+        "trading.professional_read",
+        "trading_precheck",
+        "trading_execute",
+        "trading_strategy_control",
+        "trading_risk_control",
+        "trading_trade_pool",
+        "trading_funding",
+        "trading_review",
+        "trading_plan",
+        "trading.research_orchestrate",
+        "trading.web3_plan_preview",
+        "trading.code_index",
+        "trading.protection_lifecycle",
+        "trading.protection_preview",
+        "trading.paper_read",
+        "trading.trade_pool_read"
+      ]
+    },
+    {
+      "path": "services/paw-strategy-ops-270c7fd7/generic-agent-runtime/gar_packages/trading-agent/agent.yaml",
+      "version": "1.0-platform",
+      "sha256": "335dd3631677bd92cbe1f02aa56576f3f4309ef3cb5f9e7e31afdecdf3e46563",
+      "capabilities": [
+        "market_analysis",
+        "trade_planning",
+        "risk_control",
+        "execution_bridge"
+      ],
+      "tools": [
+        "trading.handoff",
+        "trading.trade_history",
+        "trading.fills_probe",
+        "trading.professional_read",
+        "trading.owner_prepare",
+        "trading.owner_pending"
+      ]
+    }
+  ],
+  "coreToolFamilies": {
+    "trading_market": [
+      "MARKET_QUOTE",
+      "MARKET_DEPTH",
+      "MARKET_KLINES",
+      "MARKET_TRADES",
+      "MARKET_FUNDING",
+      "MARKET_INSTRUMENT",
+      "MARKET_UNIVERSE",
+      "MARKET_CONTEXT"
+    ],
+    "trading_account": [
+      "ACCOUNT_SNAPSHOT",
+      "PORTFOLIO_INSPECT",
+      "POSITION_INSPECT",
+      "ORDER_INSPECT",
+      "FILL_INSPECT",
+      "PNL_INSPECT"
+    ],
+    "trading_risk": [
+      "RISK_INSPECT",
+      "RISK_EXPOSURE",
+      "RISK_BUDGET",
+      "RISK_GATES"
+    ],
+    "trading_strategy": [
+      "STRATEGY_SELECT",
+      "STRATEGY_SPEC",
+      "STRATEGY_LEDGER",
+      "STRATEGY_INSPECT",
+      "STRATEGY_PARAMETERS",
+      "STRATEGY_UNIVERSE",
+      "STRATEGY_SIGNAL_INSPECT",
+      "STRATEGY_PERFORMANCE",
+      "ENTRY_EXPLAIN",
+      "EXIT_EXPLAIN",
+      "STRATEGY_PROMOTION_EVALUATE"
+    ],
+    "trading_plan": [
+      "TRADE_PLAN",
+      "TRADE_PREVIEW",
+      "LEVERAGE_PREVIEW",
+      "MARGIN_MODE_PREVIEW",
+      "PORTFOLIO_ALLOCATION_PLAN"
+    ],
+    "trading_execute": [
+      "TRADE_EXECUTE",
+      "TRADE_CANCEL",
+      "POSITION_CLOSE",
+      "EXECUTION_STATUS",
+      "EXECUTION_STATE_INSPECT"
+    ],
+    "trading_precheck": [
+      "TRADE_PRECHECK"
+    ],
+    "trading_strategy_control": [
+      "STRATEGY_START",
+      "STRATEGY_PAUSE",
+      "STRATEGY_RESUME",
+      "STRATEGY_STOP",
+      "STRATEGY_RESTART",
+      "PARAMETER_PREVIEW",
+      "PARAMETER_PATCH",
+      "PARAMETER_APPLY",
+      "UNIVERSE_CHANGE_PREVIEW",
+      "UNIVERSE_CHANGE",
+      "UNIVERSE_ADD",
+      "UNIVERSE_REMOVE"
+    ],
+    "trading_trade_pool": [
+      "POOL_GROUP_CREATE",
+      "POOL_GROUP_UPDATE",
+      "POOL_GROUP_DUPLICATE",
+      "POOL_GROUP_ARCHIVE",
+      "POOL_RULE_SAVE",
+      "POOL_RULE_PUBLISH",
+      "POOL_RULE_EVALUATE",
+      "POOL_MEMBER_FIX",
+      "POOL_MEMBER_UNFIX",
+      "POOL_MEMBER_PAUSE",
+      "POOL_MEMBER_RESUME",
+      "POOL_MEMBER_EXIT",
+      "POOL_MEMBER_REINSTATE",
+      "POOL_BINDING_ADD",
+      "POOL_BINDING_REMOVE",
+      "POOL_ASSET_OUTPUT_PUBLISH"
+    ],
+    "trading_funding": [
+      "FUNDING_BUDGET_ALLOCATE",
+      "FUNDING_BUDGET_RELEASE",
+      "FUNDING_BUDGET_CLAIM",
+      "FUNDING_BUDGET_CLAIM_RELEASE"
+    ],
+    "trading_risk_control": [
+      "RISK_CLOSE_ONLY_SET",
+      "RISK_ENTRY_PERMISSION_CONTROL",
+      "RISK_EMERGENCY_STOP",
+      "RISK_EMERGENCY_STOP_CLEAR",
+      "RISK_EMERGENCY_CLOSE",
+      "GOVERNANCE_AUTHORITY_INSPECT"
+    ],
+    "trading_monitor": [
+      "MARKET_MONITOR",
+      "ACCOUNT_MONITOR",
+      "POSITION_MONITOR",
+      "ORDER_MONITOR",
+      "STRATEGY_MONITOR",
+      "RISK_MONITOR",
+      "SYSTEM_MONITOR",
+      "MONITOR_ALL",
+      "CLOSURE_STATUS"
+    ],
+    "trading_review": [
+      "TRADE_REVIEW",
+      "PERFORMANCE_REVIEW",
+      "INCIDENT_REVIEW",
+      "TWIN_COUNTERFACTUAL"
+    ],
+    "trading_memory": [
+      "MEMORY_RECALL",
+      "MEMORY_PROPOSE",
+      "MEMORY_REVIEW",
+      "MEMORY_ADMISSION_REQUEST",
+      "MEMORY_OPERABILITY",
+      "DECISION_MEMORY_STRUCTURED_RECALL"
+    ],
+    "trading_external": [
+      "NEWS_CONTEXT",
+      "MACRO_CONTEXT",
+      "SOCIAL_CONTEXT",
+      "EVENT_CONTEXT"
+    ]
+  },
+  "professionalReadActions": [
+    "MARKET_QUOTE",
+    "MARKET_DEPTH",
+    "MARKET_KLINES",
+    "MARKET_TRADES",
+    "MARKET_FUNDING",
+    "MARKET_INSTRUMENT",
+    "MARKET_UNIVERSE",
+    "MARKET_CONTEXT",
+    "ACCOUNT_SNAPSHOT",
+    "PORTFOLIO_INSPECT",
+    "POSITION_INSPECT",
+    "ORDER_INSPECT",
+    "FILL_INSPECT",
+    "PNL_INSPECT",
+    "RISK_INSPECT",
+    "RISK_EXPOSURE",
+    "RISK_BUDGET",
+    "RISK_GATES",
+    "STRATEGY_SELECT",
+    "STRATEGY_SPEC",
+    "STRATEGY_LEDGER",
+    "STRATEGY_INSPECT",
+    "STRATEGY_PARAMETERS",
+    "STRATEGY_UNIVERSE",
+    "STRATEGY_SIGNAL_INSPECT",
+    "STRATEGY_PERFORMANCE",
+    "ENTRY_EXPLAIN",
+    "EXIT_EXPLAIN",
+    "TRADE_PLAN",
+    "EXECUTION_STATUS",
+    "MARKET_MONITOR",
+    "ACCOUNT_MONITOR",
+    "POSITION_MONITOR",
+    "ORDER_MONITOR",
+    "STRATEGY_MONITOR",
+    "RISK_MONITOR",
+    "SYSTEM_MONITOR",
+    "MONITOR_ALL",
+    "TRADE_REVIEW",
+    "PERFORMANCE_REVIEW",
+    "INCIDENT_REVIEW",
+    "MEMORY_RECALL",
+    "NEWS_CONTEXT",
+    "MACRO_CONTEXT",
+    "SOCIAL_CONTEXT",
+    "EVENT_CONTEXT",
+    "RUNTIME_INSPECT",
+    "SYSTEMS_STATUS",
+    "SKILL_LIST",
+    "EXECUTION_STATE_INSPECT",
+    "PORTFOLIO_ALLOCATION_PLAN",
+    "STRATEGY_PROMOTION_EVALUATE",
+    "DECISION_MEMORY_STRUCTURED_RECALL",
+    "TWIN_COUNTERFACTUAL",
+    "GOVERNANCE_AUTHORITY_INSPECT",
+    "CLOSURE_STATUS"
+  ],
+  "auditedGarReadTools": {
+    "trading.code_index": {
+      "agent": "trading-agent",
+      "schema": {
+        "additionalProperties": false,
+        "properties": {
+          "action": {
+            "enum": [
+              "status",
+              "search",
+              "refs",
+              "context",
+              "changes"
+            ],
+            "type": "string"
+          },
+          "files": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "limit": {
+            "type": "integer"
+          },
+          "query": {
+            "type": "string"
+          },
+          "symbol": {
+            "type": "string"
+          },
+          "task": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "action"
+        ],
+        "type": "object"
+      }
+    },
+    "trading.fills_probe": {
+      "agent": "trading-agent",
+      "schema": {
+        "additionalProperties": false,
+        "properties": {
+          "account_id": {
+            "type": "string"
+          },
+          "end_time": {
+            "type": "string"
+          },
+          "limit": {
+            "type": "integer"
+          },
+          "start_time": {
+            "type": "string"
+          }
+        },
+        "required": [],
+        "type": "object"
+      }
+    },
+    "trading.handoff": {
+      "agent": "trading-agent",
+      "schema": {
+        "properties": {
+          "goal": {
+            "type": "string"
+          },
+          "symbol": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "goal"
+        ],
+        "type": "object"
+      }
+    },
+    "trading.paper_read": {
+      "agent": "trading-agent",
+      "schema": {
+        "additionalProperties": false,
+        "properties": {
+          "action": {
+            "enum": [
+              "instances",
+              "instance",
+              "orders",
+              "fills",
+              "positions",
+              "account",
+              "isolation",
+              "runtime",
+              "admissions",
+              "sim_instances"
+            ],
+            "type": "string"
+          },
+          "instance_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "action"
+        ],
+        "type": "object"
+      }
+    },
+    "trading.professional_read": {
+      "agent": "trading-agent",
+      "schema": {
+        "additionalProperties": false,
+        "properties": {
+          "action": {
+            "enum": [
+              "MARKET_QUOTE",
+              "MARKET_DEPTH",
+              "MARKET_KLINES",
+              "MARKET_TRADES",
+              "MARKET_FUNDING",
+              "MARKET_INSTRUMENT",
+              "MARKET_UNIVERSE",
+              "MARKET_CONTEXT",
+              "ACCOUNT_SNAPSHOT",
+              "PORTFOLIO_INSPECT",
+              "POSITION_INSPECT",
+              "ORDER_INSPECT",
+              "FILL_INSPECT",
+              "PNL_INSPECT",
+              "RISK_INSPECT",
+              "RISK_EXPOSURE",
+              "RISK_BUDGET",
+              "RISK_GATES",
+              "STRATEGY_SELECT",
+              "STRATEGY_SPEC",
+              "STRATEGY_LEDGER",
+              "STRATEGY_INSPECT",
+              "STRATEGY_PARAMETERS",
+              "STRATEGY_UNIVERSE",
+              "STRATEGY_SIGNAL_INSPECT",
+              "STRATEGY_PERFORMANCE",
+              "ENTRY_EXPLAIN",
+              "EXIT_EXPLAIN",
+              "TRADE_PLAN",
+              "EXECUTION_STATUS",
+              "MARKET_MONITOR",
+              "ACCOUNT_MONITOR",
+              "POSITION_MONITOR",
+              "ORDER_MONITOR",
+              "STRATEGY_MONITOR",
+              "RISK_MONITOR",
+              "SYSTEM_MONITOR",
+              "MONITOR_ALL",
+              "TRADE_REVIEW",
+              "PERFORMANCE_REVIEW",
+              "INCIDENT_REVIEW",
+              "MEMORY_RECALL",
+              "NEWS_CONTEXT",
+              "MACRO_CONTEXT",
+              "SOCIAL_CONTEXT",
+              "EVENT_CONTEXT",
+              "RUNTIME_INSPECT",
+              "SYSTEMS_STATUS",
+              "SKILL_LIST",
+              "EXECUTION_STATE_INSPECT",
+              "PORTFOLIO_ALLOCATION_PLAN",
+              "STRATEGY_PROMOTION_EVALUATE",
+              "DECISION_MEMORY_STRUCTURED_RECALL",
+              "TWIN_COUNTERFACTUAL",
+              "GOVERNANCE_AUTHORITY_INSPECT",
+              "CLOSURE_STATUS"
+            ],
+            "type": "string"
+          },
+          "parameters": {
+            "type": "object"
+          },
+          "question": {
+            "type": "string"
+          },
+          "request_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "action",
+          "question"
+        ],
+        "type": "object"
+      }
+    },
+    "trading.protection_lifecycle": {
+      "agent": "trading-agent",
+      "schema": {
+        "additionalProperties": false,
+        "properties": {
+          "event_kind": {
+            "maxLength": 64,
+            "type": "string"
+          },
+          "limit": {
+            "maximum": 50,
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "required": [],
+        "type": "object"
+      }
+    },
+    "trading.protection_preview": {
+      "agent": "trading-agent",
+      "schema": {
+        "additionalProperties": false,
+        "properties": {
+          "epoch_digest": {
+            "maxLength": 64,
+            "type": "string"
+          },
+          "main_account_id": {
+            "maxLength": 64,
+            "type": "string"
+          },
+          "main_pos_id": {
+            "maxLength": 64,
+            "type": "string"
+          },
+          "main_position_epoch": {
+            "maxLength": 64,
+            "type": "string"
+          },
+          "main_session_id": {
+            "maxLength": 64,
+            "type": "string"
+          },
+          "option_instrument_id": {
+            "maxLength": 64,
+            "type": "string"
+          },
+          "quantity": {
+            "maximum": 1000,
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "required": [],
+        "type": "object"
+      }
+    },
+    "trading.trade_history": {
+      "agent": "trading-agent",
+      "schema": {
+        "additionalProperties": false,
+        "properties": {
+          "account": {
+            "type": "string"
+          },
+          "account_id": {
+            "type": "string"
+          },
+          "cursor": {
+            "type": "string"
+          },
+          "end_time": {
+            "type": "string"
+          },
+          "instrument": {
+            "type": "string"
+          },
+          "limit": {
+            "type": "integer"
+          },
+          "offset": {
+            "type": "integer"
+          },
+          "since": {
+            "type": "string"
+          },
+          "sort": {
+            "type": "string"
+          },
+          "start_time": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "symbol": {
+            "type": "string"
+          },
+          "until": {
+            "type": "string"
+          }
+        },
+        "required": [],
+        "type": "object"
+      }
+    },
+    "trading.trade_pool_read": {
+      "agent": "trading-agent",
+      "schema": {
+        "additionalProperties": false,
+        "properties": {
+          "group_id": {
+            "type": "string"
+          }
+        },
+        "required": [],
+        "type": "object"
+      }
+    }
+  },
+  "governedActionDeclarations": [
+    "TRADE_PRECHECK",
+    "TRADE_EXECUTE",
+    "TRADE_CANCEL",
+    "POSITION_CLOSE",
+    "POSITION_REDUCE",
+    "ACTION_START",
+    "ACTION_PAUSE",
+    "ACTION_RESUME",
+    "ACTION_STOP",
+    "STRATEGY_RESTART",
+    "PARAMETER_PATCH",
+    "PARAMETER_APPLY",
+    "UNIVERSE_ADD",
+    "UNIVERSE_REMOVE",
+    "STRATEGY_EXECUTION_PERMIT_ISSUE",
+    "STRATEGY_EXECUTION_PERMIT_REVOKE",
+    "POOL_GROUP_CREATE",
+    "POOL_GROUP_UPDATE",
+    "POOL_GROUP_DUPLICATE",
+    "POOL_GROUP_ARCHIVE",
+    "POOL_RULE_SAVE",
+    "POOL_RULE_PUBLISH",
+    "POOL_RULE_EVALUATE",
+    "POOL_MEMBER_FIX",
+    "POOL_MEMBER_UNFIX",
+    "POOL_MEMBER_PAUSE",
+    "POOL_MEMBER_RESUME",
+    "POOL_MEMBER_EXIT",
+    "POOL_MEMBER_REINSTATE",
+    "POOL_BINDING_ADD",
+    "POOL_BINDING_REMOVE",
+    "POOL_ASSET_OUTPUT_PUBLISH",
+    "FUNDING_BUDGET_ALLOCATE",
+    "FUNDING_BUDGET_RELEASE",
+    "FUNDING_BUDGET_CLAIM",
+    "FUNDING_BUDGET_CLAIM_RELEASE",
+    "REVIEW_CREATE",
+    "REVIEW_READ",
+    "REVIEW_LIST",
+    "MEMORY_REVIEWS",
+    "MEMORY_LEDGER",
+    "TWIN_LATEST",
+    "MONITOR_SNAPSHOT",
+    "PLAN_PREVIEW",
+    "PLAN_EXECUTE",
+    "PLAN_STATUS",
+    "RISK_CLOSE_ONLY_SET",
+    "RISK_ENTRY_PERMISSION_CONTROL",
+    "RISK_EMERGENCY_STOP",
+    "RISK_EMERGENCY_STOP_CLEAR",
+    "RISK_EMERGENCY_CLOSE"
+  ],
+  "legacyCoverageRows": [
+    {
+      "id": "ORD-01",
+      "domain": "订单",
+      "action": "已成交订单历史查询",
+      "oldSource": "GET `/api/paw-trading/v1/coin/orders?state=FILLED` → 18989",
+      "oldAgent": "`trading.trade_history`（直连 SG 只读守卫 28903，不经网关）"
+    },
+    {
+      "id": "ORD-02",
+      "domain": "订单",
+      "action": "未成交／挂单查询",
+      "oldSource": "GET `/api/paw-trading/v1/coin/orders`（state=OPEN 分支）",
+      "oldAgent": "`trading.professional_read{action:ORDER_INSPECT}`"
+    },
+    {
+      "id": "ORD-03",
+      "domain": "订单",
+      "action": "成交明细查询",
+      "oldSource": "GET `/api/paw-trading/v1/coin/fills`",
+      "oldAgent": "`FILL_INSPECT` + `trading.fills_probe`"
+    },
+    {
+      "id": "ORD-04",
+      "domain": "订单【实盘】",
+      "action": "实盘下单（结构化订单 + Owner 单次确认）",
+      "oldSource": "POST `/api/paw-agent/v1/conversations/{cid}/manual-live/preview` → POST `.../manual-live/confirm`（前置 POST `/api/v1/paw-agent/manual-live/arm`）",
+      "oldAgent": "**无**（`trading_execute` 只能 PAPER/SIM/REPLAY：`LIVE_ENVIRONMENT_FORBIDDEN`；`PaperVenue` 拒绝 LIVE 域）"
+    },
+    {
+      "id": "ORD-05",
+      "domain": "订单【实盘】",
+      "action": "实盘撤单",
+      "oldSource": "无人工接口（manual-live 只有 preview/confirm/close-preview；19005 的 cancel 属 Paper）",
+      "oldAgent": "`trading_execute{action:TRADE_CANCEL}`（LIVE 被拒）"
+    },
+    {
+      "id": "ORD-06",
+      "domain": "订单",
+      "action": "Paper 下单（正式单一 Paper 账本，Owner 单次确认）",
+      "oldSource": "POST `/api/paw/v1/trading/paper/preview` → POST `/api/paw/v1/trading/paper/orders`（data-proxy 注入服务身份）",
+      "oldAgent": "**无**（`trading_execute` 走内核内 `PaperVenue` 确定性撮合，不写 19005 账本）"
+    },
+    {
+      "id": "ORD-07",
+      "domain": "订单",
+      "action": "Paper 撤单",
+      "oldSource": "19005 有 `POST /api/v1/trading/owner-orders/{client_order_id}/cancel`，**BFF 与页面均未接**",
+      "oldAgent": "无"
+    },
+    {
+      "id": "ORD-08",
+      "domain": "订单【实盘】",
+      "action": "执行中心人工下单入口（受控写入）",
+      "oldSource": "POST `/api/paw-control/v1/manual/preview` → POST `/api/paw-control/v1/manual/command`（`action:SUBMIT`、`confirmation:CONFIRM`、`preview_id`）",
+      "oldAgent": "无（智能体的 `trading_execute` 不走 18987 manual 面）"
+    },
+    {
+      "id": "POS-01",
+      "domain": "持仓",
+      "action": "实盘持仓查询",
+      "oldSource": "GET `/api/paw-trading/v1/coin/positions`",
+      "oldAgent": "`trading.professional_read{POSITION_INSPECT}`"
+    },
+    {
+      "id": "POS-02",
+      "domain": "持仓",
+      "action": "Paper 持仓查询",
+      "oldSource": "GET `/api/paw/v1/trading/paper/positions`（data-proxy，正式账本）；GET `/api/paw-trading/v1/strategy-center/instances/{id}/paper-ledger`",
+      "oldAgent": "`trading.paper_read{action:positions}` → 19005 `/v1/positions`（原生 runtime，非正式账本）"
+    },
+    {
+      "id": "POS-03",
+      "domain": "持仓【实盘】",
+      "action": "平仓（整仓，仅减仓）",
+      "oldSource": "POST `.../manual-live/close-preview`（+ `recovery-close-preview`）→ confirm",
+      "oldAgent": "`trading_execute{POSITION_CLOSE}`（LIVE 被拒）"
+    },
+    {
+      "id": "POS-04",
+      "domain": "持仓【实盘】",
+      "action": "减仓（reduce-only）",
+      "oldSource": "同 POS-03（body `reduce_only=true`）",
+      "oldAgent": "`trading_execute{POSITION_REDUCE}`（LIVE 被拒）"
+    },
+    {
+      "id": "POS-05",
+      "domain": "持仓",
+      "action": "紧急平仓（风控动作）",
+      "oldSource": "无人工接口",
+      "oldAgent": "`trading_risk_control{RISK_EMERGENCY_CLOSE}` → `engine.emergency_reduce_only()`（**只作用于本地内核**）"
+    },
+    {
+      "id": "CAP-01",
+      "domain": "资金分配",
+      "action": "资金分配上限／预留查询",
+      "oldSource": "GET `/api/paw-trading/v1/governance/capital`（网关→18987）",
+      "oldAgent": "`trading.professional_read{GOVERNANCE_AUTHORITY_INSPECT}`；`trading_funding` 写后回读"
+    },
+    {
+      "id": "CAP-02",
+      "domain": "资金分配",
+      "action": "设置／下调分配上限",
+      "oldSource": "18987 `POST /v1/governance/preview` + `POST /v1/governance/command`（`CAPITAL_PATCH`）——**页面无任何入口**",
+      "oldAgent": "`trading_funding{FUNDING_BUDGET_ALLOCATE／FUNDING_BUDGET_RELEASE}`"
+    },
+    {
+      "id": "CAP-03",
+      "domain": "资金分配",
+      "action": "预留／释放预留",
+      "oldSource": "同上（`CAPITAL_PATCH` 的 reservation 语义）——页面无入口",
+      "oldAgent": "`FUNDING_BUDGET_CLAIM／FUNDING_BUDGET_CLAIM_RELEASE`"
+    },
+    {
+      "id": "CAP-04",
+      "domain": "资金分配",
+      "action": "策略执行资金模式（execution policy）",
+      "oldSource": "18987 `GET/POST /v1/strategy-execution-policy`（BFF 允许 `/api/paw-strategy-control`… 实为独立前缀 `/api/paw-strategy-policy`）——**页面无入口，智能体也无 action**",
+      "oldAgent": "无"
+    },
+    {
+      "id": "RSK-01",
+      "domain": "风控",
+      "action": "风控限额／敞口查询",
+      "oldSource": "GET `/api/paw-trading/v1/coin/risk`；GET `/api/paw-trading/v1/governance/risk`",
+      "oldAgent": "`RISK_INSPECT／RISK_EXPOSURE／RISK_BUDGET`（`trading.professional_read`）"
+    },
+    {
+      "id": "RSK-02",
+      "domain": "风控",
+      "action": "风控闸门状态查询（gate／killswitch／EXIT_ONLY）",
+      "oldSource": "GET `/api/paw-coin-control/v1/coin/gate`、`/killswitch`、`/operating`",
+      "oldAgent": "无（`RISK_GATES` 读的是 Atlas risk，不是 coin-authority 闸门）"
+    },
+    {
+      "id": "RSK-03",
+      "domain": "风控",
+      "action": "只减仓开关",
+      "oldSource": "无人工界面；正式侧亦无 close-only 写口（Atlas 侧未暴露）",
+      "oldAgent": "`trading_risk_control{RISK_CLOSE_ONLY_SET}` → `engine.set_close_only()`"
+    },
+    {
+      "id": "RSK-04",
+      "domain": "风控",
+      "action": "开仓许可开关",
+      "oldSource": "无",
+      "oldAgent": "`trading_risk_control{RISK_ENTRY_PERMISSION_CONTROL}`"
+    },
+    {
+      "id": "RSK-05",
+      "domain": "风控",
+      "action": "紧急停止／解除",
+      "oldSource": "无人工按钮",
+      "oldAgent": "`RISK_EMERGENCY_STOP／RISK_EMERGENCY_STOP_CLEAR`（本地 kernel）"
+    },
+    {
+      "id": "RSK-06",
+      "domain": "风控",
+      "action": "EXIT_ONLY 运行模式设置",
+      "oldSource": "POST `/api/paw-coin-control/v1/coin/operating`（存在；**页面无按钮**）",
+      "oldAgent": "无"
+    },
+    {
+      "id": "STR-01",
+      "domain": "策略运营",
+      "action": "策略实例清单／状态／验证读",
+      "oldSource": "GET `/api/paw-trading/v1/strategy-center`、`/instances/{id}/verification`",
+      "oldAgent": "`STRATEGY_SELECT／STRATEGY_SPEC／STRATEGY_INSPECT`"
+    },
+    {
+      "id": "STR-02",
+      "domain": "策略运营",
+      "action": "策略参数／宇宙读取",
+      "oldSource": "GET `/api/paw-trading/v1/coin/strategy/parameters`、`/v1/coin/strategy/runtime`",
+      "oldAgent": "`STRATEGY_PARAMETERS／STRATEGY_UNIVERSE`"
+    },
+    {
+      "id": "STR-03",
+      "domain": "策略运营",
+      "action": "启动／暂停／恢复／停止（正式动作面）",
+      "oldSource": "POST `/api/paw-strategy-control/preview` → `/command`（`confirm.preview_id`）→ `GET /history`",
+      "oldAgent": "`trading_strategy_control{STRATEGY_START/PAUSE/RESUME/STOP}` → `PaperAuthority`（19005 describe→pause/resume/retire）"
+    },
+    {
+      "id": "STR-04",
+      "domain": "策略运营",
+      "action": "重启策略",
+      "oldSource": "POST `/api/paw-strategy-control/preview`+`/command`（op=RESTART）",
+      "oldAgent": "`trading_strategy_control{STRATEGY_RESTART}` → 18987 同一动作面"
+    },
+    {
+      "id": "STR-05",
+      "domain": "策略运营",
+      "action": "保存参数（配置层）",
+      "oldSource": "同上（op=PARAMETER_PATCH）",
+      "oldAgent": "`PARAMETER_PATCH`"
+    },
+    {
+      "id": "STR-06",
+      "domain": "策略运营",
+      "action": "应用参数（运行层）",
+      "oldSource": "同上（op=PARAMETER_APPLY）",
+      "oldAgent": "`PARAMETER_APPLY`"
+    },
+    {
+      "id": "STR-07",
+      "domain": "策略运营",
+      "action": "增加／移除标的",
+      "oldSource": "同上（op=UNIVERSE_ADD／UNIVERSE_REMOVE）",
+      "oldAgent": "`UNIVERSE_ADD／UNIVERSE_REMOVE`"
+    },
+    {
+      "id": "STR-08",
+      "domain": "策略运营",
+      "action": "Paper 原生实例启动／暂停／恢复／停止",
+      "oldSource": "POST `/api/paw-strategy-control/native-paper/instances/{id}/{start,pause,resume,stop}` + `GET .../operations/{oid}` 查回",
+      "oldAgent": "`trading_strategy_control{START/PAUSE/RESUME/STOP}` → 19005 `describe/pause/resume/retire`（**无 start**，`STOP` 映射 retire）"
+    },
+    {
+      "id": "STR-09",
+      "domain": "策略运营",
+      "action": "Coin 策略运行控制（coin-authority）",
+      "oldSource": "POST `/api/paw-coin-control/v1/coin/strategies/{id}/{start,stop,pause,resume,recover}`",
+      "oldAgent": "无"
+    },
+    {
+      "id": "STR-10",
+      "domain": "策略运营",
+      "action": "策略包导入（注册）",
+      "oldSource": "POST `/api/paw-strategy-control/import/{preview,confirm,cancel}`（→ Telegram Owner donor `:8790`）",
+      "oldAgent": "无"
+    },
+    {
+      "id": "POOL-01",
+      "domain": "交易池",
+      "action": "池快照／分组／成员／规则版本查询",
+      "oldSource": "GET `/api/paw-trade-pool/snapshot`、`/groups`、`/events`、`/groups/{id}/rules`",
+      "oldAgent": "`trading.trade_pool_read`（snapshot+consumers+native-consumers）；`trading_trade_pool` 每次写后 readback"
+    },
+    {
+      "id": "POOL-02",
+      "domain": "交易池",
+      "action": "写授权能力自证",
+      "oldSource": "GET `/api/paw-trade-pool/session/authz`",
+      "oldAgent": "无"
+    },
+    {
+      "id": "POOL-03",
+      "domain": "交易池",
+      "action": "消费者订阅名单查询",
+      "oldSource": "GET `/api/paw-trade-pool/consumers`、`/native-consumers`",
+      "oldAgent": "`trading.trade_pool_read` 覆盖"
+    },
+    {
+      "id": "POOL-04",
+      "domain": "交易池",
+      "action": "新建分组",
+      "oldSource": "POST `/api/paw-trade-pool/groups`",
+      "oldAgent": "`trading_trade_pool{POOL_GROUP_CREATE}`"
+    },
+    {
+      "id": "POOL-05",
+      "domain": "交易池",
+      "action": "修改分组（名称／目标账户／市场范围／消费者）",
+      "oldSource": "PATCH `/api/paw-trade-pool/groups/{id}`",
+      "oldAgent": "`POOL_GROUP_UPDATE`"
+    },
+    {
+      "id": "POOL-06",
+      "domain": "交易池",
+      "action": "复制／归档恢复分组",
+      "oldSource": "POST `/groups/{id}/duplicate`、`/groups/{id}/archive`",
+      "oldAgent": "`POOL_GROUP_DUPLICATE／POOL_GROUP_ARCHIVE`"
+    },
+    {
+      "id": "POOL-07",
+      "domain": "交易池",
+      "action": "规则草稿保存／发布／试跑评估",
+      "oldSource": "POST `/groups/{id}/rule`（`publish:false`）、`POST /groups/{id}/rule/{rid}/publish`、`POST /groups/{id}/evaluate`",
+      "oldAgent": "`POOL_RULE_SAVE／POOL_RULE_PUBLISH／POOL_RULE_EVALUATE`"
+    },
+    {
+      "id": "POOL-08",
+      "domain": "交易池",
+      "action": "成员人工固定／取消固定",
+      "oldSource": "POST `/api/paw-trade-pool/members/fix`、`/members/unfix`",
+      "oldAgent": "`POOL_MEMBER_FIX／POOL_MEMBER_UNFIX`"
+    },
+    {
+      "id": "POOL-09",
+      "domain": "交易池",
+      "action": "成员暂停／恢复／退出／恢复资格",
+      "oldSource": "POST `/members/{key}/{pause,resume,exit,reinstate}`",
+      "oldAgent": "`POOL_MEMBER_PAUSE／RESUME／EXIT／REINSTATE`"
+    },
+    {
+      "id": "POOL-10",
+      "domain": "交易池",
+      "action": "资产绑定增删与回读核验",
+      "oldSource": "POST `/groups/{id}/bindings`、DELETE `.../bindings/{bid}`、POST `.../bindings/{bid}/verify`",
+      "oldAgent": "`POOL_BINDING_ADD／POOL_BINDING_REMOVE`（`verify` 为字段，无独立 action）"
+    },
+    {
+      "id": "POOL-11",
+      "domain": "交易池",
+      "action": "可信资产输出发布",
+      "oldSource": "POST `/groups/{id}/asset-outputs`（`{binding_id,host_output}`）",
+      "oldAgent": "`POOL_ASSET_OUTPUT_PUBLISH`（字段名已对齐 `host_output`）"
+    },
+    {
+      "id": "POOL-12",
+      "domain": "交易池",
+      "action": "成员可恢复隔离／恢复",
+      "oldSource": "POST `/members/{key}/quarantine`、`/members/{key}/restore`",
+      "oldAgent": "无"
+    },
+    {
+      "id": "POOL-13",
+      "domain": "交易池",
+      "action": "旧锚点迁移／目录摄取",
+      "oldSource": "POST `/api/paw-trade-pool/migrate`、`/catalog/ingest`",
+      "oldAgent": "无"
+    },
+    {
+      "id": "RES-01",
+      "domain": "研究",
+      "action": "研究工作区／线程读取",
+      "oldSource": "GET `/api/paw-research/v1/research/workspace`、`/v1/protocol/workspace`",
+      "oldAgent": "无（智能体只能拿到 `review` 的产品投影）"
+    },
+    {
+      "id": "RES-02",
+      "domain": "研究",
+      "action": "研究进入／起草（enter／draft）",
+      "oldSource": "POST `/v1/research/enter`、`/v1/research/draft`",
+      "oldAgent": "`trading.research_orchestrate{enter,draft}`（兼容路径）"
+    },
+    {
+      "id": "RES-03",
+      "domain": "研究",
+      "action": "假设登记／规格封存",
+      "oldSource": "POST `/v1/protocol/hypotheses`、`/v1/protocol/specs/seal`",
+      "oldAgent": "无（`seal-and-run` 是另一条兼容链，不含 hypothesis/spec）"
+    },
+    {
+      "id": "RES-04",
+      "domain": "研究",
+      "action": "发起运行／重试／精确重放／下结论",
+      "oldSource": "POST `/v1/protocol/runs`、`/runs/{id}/retry`、`/exact-replay`、`/conclude`",
+      "oldAgent": "无（`research_orchestrate` 只到 validate/review）"
+    },
+    {
+      "id": "RES-05",
+      "domain": "研究",
+      "action": "运行证据解释",
+      "oldSource": "POST `/v1/research/runs/{id}/explain`",
+      "oldAgent": "无（`review` 只读产品投影）"
+    },
+    {
+      "id": "RES-06",
+      "domain": "研究",
+      "action": "TwinRun／研究决策／反馈采集",
+      "oldSource": "POST `/api/paw-research/v1/action`（`action: twin_run／research_decision／collect_feedback`）",
+      "oldAgent": "`research_orchestrate{prepare,propose,validate,review}`（**不同方法链**：走 `/v1/research/agent/*`）"
+    },
+    {
+      "id": "RES-07",
+      "domain": "研究",
+      "action": "仿真准入查询",
+      "oldSource": "GET `/api/paw-research/v1/simulation/admissions`、`/instances`",
+      "oldAgent": "`trading.paper_read{admissions,sim_instances}`"
+    },
+    {
+      "id": "RES-08",
+      "domain": "研究",
+      "action": "仿真准入申请／实例绑定／快照／运行周期",
+      "oldSource": "POST `/api/paw-research/v1/simulation/admissions`、`/instances`、`/instances/{id}/resolve-binding`、`/snapshot`、`/runtime-cycle`",
+      "oldAgent": "无（`paper_read` 只读）"
+    },
+    {
+      "id": "MON-01",
+      "domain": "监控",
+      "action": "系统监控快照／KPI／资源",
+      "oldSource": "GET `/api/chatgpt/v1/paw/snapshot`、`/monitoring/snapshot`、`/monitoring/resources`",
+      "oldAgent": "`MONITOR_ALL／SYSTEM_MONITOR`（**不同来源**：Atlas 监控动作，不是 monitor 服务）"
+    },
+    {
+      "id": "MON-02",
+      "domain": "监控",
+      "action": "任务列表／详情／事件／日志",
+      "oldSource": "GET `/tasks`、`/tasks/{id}`、`/tasks/{id}/events`、`/tasks/{id}/logs`",
+      "oldAgent": "无"
+    },
+    {
+      "id": "MON-03",
+      "domain": "监控",
+      "action": "任务控制（暂停／继续／重试／终止）",
+      "oldSource": "POST `/api/chatgpt/v1/paw/tasks/{id}/control`",
+      "oldAgent": "无"
+    },
+    {
+      "id": "MON-04",
+      "domain": "监控",
+      "action": "NeedMe 事项解决",
+      "oldSource": "POST `/needme/{mission_id}/{need_id}/resolve`、`/needs/{need_id}/resolve`",
+      "oldAgent": "无"
+    },
+    {
+      "id": "MON-05",
+      "domain": "监控",
+      "action": "事故 ACK",
+      "oldSource": "POST `/monitoring/incidents/{id}/ack`（**页面无按钮**）",
+      "oldAgent": "无"
+    },
+    {
+      "id": "MON-06",
+      "domain": "监控",
+      "action": "Owner Action 处理",
+      "oldSource": "POST `/owner-actions/{id}/resolve`（+ GET preview）",
+      "oldAgent": "无"
+    },
+    {
+      "id": "MON-07",
+      "domain": "监控",
+      "action": "交易监控一轮（市场／账户／持仓／订单／策略／风险）",
+      "oldSource": "GET `/api/paw-trading/v1/coin/execution-health`（人侧近义）",
+      "oldAgent": "`MARKET_MONITOR／ACCOUNT_MONITOR／POSITION_MONITOR／ORDER_MONITOR／STRATEGY_MONITOR／RISK_MONITOR／MONITOR_ALL`"
+    },
+    {
+      "id": "REV-01",
+      "domain": "复盘",
+      "action": "交易片段（episodes）与归因读",
+      "oldSource": "GET `/api/paw-trading/v1/episodes?world=coin`、`/v1/coin/attribution`",
+      "oldAgent": "`TRADE_REVIEW`（`trading.professional_read`）"
+    },
+    {
+      "id": "REV-02",
+      "domain": "复盘",
+      "action": "策略绩效复盘",
+      "oldSource": "GET `/v1/coin/strategy/overview`、`/strategy/ranking`、`/strategy-center`",
+      "oldAgent": "`PERFORMANCE_REVIEW`"
+    },
+    {
+      "id": "REV-03",
+      "domain": "复盘",
+      "action": "事件复盘（incident review）",
+      "oldSource": "无人工写入（页面只读治理事件）",
+      "oldAgent": "`INCIDENT_REVIEW`（只读计算，不落库）"
+    },
+    {
+      "id": "REV-04",
+      "domain": "复盘",
+      "action": "复盘结论写入记忆",
+      "oldSource": "无人工接口（Owner 本地 CLI 之外无 HTTP 写口）",
+      "oldAgent": "无（`MEMORY_PROPOSE` 不在只读面，governed 面**无** memory 工具）"
+    },
+    {
+      "id": "TWN-01",
+      "domain": "Twin",
+      "action": "孪生能力／最新推演／快照／校准读",
+      "oldSource": "GET `/api/paw-trading/v1/evidence/twin-snapshot`、`/v1/twin/*`",
+      "oldAgent": "`TWIN_COUNTERFACTUAL`（本地反事实计算，**不是**读已有推演）"
+    },
+    {
+      "id": "TWN-02",
+      "domain": "Twin",
+      "action": "发起孪生推演（twin_run）",
+      "oldSource": "POST `/api/paw-research/v1/action`（`action:twin_run`）",
+      "oldAgent": "无"
+    },
+    {
+      "id": "TWN-03",
+      "domain": "Twin",
+      "action": "现实反馈／校准写入",
+      "oldSource": "无人工接口",
+      "oldAgent": "无"
+    },
+    {
+      "id": "INT-01",
+      "domain": "交易智能",
+      "action": "情报收件箱／外部 AI 解读读",
+      "oldSource": "GET `/api/paw-trading/v1/intelligence/inbox`、`/grok`",
+      "oldAgent": "`NEWS_CONTEXT／MACRO_CONTEXT／SOCIAL_CONTEXT／EVENT_CONTEXT`（**不同来源**：Atlas external provider）"
+    },
+    {
+      "id": "INT-02",
+      "domain": "交易智能",
+      "action": "Coin 上下文／DDC／乾坤镜状态读",
+      "oldSource": "GET `/v1/intelligence/coin-context`、`/ddc`、`/qkj`",
+      "oldAgent": "`MARKET_CONTEXT`（覆盖部分，不含 DDC／乾坤镜）"
+    },
+    {
+      "id": "INT-03",
+      "domain": "交易智能",
+      "action": "乾坤镜 lens 面板读",
+      "oldSource": "GET `/v1/intelligence/qiankun-lens?instrument_id=…`；`/api/paw-research/qiankun/{stats,cases,events,…}`",
+      "oldAgent": "无"
+    },
+    {
+      "id": "INT-04",
+      "domain": "交易智能",
+      "action": "研究快照刷新（crypto／stock／futures）",
+      "oldSource": "POST `/api/paw-research/qiankun/refresh/{kind}`",
+      "oldAgent": "无"
+    },
+    {
+      "id": "INT-05",
+      "domain": "交易智能",
+      "action": "情报事件处置／采纳",
+      "oldSource": "无人工接口",
+      "oldAgent": "无"
+    },
+    {
+      "id": "MEM-01",
+      "domain": "记忆",
+      "action": "权威记忆状态／片段／召回凭据读",
+      "oldSource": "GET `/api/paw-trading/v1/agent/memory?symbol=`",
+      "oldAgent": "`MEMORY_RECALL`、`DECISION_MEMORY_STRUCTURED_RECALL`"
+    },
+    {
+      "id": "MEM-02",
+      "domain": "记忆",
+      "action": "审核台账读",
+      "oldSource": "GET `/api/paw-trading/v1/memory/reviews?limit=20`",
+      "oldAgent": "无（`MEMORY_REVIEW` 在只读面 `UNAVAILABLE`）"
+    },
+    {
+      "id": "MEM-03",
+      "domain": "记忆",
+      "action": "记忆候选提案",
+      "oldSource": "无 HTTP 写口（Owner 本地 CLI）",
+      "oldAgent": "`MEMORY_PROPOSE` 仅有 runner，**未暴露**为工具；governed 面无 memory 工具"
+    },
+    {
+      "id": "MEM-04",
+      "domain": "记忆",
+      "action": "候选采纳／拒绝（写入 canonical）",
+      "oldSource": "无 HTTP 写口（本地 CLI）",
+      "oldAgent": "无"
+    },
+    {
+      "id": "MEM-05",
+      "domain": "记忆",
+      "action": "记忆可运维性自检",
+      "oldSource": "无对应人工接口",
+      "oldAgent": "`MEMORY_OPERABILITY`（未暴露为工具，仅内核）"
+    },
+    {
+      "id": "MIS-01",
+      "domain": "组合任务",
+      "action": "卡片／执行／任务状态读",
+      "oldSource": "GET `/api/paw/v1/cards`、`/cards/{id}`、`/executions/{mission_id}`",
+      "oldAgent": "无（card/nexus 是另一个包）"
+    },
+    {
+      "id": "MIS-02",
+      "domain": "组合任务",
+      "action": "卡片执行提交（Owner 原文）",
+      "oldSource": "POST `/api/paw/v1/cards/{id}/execution/submit`",
+      "oldAgent": "无"
+    },
+    {
+      "id": "MIS-03",
+      "domain": "组合任务",
+      "action": "卡片执行目标／任务控制／NeedMe 解决",
+      "oldSource": "POST `/cards/{id}/execution/goal/action`、`/tasks/{task_id}/{action}`、`/needme/{need_id}/resolve`、`/closure/sync`、`/authority-binding`",
+      "oldAgent": "无"
+    },
+    {
+      "id": "MIS-04",
+      "domain": "组合任务",
+      "action": "编排（组合分析任务）",
+      "oldSource": "POST `/api/paw-agent/v1/orchestrate`",
+      "oldAgent": "无独立工具（由桥内部编排，不进工具面）"
+    },
+    {
+      "id": "MIS-05",
+      "domain": "组合任务",
+      "action": "组合资金分配计划",
+      "oldSource": "无人工接口",
+      "oldAgent": "`PORTFOLIO_ALLOCATION_PLAN`（纯本地计算，不写运行时）"
+    },
+    {
+      "id": "MIS-06",
+      "domain": "组合任务",
+      "action": "交易会话内受治理确认并执行",
+      "oldSource": "POST `/api/v1/paw-agent/governed/arm` → `/api/paw-agent/v1/governed/confirm` → `/governed/execute`",
+      "oldAgent": "同一链路的另一端（工具拒绝时落 pending）"
+    }
+  ],
+  "limitations": [
+    "Old Mac offline; uncommitted or deleted/unreachable worktrees not proven recovered.",
+    "Divergent blobs require semantic review; never replace current authoritative modules with whole historical branches.",
+    "Governed writes retained in original business service; no write permission granted by this census."
+  ]
+}

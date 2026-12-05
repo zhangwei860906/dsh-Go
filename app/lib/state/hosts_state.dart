@@ -19,7 +19,8 @@ import '../remote/ssh/ssh_transport.dart';
 import 'sessions_state.dart';
 import 'read_list_epoch.dart';
 
-export '../remote/link_status.dart' show HostLinkStatus, HostLinkPhase, HostLinkStep, HostLinkError, HostLinkErrorKind;
+export '../remote/link_status.dart'
+    show HostLinkStatus, HostLinkPhase, HostLinkStep, HostLinkError, HostLinkErrorKind, RelayPath;
 export '../remote/ssh/ssh_transport.dart' show PresentedHostKey;
 export '../remote/relay/relay_backend.dart' show RelayHost, RelayTrust, RelayUser;
 export '../remote/ssh/ssh_host_config.dart';
@@ -315,10 +316,72 @@ final remoteCompactHistoryProvider = NotifierProvider<RemoteCompactHistoryContro
   RemoteCompactHistoryController.new,
 );
 
+/// The last transport each DSH Remote host was actually reached through (LAN,
+/// P2P, direct, TURN, relay). Kept per host so the host row can still say how
+/// the connection travelled after an app restart, when the live link has no
+/// measurement yet.
+class RelayPathStore extends Notifier<Map<String, RelayPath>> {
+  static const prefsKey = 'remote_relay_paths';
+  late Future<void> _loaded;
+
+  @override
+  Map<String, RelayPath> build() {
+    _loaded = _load();
+    return const {};
+  }
+
+  Future<void> get ready => _loaded;
+
+  Future<void> _load() async {
+    final paths = <String, RelayPath>{};
+    try {
+      final raw = (await SharedPreferences.getInstance()).getString(prefsKey);
+      if (raw != null) {
+        final decoded = jsonDecode(raw);
+        if (decoded is Map) {
+          decoded.forEach((key, value) {
+            if (key is! String || value is! String) return;
+            final path = RelayPath.values.asNameMap()[value];
+            if (path != null) paths[key] = path;
+          });
+        }
+      }
+    } catch (_) {
+      // No preferences backend (tests) or a corrupt entry: nothing recorded.
+    }
+    // A connection may have recorded a path while the stored map was read;
+    // the live one is newer.
+    if (ref.mounted) state = Map.unmodifiable({...paths, ...state});
+  }
+
+  RelayPath? pathFor(String hostId) => state[hostId];
+
+  /// Records [path] for [hostId]; the in-memory map updates before the write.
+  Future<void> record(String hostId, RelayPath path) async {
+    if (state[hostId] == path) return;
+    state = Map.unmodifiable({...state, hostId: path});
+    // Writes wait for the stored map, so an early connection can't clobber
+    // the paths of hosts it has not met this launch.
+    await _loaded;
+    if (!ref.mounted) return;
+    final next = state;
+    try {
+      await (await SharedPreferences.getInstance()).setString(
+        prefsKey,
+        jsonEncode({for (final entry in next.entries) entry.key: entry.value.name}),
+      );
+    } catch (_) {}
+  }
+}
+
+final relayPathProvider = NotifierProvider<RelayPathStore, Map<String, RelayPath>>(RelayPathStore.new);
+
 /// Which host the chat, session list and new chats use. Persisted.
 class ActiveHostController extends Notifier<HostRef> {
   static const prefsKey = 'active_host';
   bool _touched = false;
+  HostRef? _startupHost;
+  bool _startupTaken = false;
   late Future<void> _loaded;
 
   @override
@@ -334,13 +397,24 @@ class ActiveHostController extends Notifier<HostRef> {
   /// preference or an earlier explicit selection.
   Future<void> get ready => _loaded;
 
+  /// The remote host this launch restored, once; null when the launch started
+  /// on 本机 or auto-connect was off.
+  HostRef? takeStartupHost() {
+    if (_startupTaken) return null;
+    _startupTaken = true;
+    return _startupHost;
+  }
+
   Future<void> _restore() async {
     final owner = ref;
     try {
       final prefs = await SharedPreferences.getInstance();
       final restored = HostRef.decode(prefs.getString(prefsKey));
       final autoConnect = prefs.getBool(RemoteAutoConnectController.prefsKey) ?? true;
-      if (!_touched && owner.mounted && autoConnect) state = restored;
+      if (!_touched && owner.mounted && autoConnect) {
+        _startupHost = restored.isLocal ? null : restored;
+        state = restored;
+      }
     } catch (_) {
       // No preferences backend (tests): stay on 本机.
     }
@@ -359,6 +433,16 @@ class ActiveHostController extends Notifier<HostRef> {
           .then((prefs) => prefs.setString(prefsKey, host.encode()))
           .catchError((_) => false),
     );
+  }
+
+  /// Cold-start reconciliation: enter 本机 once without writing it as the saved
+  /// host. The restored remote host stays in the list and in [prefsKey], so
+  /// the next launch tries it again and picking it now still works.
+  void fallbackToLocal() {
+    _touched = true;
+    if (state.isLocal) return;
+    state = HostRef.local;
+    ref.read(currentSessionProvider.notifier).select(null);
   }
 
   /// Hosts matching [gone] no longer exist (a deleted SSH host, a signed-out
@@ -532,7 +616,7 @@ class RelayAccountState {
     this.loggingIn = false,
     this.loginUrl,
     this.refreshing = false,
-    this.hostsFailed = false,
+    this.hostListFailure,
     this.error,
   });
 
@@ -550,11 +634,11 @@ class RelayAccountState {
   final Uri? loginUrl;
   final bool refreshing;
 
-  /// The last host listing failed: [hosts] is stale, or empty without
-  /// meaning "no hosts".
-  final bool hostsFailed;
+  /// Why the last host listing failed, without server or credential details.
+  final HostLinkDiagnosticCode? hostListFailure;
   final String? error;
 
+  bool get hostsFailed => hostListFailure != null;
   bool get signedIn => user != null;
 
   RelayHost? hostById(String id) {
@@ -571,7 +655,7 @@ class RelayAccountState {
     bool? loggingIn,
     Uri? Function()? loginUrl,
     bool? refreshing,
-    bool? hostsFailed,
+    HostLinkDiagnosticCode? Function()? hostListFailure,
     String? Function()? error,
   }) => RelayAccountState(
     available: available,
@@ -582,7 +666,7 @@ class RelayAccountState {
     loggingIn: loggingIn ?? this.loggingIn,
     loginUrl: loginUrl != null ? loginUrl() : this.loginUrl,
     refreshing: refreshing ?? this.refreshing,
-    hostsFailed: hostsFailed ?? this.hostsFailed,
+    hostListFailure: hostListFailure == null ? this.hostListFailure : hostListFailure(),
     error: error != null ? error() : this.error,
   );
 }
@@ -601,20 +685,19 @@ class RelayAccountController extends AsyncNotifier<RelayAccountState> {
     ref.onDispose(_cancelPendingLogin);
     final base = RelayAccountState(available: backend.available, server: backend.serverLabel);
     if (!backend.available) return base;
-    final RelayUser? user;
-    try {
-      user = await backend.currentUser();
-    } catch (_) {
-      // Unreadable credentials (or no Keystore, in tests): signed out.
-      return base;
-    }
+    // A temporarily unreadable account is an error, not evidence of logout.
+    // Keep it retryable without discarding credentials or changing the host.
+    final user = await backend.currentUser();
     if (user == null) return base.copyWith(providers: await _loginProviders(backend));
     try {
       return base.copyWith(user: () => user, hosts: await backend.listHosts());
-    } catch (_) {
-      return base.copyWith(user: () => user, hostsFailed: true);
+    } catch (error) {
+      return base.copyWith(user: () => user, hostListFailure: () => _directoryFailure(error));
     }
   }
+
+  static HostLinkDiagnosticCode _directoryFailure(Object error) =>
+      (error is HostLinkError ? error.diagnosticCode : null) ?? HostLinkDiagnosticCode.unknown;
 
   RelayAccountState get _now => state.value ?? const RelayAccountState();
 
@@ -629,7 +712,14 @@ class RelayAccountController extends AsyncNotifier<RelayAccountState> {
 
   Future<void> _signedOut(int epoch, RelayBackend backend) async {
     state = AsyncData(
-      _now.copyWith(user: () => null, hosts: const [], loggingIn: false, loginUrl: () => null, refreshing: false),
+      _now.copyWith(
+        user: () => null,
+        hosts: const [],
+        hostListFailure: () => null,
+        loggingIn: false,
+        loginUrl: () => null,
+        refreshing: false,
+      ),
     );
     final providers = await _loginProviders(backend);
     if (_isCurrent(epoch, backend)) state = AsyncData(_now.copyWith(providers: providers));
@@ -671,14 +761,20 @@ class RelayAccountController extends AsyncNotifier<RelayAccountState> {
       }
       final user = await session.completed;
       if (!_isCurrent(epoch, backend)) return;
-      var failed = false;
-      final hosts = await backend.listHosts(refresh: true).catchError((Object _) {
-        failed = true;
+      HostLinkDiagnosticCode? failure;
+      final hosts = await backend.listHosts(refresh: true).catchError((Object error) {
+        failure = _directoryFailure(error);
         return const <RelayHost>[];
       });
       if (!_isCurrent(epoch, backend)) return;
       state = AsyncData(
-        _now.copyWith(user: () => user, hosts: hosts, hostsFailed: failed, loggingIn: false, loginUrl: () => null),
+        _now.copyWith(
+          user: () => user,
+          hosts: hosts,
+          hostListFailure: () => failure,
+          loggingIn: false,
+          loginUrl: () => null,
+        ),
       );
     } catch (e) {
       if (!_isCurrent(epoch, backend)) return;
@@ -733,11 +829,13 @@ class RelayAccountController extends AsyncNotifier<RelayAccountState> {
     try {
       final hosts = await backend.listHosts(refresh: true);
       if (!_isCurrent(epoch, backend)) return;
-      state = AsyncData(_now.copyWith(hosts: hosts, hostsFailed: false, refreshing: false, error: () => null));
-    } catch (_) {
+      state = AsyncData(_now.copyWith(hosts: hosts, hostListFailure: () => null, refreshing: false, error: () => null));
+    } catch (error) {
       if (!_isCurrent(epoch, backend)) return;
       await recheck();
-      if (_isCurrent(epoch, backend)) state = AsyncData(_now.copyWith(refreshing: false, hostsFailed: true));
+      if (_isCurrent(epoch, backend) && _now.signedIn) {
+        state = AsyncData(_now.copyWith(refreshing: false, hostListFailure: () => _directoryFailure(error)));
+      }
     }
   }
 }

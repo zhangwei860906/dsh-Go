@@ -43,6 +43,18 @@ class _Harness {
 }
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  test('workbench link carries one exact hash route and nothing else', () {
+    final links = AppLinks();
+    addTearDown(links.dispose);
+    links.add(Uri.parse('dshgopaw://paw/workbench?route=%23%2Fprojects'));
+    expect(links.pawWorkbenchRequested.value, '#/projects');
+    links.add(Uri.parse('dshgopaw://paw/workbench'));
+    expect(links.pawWorkbenchRequested.value, '#/produce');
+    links.add(Uri.parse('dshgopaw://paw/workbench?route=javascript%3Aalert(1)'));
+    expect(links.pawWorkbenchRequested.value, '#/produce');
+    expect(AppLinks.isPawWorkbenchLink(Uri.parse('dshgopaw://paw/agent')), isFalse);
+  });
   group('AppLinks', () {
     testWidgets('says ready and holds the cold-start link for the first listener, once', (tester) async {
       final calls = <String>[];
@@ -66,6 +78,27 @@ void main() {
       await tester.pump();
       expect(first.last.host, 'forum');
       expect(second.single.path, '/auth');
+    });
+
+    testWidgets('holds the PAW agent entry (restore or new chat) before DSH is ready', (tester) async {
+      _fakeNative(tester, []);
+      final links = AppLinks();
+      addTearDown(links.dispose);
+      await _nativeSends(tester, {'uri': 'dshgopaw://paw/agent'});
+      expect(links.pawAgentRequested.value, isTrue);
+      expect(links.pawAgentNewChatRequested.value, isFalse);
+      links.pawAgentRequested.value = false;
+      await _nativeSends(tester, {'uri': 'dshgopaw://paw/agent?new=1'});
+      expect(links.pawAgentRequested.value, isTrue);
+      expect(links.pawAgentNewChatRequested.value, isTrue);
+      links.pawAgentRequested.value = false;
+      final other = <Uri>[];
+      links.links.listen(other.add);
+      // Not the agent's own entry: a foreign query must not open it.
+      await _nativeSends(tester, {'uri': 'dshgopaw://paw/agent?trade=true'});
+      await tester.pump();
+      expect(links.pawAgentRequested.value, isFalse);
+      expect(other, [Uri.parse('dshgopaw://paw/agent?trade=true')]);
     });
 
     testWidgets('maps files and unreadable files', (tester) async {

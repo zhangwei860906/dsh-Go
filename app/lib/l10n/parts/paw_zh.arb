@@ -1,0 +1,99 @@
+{
+  "pawBackUnavailable": "暂时无法读取页面历史。可以重试返回，或关闭 PAW。",
+  "pawEnter": "进入 PAW",
+  "pawApps": "应用",
+  "pawTrading": "PAW 交易",
+  "pawDescription": "行情、交易、策略与模拟",
+  "pawBackToApps": "返回应用",
+  "pawLoadFailed": "PAW 页面未能加载",
+  "pawTradingHandoffUnavailable": "自动登录未完成；仍可使用原 PAW Owner 账号登录。",
+  "pawTradingLogin": "使用 PAW 账号登录",
+  "pawExternalLink": "此链接将离开 PAW",
+  "pawOpenBrowser": "在浏览器打开",
+  "worldHome": "系统首页",
+  "worldChoose": "选择你的工作世界",
+  "worldSwitch": "切换系统",
+  "worldDshDescription": "智能体 · 本机引擎 · SSH · 远程主机",
+  "worldTradingDescription": "行情 · 交易 · 订单 · 持仓",
+  "worldWorkbench": "PAW 插件工作台",
+  "worldWorkbenchDescription": "策略工厂 · 专家 · 信息研究 · 策略评价",
+  "worldWorkbenchLoadFailed": "工作台未能加载。请确认原账号访问权限或在浏览器打开。",
+  "worldWorkbenchHostRead": "从当前主机打开（只读）",
+  "worldWorkbenchOriginalSite": "返回原网站",
+  "worldWorkbenchHostUnavailable": "当前主机没有可核实的 PAW 工作台连接，或原授权已变化。请连接并授权原主机后手动重试。",
+  "pawIslandToggle": "开启或关闭 PAW 灵动岛",
+  "pawIslandStarted": "PAW 灵动岛已开启，点击进入交易智能体。",
+  "pawIslandEnded": "PAW 灵动岛已关闭。",
+  "pawIslandDisabled": "请在系统设置允许实时活动。",
+  "pawIslandFailed": "灵动岛未能开启，请重试。",
+  "pawIslandOpenFailed": "智能体入口暂不可用，请在 PAW 内处理当前页面后重试。",
+  "pawAgentTitle": "交易智能体",
+  "pawOnlineAgent": "PAW 在线交易智能体",
+  "pawAgentHistory": "历史对话",
+  "pawAgentHistorySearch": "搜索历史对话",
+  "pawAgentNewChat": "新建对话",
+  "pawAgentNoHistory": "暂无历史对话",
+  "pawAgentNow": "刚刚",
+  "pawAgentMinutesAgo": "{count} 分钟前",
+  "pawAgentHoursAgo": "{count} 小时前",
+  "pawAgentYesterday": "昨天 {time}",
+  "pawAgentClose": "退出智能体",
+  "pawAgentCall": "语音通话",
+  "@pawAgentMinutesAgo": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@pawAgentHoursAgo": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@pawAgentYesterday": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "pawAgentConnectDsh": "连接 DSH 主机后可使用 Studio 会话。",
+  "pawAgentRoleUnavailable": "当前 DSH 主机尚未登记交易智能体角色。不会自动使用普通助手。",
+  "pawAgentRoleUnverified": "交易智能体身份或会话无法核实，请重试。",
+  "pawAgentRoleLoading": "正在核对交易智能体身份…",
+  "pawAgentRetry": "重新连接检查",
+  "pawMarketReadOnly": "只读行情",
+  "pawMarketReadOnlyHint": "当前 DSH 主机尚未登记交易智能体角色：行情可只读查看，交易、下单与智能体对话不可用。",
+  "pawMarketProvidersChecking": "正在核对行情源发现（/v1/market/providers）…",
+  "pawMarketProvidersFound": "行情源发现 {count} 个（{ids}）",
+  "@pawMarketProvidersFound": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "ids": {
+        "type": "String"
+      }
+    }
+  },
+  "pawMarketProvidersUnavailable": "行情源发现未完成（{code}）",
+  "@pawMarketProvidersUnavailable": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "pawMarketLoginRequired": "需要 Owner 登录后才能读取行情；本页不会绕过登录。",
+  "pawMarketRecheckRole": "重新检查交易智能体角色",
+  "worldWorkbenchHostOpen": "从当前主机打开",
+  "worldWorkbenchHostOpenFull": "从当前主机打开（完整）",
+  "worldWorkbenchReconnecting": "连接中断，正在恢复；页面与草稿已保留。",
+  "worldWorkbenchLoginRequired": "原站点需要 Owner 身份登录",
+  "worldWorkbenchLogin": "登录 ChatGPT",
+  "worldWorkbenchLoginHint": "在系统登录页完成后返回 PAW 工作台。",
+  "worldWorkbenchReturn": "返回 PAW 工作台"
+}

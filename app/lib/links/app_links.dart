@@ -57,7 +57,12 @@ import '../l10n/l10n.dart';
 import 'share_consumption.dart';
 
 /// Scheme of the app's own links.
-const appLinkScheme = 'dshgo';
+const appLinkScheme = 'dshgopaw';
+
+/// Portable links shared with stock DSH Go use this scheme. The PAW iOS
+/// build accepts it in-app and registers only [appLinkScheme] with iOS.
+const legacyAppLinkScheme = 'dshgo';
+const supportedAppLinkSchemes = {appLinkScheme, legacyAppLinkScheme};
 
 /// The native bridge: a broadcast stream of incoming links.
 class AppLinks {
@@ -74,6 +79,37 @@ class AppLinks {
   final MethodChannel _channel;
   late final StreamController<Uri> _controller;
   final _held = <Uri>[];
+  // A PAW-only entry is delivered independently of DSH onboarding/connection.
+  // Two flags: open the agent, and whether it should start a new conversation
+  // instead of restoring the last one.
+  final pawAgentRequested = ValueNotifier<bool>(false);
+  final pawAgentNewChatRequested = ValueNotifier<bool>(false);
+
+  /// One exact workbench route (`#/...`), or null when the link only asks to
+  /// open the third world. Never a raw URL: the page handles hash routes only.
+  final pawWorkbenchRequested = ValueNotifier<String?>(null);
+
+  static bool isPawWorkbenchLink(Uri uri) {
+    if (uri.scheme != appLinkScheme || uri.host.toLowerCase() != 'paw' || uri.path != '/workbench') return false;
+    if (uri.hasFragment) return false;
+    final query = uri.queryParameters;
+    if (query.isEmpty) return true;
+    if (query.length != 1 || !query.containsKey('route')) return false;
+    return validWorkbenchRoute(query['route']);
+  }
+
+  static bool validWorkbenchRoute(String? route) =>
+      route != null && RegExp(r'^#\/[A-Za-z0-9_./?=&%#-]{1,300}$').hasMatch(route);
+
+  static bool isPawAgentLink(Uri uri) {
+    if (uri.scheme != appLinkScheme || uri.host.toLowerCase() != 'paw' || uri.path != '/agent') return false;
+    if (uri.hasFragment) return false;
+    // No query means "restore"; exactly new=1 means "start a new conversation".
+    // Anything else (an older or foreign entry) stays a normal link.
+    final query = uri.queryParameters;
+    return query.isEmpty || (query.length == 1 && (query['new'] == '1' || query['new'] == '0'));
+  }
+
   bool _disposed = false;
 
   /// Incoming links, `file://` URIs of opened / shared files (copied into the
@@ -102,6 +138,21 @@ class AppLinks {
   /// Delivers [uri] as if it had come from the platform (tests, in-app scans).
   void add(Uri uri) {
     if (_disposed) return;
+    if (isPawAgentLink(uri)) {
+      unawaited(
+        const MethodChannel('dsh/notify')
+            .invokeMethod<void>('pawIslandTrace', 'dart_link_received')
+            .catchError((Object _) {}),
+      );
+      pawAgentNewChatRequested.value = uri.queryParameters['new'] == '1';
+      pawAgentRequested.value = true;
+      return;
+    }
+    if (isPawWorkbenchLink(uri)) {
+      final route = uri.queryParameters['route'];
+      pawWorkbenchRequested.value = validWorkbenchRoute(route) ? route : '#/produce';
+      return;
+    }
     if (_controller.hasListener) {
       _controller.add(uri);
     } else {
@@ -130,6 +181,9 @@ class AppLinks {
   void dispose() {
     _disposed = true;
     _channel.setMethodCallHandler(null);
+    pawAgentRequested.dispose();
+    pawAgentNewChatRequested.dispose();
+    pawWorkbenchRequested.dispose();
     _held.removeWhere(_finishSharedFile);
     unawaited(_controller.close());
   }
@@ -285,7 +339,7 @@ class LinkRouter {
 
   LinkHandler? _handlerFor(Uri uri) {
     switch (uri.scheme.toLowerCase()) {
-      case appLinkScheme || 'https' || 'http':
+      case appLinkScheme || legacyAppLinkScheme || 'https' || 'http':
         for (final route in _routes) {
           if (route.matches(uri)) return route.handle;
         }
@@ -301,7 +355,7 @@ class LinkRouter {
   }
 
   static bool _canWait(Uri uri) => switch (uri.scheme.toLowerCase()) {
-    appLinkScheme || 'https' || 'http' || 'file' => true,
+    appLinkScheme || legacyAppLinkScheme || 'https' || 'http' || 'file' => true,
     _ => false,
   };
 
