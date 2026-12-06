@@ -1,0 +1,56 @@
+{
+  "releaseOwnerKeyTitle": "Release approval key",
+  "releaseOwnerKeySubtitle": "Signs one unified upgrade on this phone",
+  "releaseOwnerKeyBody": "Give this public key to the administrator once for enrollment. The private key stays in this phone's keychain and never leaves it; after enrollment you approve upgrades by tapping here.",
+  "releaseOwnerKeyCopy": "Copy public key",
+  "releaseOwnerKeyCopied": "Public key copied",
+  "releaseOwnerKeyUnavailable": "This phone's key is unavailable",
+  "releaseOwnerKeyClose": "Close",
+  "releaseUpgradeTitle": "Unified upgrade",
+  "releaseUpgradeNeedHost": "Connect to Studio to read the release notice",
+  "releaseUpgradeNoOffer": "No version is waiting for approval",
+  "releaseUpgradeApprove": "Upgrade",
+  "releaseUpgradeApproved": "Approved; waiting for the controlled install",
+  "releaseUpgradeHandedOff": "Confirm the installation in the iOS prompt",
+  "releaseUpgradeHandoffFailed": "Approved, but iOS has not opened the installer",
+  "releaseUpgradeFailed": "Approval failed",
+  "releaseUpgradeRefresh": "Refresh",
+  "releaseAcceptanceEntry": "Channel acceptance / device receipt",
+  "releaseAcceptanceTitle": "Channel acceptance",
+  "releaseAcceptanceTicket": "Ticket",
+  "releaseAcceptanceRelease": "Release",
+  "releaseAcceptanceDevice": "Device",
+  "releaseAcceptanceManifest": "Manifest SHA-256",
+  "releaseAcceptanceLocal": "This phone",
+  "releaseAcceptanceSsh": "SSH",
+  "releaseAcceptanceRelay": "Remote",
+  "releaseAcceptanceHistory": "Session history",
+  "releaseAcceptancePass": "PASS",
+  "releaseAcceptancePending": "Pending",
+  "releaseAcceptanceDetect": "Check this channel",
+  "releaseAcceptanceExport": "Export receipt",
+  "releaseAcceptanceNoConnection": "This channel is not connected; nothing was recorded",
+  "releaseAcceptanceNoHistory": "Session history is empty or not loaded; nothing was recorded",
+  "releaseAcceptanceRecorded": "Recorded the channel and session history for {host}",
+  "@releaseAcceptanceRecorded": {
+    "placeholders": {
+      "host": {
+        "type": "String"
+      }
+    }
+  },
+  "releaseAcceptanceRecordFailed": "The check could not be saved",
+  "releaseAcceptanceExported": "Receipt saved: {path}",
+  "@releaseAcceptanceExported": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "releaseAcceptanceExportFailed": "Export failed; no receipt was written",
+  "releaseAcceptanceLoadFailed": "Could not read the release notice",
+  "releaseAcceptanceNoNotice": "No version is waiting for acceptance",
+  "releaseAcceptanceIdentityIncomplete": "Approved, but the offer is missing receipt identity fields",
+  "releaseUpgradeTicket": "Ticket"
+}

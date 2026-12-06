@@ -3,6 +3,8 @@ import 'dart:convert';
 import 'package:dsh_app/remote/link_status.dart';
 import 'package:dsh_app/remote/secret_store.dart';
 import 'package:dsh_app/remote/ssh/ssh_link.dart';
+import 'package:dsh_app/runtime/runtime_bridge.dart';
+import 'package:dsh_app/runtime/runtime_state.dart';
 import 'package:dsh_app/state/connection_state.dart';
 import 'package:dsh_app/state/hosts_state.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -20,6 +22,15 @@ class _NoLocal extends LocalConnectionController {
   Future<HostConnection?> build() async => null;
 }
 
+/// A phone whose runtime is installed, so a cold start has 本机 to enter.
+class _InstalledLocalRuntime extends LocalRuntimeController {
+  @override
+  LocalRuntimeState build() => const LocalRuntimeState(
+    loaded: true,
+    status: RuntimeStatus(phase: RuntimePhase.installed, bundledVersion: 'r1', installedVersion: 'r1'),
+  );
+}
+
 void main() {
   late FakeSshServer server;
   late FakeConnector connector;
@@ -33,11 +44,13 @@ void main() {
     });
   }
 
-  ProviderContainer container() {
+  ProviderContainer container({bool installedRuntime = false, Duration? grace}) {
     final c = ProviderContainer(
       overrides: [
         secretStoreProvider.overrideWithValue(MemorySecretStore()),
         localConnectionProvider.overrideWith(_NoLocal.new),
+        if (installedRuntime) localRuntimeProvider.overrideWith(_InstalledLocalRuntime.new),
+        if (grace != null) startupHostGraceProvider.overrideWithValue(grace),
         networkKicksProvider.overrideWithValue(const Stream.empty()),
         relayBackendProvider.overrideWithValue(relay),
         sshLinkFactoryProvider.overrideWithValue(
@@ -164,5 +177,43 @@ void main() {
     await loaded(c);
     expect(c.exists(remoteAutoConnectProvider), isTrue);
     expect(c.read(remoteAutoConnectProvider), isFalse);
+  });
+
+  test('cold start with an unreachable restored host enters 本机 once and keeps the host saved', () async {
+    seed(HostRef.ssh(sampleSsh.id));
+    for (var i = 0; i < 5; i++) {
+      server.failNext.add(const HostLinkError(HostLinkErrorKind.unreachable, 'offline', retryable: true));
+    }
+    final c = container(installedRuntime: true, grace: const Duration(milliseconds: 50));
+    await loaded(c);
+    await c.read(startupHostGuardProvider).settled.timeout(const Duration(seconds: 5));
+
+    expect(c.read(activeHostProvider), HostRef.local);
+    final fallback = c.read(startupHostFallbackProvider);
+    expect(fallback?.savedHost, HostRef.ssh(sampleSsh.id));
+    expect(fallback?.reason?.kind, HostLinkErrorKind.unreachable);
+    // The saved identity is untouched: the next launch tries it again, and
+    // picking it now still works.
+    final prefs = await SharedPreferences.getInstance();
+    expect(HostRef.decode(prefs.getString(ActiveHostController.prefsKey)), HostRef.ssh(sampleSsh.id));
+    expect(c.read(hostsProvider).ssh, [sampleSsh]);
+
+    server.failNext.clear();
+    c.read(activeHostProvider.notifier).select(HostRef.ssh(sampleSsh.id));
+    await until(c, activeConnectionProvider, (s) => s.value?.kind == HostKind.ssh, what: '再次选择远程主机仍可连接');
+  });
+
+  test('a restored SSH host missing from the saved list keeps its removed state', () async {
+    SharedPreferences.setMockInitialValues({
+      HostsController.prefsKey: jsonEncode([]),
+      ActiveHostController.prefsKey: const HostRef.ssh('ssh-gone').encode(),
+    });
+    final c = container(installedRuntime: true, grace: const Duration(milliseconds: 10));
+    await loaded(c);
+    await c.read(startupHostGuardProvider).settled.timeout(const Duration(seconds: 5));
+    // Not silently replaced: the switcher can explain that it was removed.
+    expect(c.read(activeHostProvider), const HostRef.ssh('ssh-gone'));
+    expect(c.read(startupHostFallbackProvider), isNull);
+    expect(c.read(activeConnectionProvider).hasError, isTrue);
   });
 }

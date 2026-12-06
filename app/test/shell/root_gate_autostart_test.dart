@@ -1,8 +1,10 @@
 import 'package:dsh_app/runtime/runtime_bridge.dart';
 import 'package:dsh_app/runtime/runtime_state.dart';
 import 'package:dsh_app/state/settings_state.dart';
+import 'package:dsh_app/state/android_features.dart';
 import 'package:dsh_app/ui/onboarding/runtime_setup_page.dart';
 import 'package:dsh_app/ui/shell/root_gate.dart';
+import 'package:dsh_app/ui/update/automatic_channel_receipt.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -25,6 +27,7 @@ void main() {
     bool autoSafe = true,
     RuntimePhase phase = RuntimePhase.installed,
     RuntimeFailure? failure,
+    void Function()? receiptStartup,
   }) async {
     logs = _Logs();
     final runtime = RecordingRuntime(
@@ -46,6 +49,8 @@ void main() {
         home: const RootGate(home: Scaffold(body: Text('home'))),
         brightness: Brightness.light,
         overrides: [
+          operatingSystemProvider.overrideWithValue('ios'),
+          if (receiptStartup != null) automaticChannelReceiptProvider.overrideWith((_) async => receiptStartup()),
           localRuntimeProvider.overrideWith(() => runtime),
           localRuntimeLogsProvider.overrideWith(() => logs),
           settingsProvider.overrideWith(
@@ -55,9 +60,17 @@ void main() {
       ),
     );
     await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('world-card-dsh')));
+    await tester.pump();
     ProviderScope.containerOf(tester.element(find.byType(RootGate))).read(localRuntimeLogsProvider);
     return runtime;
   }
+
+  testWidgets('iOS root starts the receipt observer without opening release settings', (tester) async {
+    var starts = 0;
+    await pump(tester, receiptStartup: () => starts++);
+    expect(starts, 1);
+  });
 
   testWidgets('installed auto starts once across repeated rebuilds', (tester) async {
     final runtime = await pump(tester);

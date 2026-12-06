@@ -25,6 +25,8 @@ import '../chat/composer_toast.dart' show composerToastGap;
 import '../engine/engine_screen.dart';
 import '../engine/reset_outcome.dart';
 import '../features/all_features_page.dart';
+import '../apps/app_center_page.dart';
+import '../apps/world_portal.dart';
 import '../forum/forum_link_host.dart';
 import '../notify/background_net_host.dart';
 import '../notify/background_pause_host.dart';
@@ -233,6 +235,14 @@ class _HomeShellState extends ConsumerState<HomeShell> with TickerProviderStateM
   }
 
   void _openDestination(DrawerDestination destination) {
+    // The old Apps action enters the existing world portal, not a second
+    // PAW WebView or a parallel navigation stack.
+    if (destination == DrawerDestination.apps && WorldPortal.showHome(context)) {
+      _drawer.value = 0;
+      _quickPanel.value = 0;
+      return;
+    }
+
     final page = switch (destination) {
       // The active host's DSH Web, as every other 网页版 entry opens it.
       DrawerDestination.web => null,
@@ -242,6 +252,7 @@ class _HomeShellState extends ConsumerState<HomeShell> with TickerProviderStateM
       DrawerDestination.settings => const SettingsScreen(),
       DrawerDestination.settingsSearch => const SettingsSearchPage(),
       DrawerDestination.features => const AllFeaturesPage(),
+      DrawerDestination.apps => const AppCenterPage(),
     };
     if (page == null) {
       openDshWeb(context, ref);

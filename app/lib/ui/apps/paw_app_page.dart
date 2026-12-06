@@ -1,0 +1,461 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:url_launcher/url_launcher.dart';
+import 'package:webview_flutter/webview_flutter.dart';
+
+import '../../l10n/l10n.dart';
+import '../../state/paw_agent_intent.dart';
+import '../web/web_file_chooser.dart';
+import 'paw_agent_sheet_host.dart';
+
+/// An isolated app surface: no DSH Web layout CSS, toolbar overlay or timed
+/// reload is injected into PAW's trading UI.
+class PawAppPage extends ConsumerStatefulWidget {
+  const PawAppPage({super.key, this.workbench = false, this.active = true, this.onExit})
+      : onlineAgent = false;
+
+  const PawAppPage.onlineAgent({super.key}) : workbench = false, active = true, onExit = null, onlineAgent = true;
+
+  final bool onlineAgent;
+
+  final bool workbench;
+  final bool active;
+  final VoidCallback? onExit;
+
+  static final Uri workbenchEntry = Uri.parse('https://paw-workbench-mobile-20261114.zw259577304.chatgpt.site/');
+  static final Uri onlineAgentEntry = entry.resolve('/v2/agent-ui/index.html?project=trading&route=agent');
+  Uri get startUri => onlineAgent ? onlineAgentEntry : workbench ? workbenchEntry : entry;
+  Uri get loginUri => entry.resolve('/v2/agent-ui/login').replace(
+    queryParameters: {'next': startUri.path + (startUri.hasQuery ? '?' + startUri.query : '')},
+  );
+
+  static final Uri entry = Uri.parse('https://paw-43-106-15-201.sslip.io/paw/mobile');
+
+  static bool _isPawUri(Uri? uri) => uri != null && uri.scheme == 'https' && uri.host == entry.host && uri.port == 443;
+
+  static NavigationDecision navigationPolicy(NavigationRequest request) {
+    if (!request.isMainFrame) return NavigationDecision.navigate;
+    final uri = Uri.tryParse(request.url);
+    return _isPawUri(uri) ? NavigationDecision.navigate : NavigationDecision.prevent;
+  }
+
+  /// The owner-private workbench needs the owner's own ChatGPT sign-in. The
+  /// sign-in and its callback stay inside this isolated WebView; every other
+  /// site is still refused as a main-frame navigation, and no credential is
+  /// read, stored or forwarded by the app.
+  static const Set<String> workbenchSignInHosts = <String>{
+    'auth.openai.com',
+    'auth0.openai.com',
+    'chatgpt.com',
+    'chat.openai.com',
+  };
+
+  static NavigationDecision workbenchNavigationPolicy(NavigationRequest request) {
+    if (!request.isMainFrame) return NavigationDecision.navigate;
+    final uri = Uri.tryParse(request.url);
+    if (uri == null || uri.scheme != 'https' || uri.port != 443) return NavigationDecision.prevent;
+    final host = uri.host.toLowerCase();
+    return host == workbenchEntry.host || workbenchSignInHosts.contains(host)
+        ? NavigationDecision.navigate
+        : NavigationDecision.prevent;
+  }
+
+  @override
+  ConsumerState<PawAppPage> createState() => _PawAppPageState();
+}
+
+enum _BackTarget { shellHistory, documentHistory, host }
+
+class _PawAppPageState extends ConsumerState<PawAppPage> {
+  final _chooser = WebFileChooser();
+  late final WebViewController _web = WebViewController();
+  Uri? _mainUri;
+  bool _loading = true;
+  bool _failed = false;
+  bool _loginMode = false;
+  bool _authRequired = false;
+  int _progress = 0;
+  bool _handlingBack = false;
+  DateTime? _lastBackAt;
+  double _edgeDragDistance = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_start());
+  }
+
+  Future<void> _loadTradingPage(Uri target) async {
+    if (!mounted) return;
+    setState(() {
+      _failed = false;
+      _loading = true;
+      _authRequired = false;
+    });
+    try {
+      await _web.loadRequest(target);
+    } catch (_) {
+      if (mounted)
+        setState(() {
+          _loading = false;
+          _failed = true;
+        });
+    }
+  }
+
+  Future<void> _start() async {
+    try {
+      await _web.setJavaScriptMode(JavaScriptMode.unrestricted);
+      await _chooser.attach(_web);
+      // G1-03/G1-05: the trading page's floating orb (agent-orb.js, in the paw
+      // repo) posts an `open-agent` intent here instead of opening an in-page
+      // agent. The singleton sheet host consumes it; the payload carries the
+      // G2 envelope placeholder fields (`context`). Orb-side JS is described
+      // in `patch-paw-orb.md` for the lead to merge into the paw repo.
+      if (!widget.workbench && !widget.onlineAgent) {
+        await _web.addJavaScriptChannel('PawAgentOpen', onMessageReceived: _onPawAgentOpen);
+      }
+      await _web.setNavigationDelegate(
+        NavigationDelegate(
+          onNavigationRequest: (request) async {
+            if (widget.workbench && request.isMainFrame) {
+              final uri = Uri.tryParse(request.url);
+              if (uri != null && PawAppPage.workbenchSignInHosts.contains(uri.host)) {
+                if (!_loginMode) setState(() => _loginMode = true);
+              } else if (uri != null && uri.host == PawAppPage.workbenchEntry.host) {
+                if (_loginMode || _authRequired) {
+                  setState(() {
+                    _loginMode = false;
+                    _authRequired = false;
+                  });
+                }
+              }
+            }
+            final decision = widget.workbench
+                ? PawAppPage.workbenchNavigationPolicy(request)
+                : PawAppPage.navigationPolicy(request);
+            if (decision == NavigationDecision.prevent && request.isMainFrame) {
+              _offerExternal(request.url);
+            }
+            return decision;
+          },
+          onPageStarted: (url) {
+            if (!mounted) return;
+            var uri = Uri.tryParse(url);
+            // A one-time ticket lives only in the navigation URL. Drop its
+            // query from retained state; the PAW server already consumed it.
+            if (uri != null && uri.path == '/paw/sso/enter') uri = uri.replace(query: '');
+            _mainUri = uri;
+            _chooser.invalidate();
+            setState(() {
+              _loading = true;
+              _failed = false;
+              _authRequired = false;
+              _progress = 0;
+            });
+          },
+          onProgress: (value) {
+            if (mounted) {
+              setState(() => _progress = value);
+            }
+          },
+          onPageFinished: (_) {
+            if (!mounted) return;
+            final uri = _mainUri ?? widget.startUri;
+            setState(() {
+              _loading = false;
+              if (widget.workbench && uri.host == PawAppPage.workbenchEntry.host) {
+                _loginMode = false;
+                _authRequired = false;
+              }
+            });
+          },
+          onHttpError: (error) {
+            if (!mounted) return;
+            // WKWebView reports navigation-response HTTP errors without a URI.
+            // Other implementations provide the request/response URI, so
+            // unrelated resource failures must not replace the current page.
+            final failedUri = error.request?.uri ?? error.response?.uri;
+            if (failedUri != null && failedUri != (_mainUri ?? widget.startUri)) return;
+            if (failedUri == null && !_loading) return;
+            final code = error.response?.statusCode;
+            if (code == null || code < 400) return;
+            setState(() {
+              _loading = false;
+              _failed = true;
+              _authRequired = code == 401 || code == 403;
+            });
+          },
+          onWebResourceError: (error) {
+            // The iOS WebKit delegate forwards content-process termination
+            // here as a main-frame error. Recovery is explicit, never an
+            // automatic replay of the last order or request.
+            if (!mounted || error.isForMainFrame == false) return;
+            setState(() {
+              _loading = false;
+              _failed = true;
+            });
+          },
+        ),
+      );
+      if (mounted) await _web.loadRequest(widget.startUri);
+    } on Object {
+      if (mounted) {
+        setState(() {
+          _loading = false;
+          _failed = true;
+        });
+      }
+    }
+  }
+
+  /// G1-03/G1-05: the orb's `open-agent` intent → the singleton sheet host.
+  /// Malformed or foreign payloads are dropped; the host is idempotent, so a
+  /// repeated intent focuses the existing sheet without stacking a window.
+  void _onPawAgentOpen(JavaScriptMessage message) {
+    final intent = PawAgentOpenIntent.tryParse(message.message);
+    if (intent == null || !mounted) return;
+    PawAgentSheetHost.deliverIntent(intent);
+  }
+
+  Future<_BackTarget> _backTarget() async {
+    final uri = Uri.tryParse(await _web.currentUrl() ?? '');
+    if (widget.workbench) {
+      if (uri == null ||
+          (uri.host != PawAppPage.workbenchEntry.host && !PawAppPage.workbenchSignInHosts.contains(uri.host))) {
+        return _BackTarget.host;
+      }
+      if (uri.host != PawAppPage.workbenchEntry.host) return _BackTarget.host;
+      return await _web.canGoBack() ? _BackTarget.documentHistory : _BackTarget.host;
+    }
+    if (uri == null || !PawAppPage._isPawUri(uri)) return _BackTarget.host;
+    final path = uri.path.endsWith('/') ? uri.path.substring(0, uri.path.length - 1) : uri.path;
+    if (path == '/v2/agent-ui/login' || (widget.onlineAgent && path == PawAppPage.onlineAgentEntry.path)) {
+      return _BackTarget.host;
+    }
+    if (path == PawAppPage.entry.path || path == '/paw/mobile/index.html') {
+      // The mobile shell pushes same-URL history for tabs, charts and dialogs.
+      // Its depth zero is the boundary even when a login precedes it in WebKit.
+      final depth = await _web.runJavaScriptReturningResult('Number(history.state?.pawMobileShell?.depth ?? -1)');
+      if (depth is! num || depth < 0) throw StateError('PAW history is not ready');
+      return depth > 0 ? _BackTarget.shellHistory : _BackTarget.host;
+    }
+    return await _web.canGoBack() ? _BackTarget.documentHistory : _BackTarget.host;
+  }
+
+  bool get _isCurrent => mounted && widget.active && ModalRoute.of(context)?.isCurrent == true;
+
+  void _exit() {
+    if (widget.onExit case final exit?) {
+      exit();
+    } else {
+      Navigator.of(context).pop();
+    }
+  }
+
+  Future<void> _back() async {
+    // G1-09: while the singleton sheet is visible it owns system back; the
+    // trading history must not step at the same time (the sheet's PopScope
+    // receives the same blocked pop and collapses itself).
+    if (PawAgentSheetHost.isVisible && !widget.onlineAgent) return;
+    if (_handlingBack || !_isCurrent) return;
+    final now = DateTime.now();
+    final last = _lastBackAt;
+    if (last != null && now.difference(last) < const Duration(milliseconds: 450)) return;
+    _lastBackAt = now;
+    _handlingBack = true;
+    try {
+      const timeout = Duration(seconds: 2);
+      final target = await _backTarget().timeout(timeout);
+      if (!_isCurrent) return;
+      switch (target) {
+        case _BackTarget.shellHistory:
+          // Use the same History API as PAW's in-page back button: its
+          // popstate listener restores the tab, chart and scroll position.
+          await _web.runJavaScript('history.back()').timeout(timeout);
+        case _BackTarget.documentHistory:
+          await _web.goBack().timeout(timeout);
+        case _BackTarget.host:
+          _exit();
+      }
+    } on Object {
+      // A busy WebView may still hold a trade draft. Closing the container
+      // after a failed history query must be an explicit user choice.
+      if (mounted && _isCurrent) {
+        final messenger = ScaffoldMessenger.of(context);
+        messenger.hideCurrentSnackBar();
+        messenger.showSnackBar(
+          SnackBar(
+            content: Text(context.l10n.pawBackUnavailable),
+            persist: false,
+            action: SnackBarAction(
+              label: context.l10n.commonClose,
+              onPressed: () {
+                if (_isCurrent) _exit();
+              },
+            ),
+          ),
+        );
+      }
+    } finally {
+      _handlingBack = false;
+    }
+  }
+
+  void _offerExternal(String raw) {
+    final uri = Uri.tryParse(raw);
+    if (!mounted || !widget.active || uri == null || uri.scheme != 'https') return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(context.l10n.pawExternalLink),
+          persist: false,
+          action: SnackBarAction(
+            label: context.l10n.pawOpenBrowser,
+            onPressed: () => unawaited(launchUrl(uri, mode: LaunchMode.externalApplication)),
+          ),
+        ),
+      );
+    });
+  }
+
+  @override
+  void dispose() {
+    _chooser.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    return PopScope<void>(
+      canPop: !widget.active,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && widget.active) unawaited(_back());
+      },
+      child: Scaffold(
+        appBar: widget.onlineAgent
+            ? AppBar(title: Text(l10n.pawOnlineAgent), leading: CloseButton(onPressed: _exit))
+            : null,
+        // PAW owns the entire visible page. Do not add a DSH toolbar above
+        // its trading UI; the iOS leading-edge gesture and system back route
+        // through the same history-aware handler.
+        body: SafeArea(
+          child: Column(
+            children: [
+              if (widget.workbench && _loginMode && !_failed)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+                  child: Material(
+                    color: Theme.of(context).colorScheme.secondaryContainer,
+                    borderRadius: BorderRadius.circular(10),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Text(l10n.worldWorkbenchLoginHint, style: Theme.of(context).textTheme.bodySmall),
+                          ),
+                          TextButton(
+                            onPressed: () {
+                              setState(() => _loginMode = false);
+                              unawaited(_web.loadRequest(widget.startUri));
+                            },
+                            child: Text(l10n.worldWorkbenchReturn),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              Expanded(
+                child: Stack(
+                  children: [
+                    if (!_failed) WebViewWidget(controller: _web),
+                    if (_failed)
+                      Center(
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              _authRequired
+                                  ? (widget.workbench ? l10n.worldWorkbenchLoginRequired : l10n.pawTradingLogin)
+                                  : (widget.workbench ? l10n.worldWorkbenchLoadFailed : l10n.pawLoadFailed),
+                              textAlign: TextAlign.center,
+                            ),
+                            const SizedBox(height: 12),
+                            if (widget.workbench) ...<Widget>[
+                              FilledButton(
+                                onPressed: () {
+                                  setState(() {
+                                    _failed = false;
+                                    _loginMode = true;
+                                  });
+                                  unawaited(_web.loadRequest(Uri.parse('https://chatgpt.com/')));
+                                },
+                                child: Text(l10n.worldWorkbenchLogin),
+                              ),
+                              const SizedBox(height: 8),
+                              FilledButton.tonal(
+                                onPressed: () {
+                                  setState(() {
+                                    _failed = false;
+                                    _loginMode = false;
+                                    _authRequired = false;
+                                  });
+                                  unawaited(_web.loadRequest(widget.startUri));
+                                },
+                                child: Text(l10n.commonRetry),
+                              ),
+                              TextButton(
+                                onPressed: () =>
+                                    unawaited(launchUrl(widget.startUri, mode: LaunchMode.externalApplication)),
+                                child: Text(l10n.pawOpenBrowser),
+                              ),
+                            ] else ...<Widget>[
+                              FilledButton(
+                                onPressed: () => unawaited(
+                                  _loadTradingPage(_authRequired ? widget.loginUri : widget.startUri),
+                                ),
+                                child: Text(_authRequired ? l10n.pawTradingLogin : l10n.commonRetry),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                    if (_loading)
+                      Align(
+                        alignment: Alignment.topCenter,
+                        child: LinearProgressIndicator(value: _progress == 0 ? null : _progress / 100, minHeight: 2),
+                      ),
+                    Positioned(
+                      left: 0,
+                      top: 0,
+                      bottom: 0,
+                      width: 20,
+                      child: GestureDetector(
+                        behavior: HitTestBehavior.translucent,
+                        onHorizontalDragStart: (_) => _edgeDragDistance = 0,
+                        onHorizontalDragUpdate: (details) {
+                          _edgeDragDistance += details.primaryDelta ?? 0;
+                        },
+                        onHorizontalDragEnd: (_) {
+                          if (_edgeDragDistance >= 72) unawaited(_back());
+                          _edgeDragDistance = 0;
+                        },
+                        child: const SizedBox.expand(),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

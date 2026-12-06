@@ -10,6 +10,9 @@ set -euo pipefail
 
 DEVICE="${1:?usage: phone-runner.sh <device id>}"
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+# A phone control runner installs an XCTest helper on the physical device.
+python3 "$ROOT/tooling/paw_release_guard.py" guard --operation ios.device-test \
+  --subject "PhoneRunner:$(git -C "$ROOT" rev-parse HEAD 2>/dev/null || echo unknown)" --target "$DEVICE"
 cd "$ROOT/app"
 flutter pub get >/dev/null
 exec xcodebuild test -project ios/Runner.xcodeproj -scheme PhoneRunner -destination "id=$DEVICE" -allowProvisioningUpdates

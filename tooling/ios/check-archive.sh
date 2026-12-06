@@ -16,7 +16,11 @@ bash tooling/ios/build-phone-self-runner.sh || { fail 'phone native library prep
 
 archive="$RUNNER_TEMP/Runner.xcarchive"
 log="$(mktemp)"
-(cd app && flutter build ios --release --no-codesign --config-only) >"$log" 2>&1 || {
+defines=()
+if [ -n "${DSH_PAW_IOS_RELEASE_FEED:-}" ]; then
+  defines+=("--dart-define=DSH_PAW_IOS_RELEASE_FEED=$DSH_PAW_IOS_RELEASE_FEED")
+fi
+(cd app && flutter build ios --release --no-codesign --config-only ${defines[@]+"${defines[@]}"}) >"$log" 2>&1 || {
   tail -20 "$log"
   fail "flutter couldn't write the configuration: $(tail -3 "$log")"
   exit 1
@@ -74,6 +78,10 @@ fi
 
 assets="$frameworks/App.framework/flutter_assets"
 [ -d "$assets" ] || fail "flutter_assets is missing"
+[ ! -e "$assets/assets/skills/pet-theme" ] || fail "iOS unexpectedly includes the pet-authoring skill"
+for pet in deepy-whale whale-girl pink-fish; do
+  [ -s "$assets/assets/pets/$pet/pack.json" ] || fail "missing built-in pet: $pet"
+done
 [ -f "$assets/kernel_blob.bin" ] && fail "flutter_assets has kernel_blob.bin: a Debug build's Dart in a Release app"
 note 'archive assets' "$(ls "$assets" | head -14 | tr '\n' ' ')"
 

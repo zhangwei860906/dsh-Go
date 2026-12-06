@@ -45,6 +45,7 @@ class FakeWebViewController extends PlatformWebViewController {
   final calls = <String>[];
 
   final loads = <Uri>[];
+  final htmlLoads = <String>[];
   final channels = <String, JavaScriptChannelParams>{};
   final scripts = <String>[];
   int reloads = 0;
@@ -60,7 +61,10 @@ class FakeWebViewController extends PlatformWebViewController {
   }
 
   @override
-  Future<void> loadHtmlString(String html, {String? baseUrl}) async => calls.add('loadHtmlString');
+  Future<void> loadHtmlString(String html, {String? baseUrl}) async {
+    calls.add('loadHtmlString');
+    htmlLoads.add(html);
+  }
 
   @override
   Future<void> setJavaScriptMode(JavaScriptMode javaScriptMode) async {}
@@ -125,13 +129,16 @@ class FakeWebViewController extends PlatformWebViewController {
 class FakeNavigationDelegate extends PlatformNavigationDelegate {
   FakeNavigationDelegate(super.params) : super.implementation();
 
+  NavigationRequestCallback? onNavigationRequest;
   PageEventCallback? onPageStarted;
   PageEventCallback? onPageFinished;
   ProgressCallback? onProgress;
   WebResourceErrorCallback? onWebResourceError;
+  HttpResponseErrorCallback? onHttpError;
 
   @override
-  Future<void> setOnNavigationRequest(NavigationRequestCallback onNavigationRequest) async {}
+  Future<void> setOnNavigationRequest(NavigationRequestCallback onNavigationRequest) async =>
+      this.onNavigationRequest = onNavigationRequest;
 
   @override
   Future<void> setOnPageStarted(PageEventCallback onPageStarted) async => this.onPageStarted = onPageStarted;
@@ -153,7 +160,7 @@ class FakeNavigationDelegate extends PlatformNavigationDelegate {
   Future<void> setOnHttpAuthRequest(HttpAuthRequestCallback onHttpAuthRequest) async {}
 
   @override
-  Future<void> setOnHttpError(HttpResponseErrorCallback onHttpError) async {}
+  Future<void> setOnHttpError(HttpResponseErrorCallback onHttpError) async => this.onHttpError = onHttpError;
 
   @override
   Future<void> setOnSSlAuthError(SslAuthErrorCallback onSslAuthError) async {}

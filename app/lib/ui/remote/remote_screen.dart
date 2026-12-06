@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../l10n/l10n.dart';
+import '../../remote/link_status.dart' show HostLinkDiagnosticCode;
 import '../../remote/relay/relay_backend.dart';
 import '../../runtime/local_footprint.dart';
 import '../../runtime/runtime_state.dart';
@@ -178,6 +179,18 @@ class _RemoteScreenState extends ConsumerState<RemoteScreen> {
         SettingsSection(
           title: l10n.remoteConnectionSettings,
           children: [
+            SettingsTile(
+              key: const ValueKey('remote-relay-server'),
+              icon: AppIcons.webConsole,
+              tinted: false,
+              title: l10n.remoteSelfHostedServer,
+              subtitle: ref.watch(relayServerProvider) ?? defaultRelayServer,
+              onTap:
+                  ref.watch(relayBackendProvider).available &&
+                      !(ref.watch(relayAccountProvider).value?.loggingIn ?? false)
+                  ? () => showSelfHostedLogin(context)
+                  : null,
+            ),
             // Only meaningful once there is a host to come back to.
             if (ssh.isNotEmpty || signedIn)
               SettingsSwitchTile(
@@ -229,6 +242,21 @@ class _AccountCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
     final async = ref.watch(relayAccountProvider);
+    if (async.hasError) {
+      return SettingsSection(
+        title: 'DSH Remote',
+        children: [
+          SettingsTile(
+            key: const ValueKey('remote-account-retry'),
+            icon: AppIcons.refresh,
+            tinted: false,
+            title: l10n.remoteAccountReadFailed,
+            subtitle: l10n.commonRetry,
+            onTap: () => ref.invalidate(relayAccountProvider),
+          ),
+        ],
+      );
+    }
     final account = async.value ?? const RelayAccountState();
     final user = account.user;
     if (user == null) {
@@ -306,9 +334,13 @@ class _ActiveCard extends ConsumerWidget {
     final l10n = context.l10n;
     if (active.isLocal) return const SizedBox.shrink();
     final status = ref.watch(hostLinkStatusProvider(active)).value ?? HostLinkStatus.idle;
-    final view = HostStatusView.ofLink(status);
+    final sshHosts = active.kind == HostKind.ssh ? ref.watch(hostsProvider) : null;
+    final ssh = sshHosts?.sshById(active.id);
+    // Deleted here or partly restored: the link has nothing to connect to, so
+    // say why instead of "未连接" and keep 切回本机 as the way out.
+    final removed = sshHosts != null && sshHosts.loaded && ssh == null;
+    final view = removed ? HostStatusView(StatusTone.error, l10n.remoteErrHostNotFound) : HostStatusView.ofLink(status);
     final name = ref.watch(hostNameProvider(active)) ?? l10n.commonRemoteHost;
-    final ssh = active.kind == HostKind.ssh ? ref.watch(hostsProvider).sshById(active.id) : null;
     final error = status.error;
     // Errors a retry can't fix go to the host's settings (SSH) or the trust
     // check (relay) instead.
@@ -530,10 +562,15 @@ class _RelayHostsSection extends ConsumerWidget {
     final account = ref.watch(relayAccountProvider).value ?? const RelayAccountState();
     final active = ref.watch(activeHostProvider);
     final notifier = ref.read(relayAccountProvider.notifier);
+    final failure = account.hostListFailure;
+    final diagnostic = failure == null || failure == HostLinkDiagnosticCode.unknown ? null : failure.name;
     return SettingsSection(
       title: 'DSH Remote',
       footer: account.hostsFailed && account.hosts.isNotEmpty
-          ? Text(l10n.remoteErrRefreshHosts, style: TextStyle(color: DshColors.of(context).danger))
+          ? Text(
+              [l10n.remoteErrRefreshHosts, ?diagnostic].join(' · '),
+              style: TextStyle(color: DshColors.of(context).danger),
+            )
           : account.hosts.length > 1
           ? Text(l10n.remoteSwitchWarning)
           : null,
@@ -543,6 +580,7 @@ class _RelayHostsSection extends ConsumerWidget {
             icon: AppIcons.refresh,
             tinted: false,
             title: l10n.remoteErrHostsRetry,
+            subtitle: diagnostic,
             onTap: () => unawaited(notifier.refresh()),
           )
         else if (account.hosts.isEmpty)
@@ -752,7 +790,10 @@ class _RelayRow extends ConsumerWidget {
     final scheme = Theme.of(context).colorScheme;
     final hostRef = HostRef.relay(host.id, name: host.name);
     final status = active ? ref.watch(hostLinkStatusProvider(hostRef)).value : null;
-    final view = status == null ? HostStatusView.ofRelayHost(host) : HostStatusView.ofLink(status);
+    final lastPath = ref.watch(relayPathProvider.select((paths) => paths[host.id]));
+    final view = status == null
+        ? HostStatusView.ofRelayHost(host, lastPath: lastPath)
+        : HostStatusView.ofLink(status, lastPath: lastPath);
     return Semantics(
       key: ValueKey('remote-row-${host.id}'),
       selected: active,

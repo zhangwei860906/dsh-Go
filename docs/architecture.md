@@ -323,6 +323,8 @@ DshConnection      单个 Host 的物理连接：launch-token → cookie、Host 
 Control 已确认 lease 且独立数据面仍存活时，仅恢复 Control，保留 Noise/RPC/事件流；数据面断开或 recovery 被拒绝时，
 由既有 mux 建立新 tunnel、新 Noise 与新 `$events` 世代，不重放结果未知的 RPC。票据仅在 transport 内存保存，关闭/换 Host/登出时清除。
 端点白名单 `harnessRemoteAllowlist` 与上游 Host 插件版本耦合，新增端点前先看它。
+PAW 发布桌投影（`settings/pawReleaseNotice` / `settings/pawReleaseApprove`）已纳入客户端白名单，
+但隧道放行还需 Host 端 ds-harness-remote 的 `HARNESS_REMOTE_ALLOWLIST` 加入同样两项（0.6.9 尚无）。
 
 对话备份走 `RemoteSessionTransfer` 的顶层 `session.transfer.*` Noise RPC，不经 Harness 端点白名单。
 `state/session_backup_state.dart` 连接当前会话与私有备份存储，`ui/remote/session_backup_page.dart` 提供单条／工作区备份和恢复；

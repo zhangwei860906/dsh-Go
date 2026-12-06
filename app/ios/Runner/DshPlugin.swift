@@ -13,6 +13,23 @@ import UserNotifications
 
 final class DshPlugin: NSObject, FlutterPlugin, FlutterSceneLifeCycleDelegate {
   private static var instance: DshPlugin?
+  private static var pendingPawAgentLink = false
+  private static var lastPawLinkAt = Date.distantPast
+
+  /// The system can deliver the same cold-start URL through both delegates.
+  /// Capture it once, even before the Flutter plugin exists.
+  static func receivePawAgentLink(_ url: URL) -> Bool {
+    guard url.absoluteString == "dshgopaw://paw/agent" else { return false }
+    if Date().timeIntervalSince(lastPawLinkAt) < 0.7 { return true }
+    lastPawLinkAt = Date()
+    PAWIslandTrace.mark("link_received")
+    if let instance {
+      instance.links.open(url)
+    } else {
+      pendingPawAgentLink = true
+    }
+    return true
+  }
 
   private let links: LinksChannel
   private let shortcuts: ShortcutsChannel
@@ -23,6 +40,10 @@ final class DshPlugin: NSObject, FlutterPlugin, FlutterSceneLifeCycleDelegate {
     let plugin = DshPlugin(registrar: registrar)
     instance = plugin
     registrar.addSceneDelegate(plugin)
+    if pendingPawAgentLink {
+      pendingPawAgentLink = false
+      plugin.links.open(URL(string: "dshgopaw://paw/agent")!)
+    }
   }
 
   private init(registrar: any FlutterPluginRegistrar) {
@@ -71,7 +92,7 @@ final class DshPlugin: NSObject, FlutterPlugin, FlutterSceneLifeCycleDelegate {
   ) -> Bool {
     connectionOptions?.urlContexts.forEach { open($0.url) }
     if let item = connectionOptions?.shortcutItem { _ = shortcuts.perform(item) }
-    return false
+    return connectionOptions?.urlContexts.contains(where: { $0.url.absoluteString == "dshgopaw://paw/agent" }) == true
   }
 
   @objc(scene:openURLContexts:)
@@ -98,6 +119,7 @@ final class DshPlugin: NSObject, FlutterPlugin, FlutterSceneLifeCycleDelegate {
   }
 
   private func open(_ url: URL) {
+    if Self.receivePawAgentLink(url) { return }
     if url == ShareInbox.wakeUp {
       shares.drain()
     } else if let tap = IOSLiveActivity.tap(url) {
@@ -217,7 +239,7 @@ private final class LinksChannel {
 /// The home screen's quick actions. 新对话 and 语音输入 are declared in Info.plist, the
 /// latest conversations are set from Dart, and the system shows four in all.
 private final class ShortcutsChannel {
-  private static let prefix = "io.github.ccch1mneyyy.dshgo."
+  private static let prefix = "com.zhangwei.dshgo.pawtest."
   private static let recentShown = 2
 
   private let channel: FlutterMethodChannel
@@ -793,6 +815,19 @@ private final class NotifyChannel {
       result(nil)
     case "actionResult": result(nil)
     case "liveStatus": result(IOSLiveActivity.shared.status())
+    case "pawIslandTrace":
+      if let event = call.arguments as? String,
+        ["dart_link_received", "portal_selected", "agent_handoff", "agent_handoff_failed",
+         "agent_waiting_login", "agent_document_loaded", "agent_ui_verified", "agent_ui_not_verified"].contains(event) {
+        PAWIslandTrace.mark(event)
+      }
+      result(nil)
+    case "pawAgentLive":
+      if #available(iOS 16.2, *) {
+        Task { @MainActor in result(await PAWAgentLiveActivity.toggle()) }
+      } else {
+        result("unsupported")
+      }
     default: result(FlutterMethodNotImplemented)
     }
   }

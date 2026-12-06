@@ -123,6 +123,7 @@ class FakeChatController extends ChatController {
   final models = <ModelSelection>[];
   bool answerSucceeds = true;
   Future<bool>? sendResult;
+  Future<bool> Function()? onResync;
   var cancels = 0;
   var loadOlderCalls = 0;
 
@@ -134,6 +135,9 @@ class FakeChatController extends ChatController {
   }
 
   void emit(ChatState next) => state = next;
+
+  @override
+  Future<bool> ensureLiveFollow() => onResync?.call() ?? Future.value(state.controlReady);
 
   @override
   Future<bool> send(
@@ -382,6 +386,7 @@ class ChatHarness {
     this.session,
     this.states = const {},
     this.connected = true,
+    this.connectionOverride,
     String created = 'new-session',
     this.usage = const {},
     this.balance = healthyBalance,
@@ -397,6 +402,7 @@ class ChatHarness {
   final String? session;
   final Map<String, ChatState> states;
   final bool connected;
+  final Override? connectionOverride;
   final FakeSessions sessions;
   final Map<String, SessionUsage> usage;
   final BalanceResult balance;
@@ -422,7 +428,8 @@ class ChatHarness {
   Completer<void>? catalogHold;
 
   List<Override> get overrides => [
-    activeConnectionProvider.overrideWithValue(AsyncData<HostConnection?>(connected ? fakeConnection : null)),
+    connectionOverride ??
+        activeConnectionProvider.overrideWithValue(AsyncData<HostConnection?>(connected ? fakeConnection : null)),
     // Local-engine features (account sign-in) read the on-device engine
     // directly; there is no native runtime in tests.
     localConnectionProvider.overrideWith(NoLocalEngine.new),

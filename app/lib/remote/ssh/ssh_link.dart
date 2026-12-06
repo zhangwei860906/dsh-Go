@@ -66,8 +66,8 @@ class SshHostLink implements HostLink {
     Stream<void>? kicks,
     Backoff? backoff,
     this.remoteEnvironment = const {},
-    this.keepAliveInterval = const Duration(seconds: 15),
-    this.keepAliveTimeout = const Duration(seconds: 10),
+    this.keepAliveInterval = const Duration(seconds: 10),
+    this.keepAliveTimeout = const Duration(seconds: 8),
     this.tunnelProbeTimeout = const Duration(seconds: 10),
     this.retryFirstOpen = true,
   }) : _transportFactory = transportFactory ?? DartSshTransport.connect,
@@ -109,6 +109,7 @@ class SshHostLink implements HostLink {
   Future<DshClient>? _opening;
   Timer? _keepAlive;
   int _missedPings = 0;
+  Future<bool>? _pingInFlight;
   bool _closed = false;
   bool _recovering = false;
   bool _needsRelogin = false;
@@ -255,15 +256,16 @@ class SshHostLink implements HostLink {
         // Attach-only never executes a remote command or touches managed state.
         endpoint = RemoteDshEndpoint(port: _config.remotePort, token: token, reused: true);
       } else {
-        endpoint = await RemoteDshBootstrap(
-          transport,
-          launchCommand: _config.launchCommand,
-          workingDirectory: _config.workingDirectory,
-          environment: remoteEnvironment,
-        ).ensureRunning(
-          forceRestart: restart,
-          onDetail: (d) => at(HostLinkStep.startDsh, detail: d),
-        );
+        endpoint =
+            await RemoteDshBootstrap(
+              transport,
+              launchCommand: _config.launchCommand,
+              workingDirectory: _config.workingDirectory,
+              environment: remoteEnvironment,
+            ).ensureRunning(
+              forceRestart: restart,
+              onDetail: (d) => at(HostLinkStep.startDsh, detail: d),
+            );
       }
       _checkOpen();
 
@@ -311,7 +313,9 @@ class SshHostLink implements HostLink {
           completed: HostLinkStep.values.toSet(),
           detail: _config.dshMode == SshDshMode.attachOnly
               ? appL10n.remoteDshAttached
-              : endpoint.reused ? appL10n.remoteDshReused : appL10n.remoteDshStarted,
+              : endpoint.reused
+              ? appL10n.remoteDshReused
+              : appL10n.remoteDshStarted,
         ),
       );
       _startKeepAlive();
@@ -330,8 +334,10 @@ class SshHostLink implements HostLink {
     final sameServer = previous != null && previous.port == endpoint.port && previous.token == endpoint.token;
     if (existing != null && sameServer && !_needsRelogin) {
       // Same process behind the same port: the cookie still works and the mux
-      // reconnects through the forwarder by itself. Skip its backoff.
-      existing.mux.reconnect();
+      // reconnects through the forwarder by itself. Skip its backoff, but do
+      // not tear down a stream that is already up just because SSH was
+      // re-established.
+      if (existing.mux.state != DshConnectionState.connected) existing.mux.reconnect();
       return existing;
     }
     final DshClient client;
@@ -350,7 +356,9 @@ class SshHostLink implements HostLink {
       );
     } on DshException catch (e) {
       throw HostLinkError(
-        HostLinkErrorKind.tunnelFailed, appL10n.remoteErrDshTunnel, detail: '$e',
+        HostLinkErrorKind.tunnelFailed,
+        appL10n.remoteErrDshTunnel,
+        detail: '$e',
         retryable: _config.dshMode == SshDshMode.managed,
       );
     }
@@ -463,7 +471,22 @@ class SshHostLink implements HostLink {
     if (mux == DshConnectionState.connecting || mux == DshConnectionState.reconnecting) await _probeDsh();
   }
 
-  Future<bool> _ping(Duration timeout) async {
+  /// One keepalive at a time: a periodic tick and a network kick overlap often
+  /// enough that two probes could count two misses for one dead link.
+  Future<bool> _ping(Duration timeout) {
+    final pending = _pingInFlight;
+    if (pending != null) return pending;
+    final probing = _pingOnce(timeout);
+    _pingInFlight = probing;
+    unawaited(
+      probing.whenComplete(() {
+        if (identical(_pingInFlight, probing)) _pingInFlight = null;
+      }),
+    );
+    return probing;
+  }
+
+  Future<bool> _pingOnce(Duration timeout) async {
     final transport = _transport;
     if (transport == null || _closed) return false;
     try {
@@ -472,7 +495,12 @@ class SshHostLink implements HostLink {
       return true;
     } catch (_) {
       _missedPings++;
-      if (_missedPings >= 2 && identical(transport, _transport)) {
+      // A timed-out ping has already closed its transport in DartSshTransport
+      // (the reply queue can no longer be trusted), so [done] reports the loss.
+      // Any other error is confirmed by a second miss before we tear down the
+      // whole SSH link: one mobile-network hiccup must not cost the session.
+      final lost = _missedPings >= 2;
+      if (lost && identical(transport, _transport)) {
         _lost(
           HostLinkError(
             HostLinkErrorKind.unreachable,
@@ -570,7 +598,6 @@ class SshHostLink implements HostLink {
         unawaited(() async {
           final alive = await _ping(const Duration(seconds: 5));
           if (!alive) {
-            _backoff.reset();
             _lost(
               HostLinkError(
                 HostLinkErrorKind.unreachable,

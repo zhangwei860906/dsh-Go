@@ -43,7 +43,10 @@ export async function startFakeModel(workspace, { bashCommand = "printf 'shell-o
       const results = body.messages.slice(lastUser + 1).filter((message) => message.role === 'tool');
       const prompt = JSON.stringify(body.messages[lastUser]?.content ?? '');
       const resumed = prompt.includes('[DSH_IOS_SMOKE:resume]');
-      const app = prompt.includes('[DSH_IOS_SMOKE:app]');
+      const holdMarker = prompt.includes('[DSH_IOS_SMOKE:app-hold]');
+      const continuedInUi = holdMarker && body.messages.slice(lastUser + 1).some((message) =>
+        message.role === 'user' && JSON.stringify(message.content).includes('继续'));
+      const app = prompt.includes('[DSH_IOS_SMOKE:app]') || continuedInUi;
       const steps = app ? [['read', { file_path: 'ios-app-check.txt' }]] :
         resumed ? [['read', { file_path: file }]] : script;
       const step = tools.length === 0 ? undefined : steps[results.length];
@@ -59,6 +62,11 @@ export async function startFakeModel(workspace, { bashCommand = "printf 'shell-o
       })}\n\n`);
       send({ role: 'assistant', content: '' });
       await nextTurn();
+      if (holdMarker && !continuedInUi) {
+        send({ content: 'Work began before engine stop.' });
+        if (!res.destroyed) await once(res, 'close');
+        return;
+      }
       if (step) {
         const [name, args] = step;
         const chars = [...JSON.stringify(args)];
