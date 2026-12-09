@@ -28,6 +28,14 @@ const _maxWire = 600 * 1024;
 const _maxText = 4000;
 const _maxStorageValue = 64 * 1024;
 const _maxStorageKey = 512;
+
+/// Maximum number of read/write actions the native host will accept from the
+/// single shared page graph. 256 covers the current 109/15 contract with room
+/// for additive read-only surfaces while keeping a hard upper bound.
+const int pawMaxWorkbenchActions = 256;
+
+bool pawActionCountWithinLimit(int reads, int writes) =>
+    reads <= pawMaxWorkbenchActions && writes <= pawMaxWorkbenchActions;
 final _routePattern = RegExp(r'^#/[A-Za-z0-9_./?=&%#-]{0,300}$');
 
 bool isPawWorkbenchRoute(String? hash) =>
@@ -109,8 +117,7 @@ class PawNativeDocument {
   }) {
     if (sha256.convert(bytes).toString() != pawExpectedSiteSha256 ||
         sha256.convert(utf8.encode(pawWorkbenchAdapter)).toString() != pawExpectedAdapterSha256 ||
-        reads.length > 100 ||
-        writes.length > 100 ||
+        !pawActionCountWithinLimit(reads.length, writes.length) ||
         (readOnly && writes.isNotEmpty) ||
         !reads.every(pawReadActionNames.contains) ||
         !writes.every(pawWriteActionNames.contains)) {
